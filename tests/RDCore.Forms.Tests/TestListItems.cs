@@ -10,7 +10,9 @@ internal static class TestListItems
 
     internal static string[] ItemTexts(this ComponentInstance list) => [.. list.Get(Properties.Items).Select(item => item.Text)];
 
-    internal static int[] ItemDatas(this ComponentInstance list) => [.. list.Get(Properties.Items).Select(item => item.ItemData)];
+    // VB6's ItemData of each item: the Long it was given for its value, or 0.
+    internal static int[] ItemDatas(this ComponentInstance list) =>
+        [.. list.Get(Properties.Items).Select(item => item.HasOwnValue ? item.Value.AsLong() : 0)];
 
     internal static byte[]?[] ItemIcons(this ComponentInstance list) => [.. list.Get(Properties.Items).Select(item => item.Icon)];
 }

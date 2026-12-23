@@ -333,8 +333,9 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
         return true;
     }
 
-    // One ListItem for each item, with its Text, and its Name, Tag, ItemData and Icon where it has them. A value that is not one, or a name
-    // another item has, is kept as text. An older version wrote the items as a List of Item elements, with an ItemData and an ItemIcon.
+    // One ListItem for each item, with its Text, and its Name, Tag, Value and Icon where it has them. An icon that is not one, or a name
+    // another item has, is kept as text. An older version wrote an ItemData, a Long left out where it was 0, for the Value; one before it wrote
+    // the items as a List of Item elements, with an ItemData and an ItemIcon.
     private void ReadItems(XElement element, ComponentInstance instance, bool former)
     {
         // Where the file has both, the new name wins, whichever is first.
@@ -342,6 +343,7 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
             return;
         var iconName = former ? "ItemIcon" : "Icon";
         var items = new List<ListItem>();
+        var data = new List<int>();
         foreach (var written in element.Elements())
         {
             if (written.Name != Ns + (former ? "Item" : "ListItem"))
@@ -363,15 +365,16 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
                     else
                         item = item with { Name = name.Value };
                 }
+
+                if (written.Attribute("Value") is { } value)
+                    item = item with { Value = FormXamlValues.ParseItemValue(value.Value) };
             }
 
-            if (written.Attribute("ItemData") is { } itemData)
-            {
-                if (int.TryParse(itemData.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value))
-                    item = item with { ItemData = value };
-                else
-                    Invalid(instance, Kept("ItemData"), itemData.Value, itemData);
-            }
+            var number = 0;
+            if (written.Attribute("ItemData") is { } itemData
+                && !int.TryParse(itemData.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out number))
+                Invalid(instance, Kept("ItemData"), itemData.Value, itemData);
+            data.Add(number);
 
             if (written.Attribute(iconName) is { } itemIcon)
             {
@@ -384,7 +387,7 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
             items.Add(item);
         }
 
-        instance.Set(P.Items, [.. items]);
+        instance.Set(P.Items, ListItem.WithItemData(items, data));
     }
 
     // One Tab for each tab, with its Name and Caption, and its ToolTipText, Enabled, Visible and Tag where it has them. A tab with no

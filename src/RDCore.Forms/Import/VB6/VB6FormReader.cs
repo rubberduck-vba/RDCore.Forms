@@ -347,9 +347,8 @@ public static partial class VB6FormReader
 
                 if (items?.Texts is { } texts)
                 {
-                    // An item past the item data's end has 0, and data past the last item is no item's.
-                    var data = items.Data ?? [];
-                    instance.Set(Properties.Items, [.. texts.Select((text, at) => new ListItem(text) { ItemData = at < data.Count ? data[at] : 0 })]);
+                    // Data past the last item is no item's.
+                    instance.Set(Properties.Items, ListItem.WithItemData([.. texts.Select(text => new ListItem(text))], items.Data ?? []));
                 }
 
                 // a control whose Font bag could not be read keeps that bag as text, and does not take the form's font as well.

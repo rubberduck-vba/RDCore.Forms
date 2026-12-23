@@ -1,7 +1,9 @@
-﻿using RDCore.Forms.Import.VB6;
+﻿using System.Globalization;
+using RDCore.Forms.Import.VB6;
 using RDCore.Forms.Menus;
 using RDCore.Forms.Model;
 using RDCore.Forms.Xaml;
+using RDCore.Forms.Tests.Controls;
 using RDCore.SDK.Workspace.Pictures;
 using static RDCore.Forms.Tests.Model.TestPictures;
 using K = RDCore.Forms.Xaml.FormXamlDiagnosticKind;
@@ -287,7 +289,7 @@ public sealed class FormXamlTests
         var option = new ComponentInstance(ComponentClasses.OptionButton, "Option1", 2).Set(P.OptionButtonValue, true);
         option.SetContainer(root);
         var list = new ComponentInstance(ComponentClasses.ListBox, "List1")
-            .Set(P.Items, [new("a") { Name = "first", Tag = "t", ItemData = 7 }, new("b") { Icon = Gif1x1 }])
+            .Set(P.Items, [new("a") { Name = "first", Tag = "t", Value = FormValue.FromLong(7) }, new("b") { Icon = Gif1x1 }])
             .Set(P.SelectionMode, SelectionMode.Extended);
         list.SetContainer(root);
         root.UnmodelledContents.Add(new UnmodelledComponent("MSComctlLib.ListViewCtrl", "ListView1", 1, "Begin MSComctlLib.ListView ListView1\r\nEnd"));
@@ -307,7 +309,7 @@ public sealed class FormXamlTests
               <OptionButton Name="Option1" Index="2" Value="True" />
               <ListBox Name="List1" SelectionMode="Extended">
                 <ListBox.Items>
-                  <ListItem Text="a" Name="first" Tag="t" ItemData="7" />
+                  <ListItem Text="a" Name="first" Tag="t" Value="7" />
                   <ListItem Text="b" Icon="{Convert.ToBase64String(Gif1x1)}" />
                 </ListBox.Items>
               </ListBox>
@@ -539,7 +541,7 @@ public sealed class FormXamlTests
             """);
         var list = read.Form!.Find("List1")!;
 
-        CollectionAssert.AreEqual(new ListItem[] { new("a") { ItemData = 7 }, new("b") { Icon = Gif1x1 } }, list.Get(P.Items).ToArray());
+        CollectionAssert.AreEqual(new ListItem[] { new("a") { Value = FormValue.FromLong(7) }, new("b") { Value = FormValue.FromLong(0), Icon = Gif1x1 } }, list.Get(P.Items).ToArray());
         Assert.IsEmpty(read.Diagnostics);
         Assert.IsEmpty(list.UnmodelledProperties);
         Assert.IsEmpty(list.UnmodelledContents);
@@ -548,7 +550,8 @@ public sealed class FormXamlTests
     [TestMethod]
     public void AListsItems_ComeBackAsTheyWere()
     {
-        ListItem[] items = [new("Oak") { Name = "oak", Tag = "a <&> \"b\"", ItemData = -7, Icon = Gif1x1 }, new(""), new("Oak")];
+        ListItem[] items = [new("Oak") { Name = "oak", Tag = "a <&> \"b\"", Value = FormValue.FromLong(-7), Icon = Gif1x1 }, new(""), new("Oak"),
+            new("Oak") { Value = FormValue.FromString("007") }, new("Oak") { Value = FormValue.FromString("") }, new("Oak") { Value = FormValue.FromString("a <&>") }];
         var root = new ComponentInstance(ComponentClasses.Form, "Form1");
         new ComponentInstance(ComponentClasses.ComboBox, "Combo1").Set(P.Items, items).SetContainer(root);
 
@@ -556,6 +559,64 @@ public sealed class FormXamlTests
 
         CollectionAssert.AreEqual(items, read.Form!.Find("Combo1")!.Get(P.Items).ToArray());
         Assert.IsEmpty(read.Diagnostics);
+    }
+
+    // A value written exactly as a Long is, is one; any other text is a String, and an item with no Value has its text.
+    [TestMethod]
+    public void AListItemsValue_IsALongWhereItIsWrittenAsOne_AndElseAString()
+    {
+        var read = Read(
+            """
+            <ListBox Name="List1"><ListBox.Items>
+              <ListItem Text="a" Value="12" />
+              <ListItem Text="b" Value="-7" />
+              <ListItem Text="c" Value="007" />
+              <ListItem Text="d" Value="+5" />
+              <ListItem Text="e" Value=" 5" />
+              <ListItem Text="f" Value="2147483647" />
+              <ListItem Text="g" Value="2147483648" />
+              <ListItem Text="h" Value="1.5" />
+              <ListItem Text="i" Value="" />
+              <ListItem Text="9" />
+            </ListBox.Items></ListBox>
+            """);
+
+        Expect.Lines(
+            ["Long 12", "Long -7", "String 007", "String +5", "String  5", "Long 2147483647", "String 2147483648", "String 1.5", "String ", "String 9"],
+            read.Form!.Find("List1")!.Get(P.Items).Select(item => $"{item.Value.Kind} {item.Value.ToText(CultureInfo.InvariantCulture)}"));
+        Assert.IsEmpty(read.Diagnostics);
+    }
+
+    // An older file left out an ItemData of 0, which is an item's value where another item of the list has a number.
+    [TestMethod]
+    [DataRow("""<ListItem Text="a" ItemData="7" /><ListItem Text="b" />""", "Long 7, Long 0", DisplayName = "one left out")]
+    [DataRow("""<ListItem Text="a" ItemData="0" /><ListItem Text="b" />""", "String a, String b", DisplayName = "no number but 0")]
+    [DataRow("""<ListItem Text="a" Value="x" ItemData="7" /><ListItem Text="b" ItemData="8" />""", "String x, Long 8", DisplayName = "both on one item")]
+    public void AnItemDataWrittenBefore_IsReadAsTheValue_WithNothingReported(string items, string expected)
+    {
+        var read = Read($"""<ListBox Name="List1"><ListBox.Items>{items}</ListBox.Items></ListBox>""");
+        var list = read.Form!.Find("List1")!;
+
+        Assert.AreEqual(expected, string.Join(", ", list.Get(P.Items).Select(item => $"{item.Value.Kind} {item.Value.ToText(CultureInfo.InvariantCulture)}")));
+        Assert.IsEmpty(read.Diagnostics);
+        Assert.IsEmpty(list.UnmodelledProperties);
+        Assert.DoesNotContain("ItemData", FormXaml.Write(read.Form!));
+    }
+
+    // The file has a Long or a text for a value; any other type of value is written as its text, in the same words everywhere.
+    [TestMethod]
+    public void AListItemsValueOfAnotherType_IsWrittenAsItsText()
+    {
+        var root = new ComponentInstance(ComponentClasses.Form, "Form1");
+        new ComponentInstance(ComponentClasses.ListBox, "List1").Set(P.Items,
+            [new("a") { Value = FormValue.FromDecimal(1.50m) }, new("b") { Value = FormValue.FromBoolean(true) },
+                new("c") { Value = FormValue.FromDate(new DateTime(2026, 12, 23)) }, new("d") { Value = FormValue.Null }]).SetContainer(root);
+
+        var read = FormXaml.Read(FormXaml.Write(new FormDefinition(root)));
+
+        CollectionAssert.AreEqual(
+            new[] { "1.5", "True", "12/23/2026", "" }.Select(FormValue.FromString).ToArray(),
+            read.Form!.Find("List1")!.Get(P.Items).Select(item => item.Value).ToArray());
     }
 
     [TestMethod]
@@ -643,8 +704,8 @@ public sealed class FormXamlTests
               </Frame>
               <ListBox Name="lstItems" Left="176" Top="8" Width="134" Height="80">
                 <ListBox.Items>
-                  <ListItem Text="Alpha" Name="alpha" ItemData="1" />
-                  <ListItem Text="Beta" ItemData="20" Icon="R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" />
+                  <ListItem Text="Alpha" Name="alpha" Value="1" />
+                  <ListItem Text="Beta" Value="20" Icon="R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" />
                 </ListBox.Items>
               </ListBox>
               <CommandButton Name="cmdOK" Caption="OK" Left="232" Top="192" Width="81" Height="33" />
@@ -671,7 +732,7 @@ internal static class FormXamlTestValues
     public static string? Text(object? value) => value switch
     {
         byte[] bytes => Convert.ToHexString(bytes),
-        ListItem item => $"{item.Text}/{item.Name}/{item.Tag}/{item.ItemData}/{Text(item.Icon)}",
+        ListItem item => $"{item.Text}/{item.Name}/{item.Tag}/{item.HasOwnValue}/{item.Value.Kind}/{item.Value.ToText(CultureInfo.InvariantCulture)}/{Text(item.Icon)}",
         System.Collections.IEnumerable items and not string => string.Join("|", items.Cast<object?>().Select(Text)),
         _ => value?.ToString(),
     };

@@ -148,7 +148,7 @@ public sealed class ListItemMemberTests
     [TestMethod]
     [DataRow(ListBox)]
     [DataRow(ComboBox)]
-    public void AnItemsTagNameOrIcon_Changed_KeepsTheSelection_AndRaisesNothing(string type)
+    public void AnItemsTagNameValueOrIcon_Changed_KeepsTheSelection_AndRaisesNothing(string type)
     {
         var (state, raised) = UI.Run(() =>
         {
@@ -161,6 +161,7 @@ public sealed class ListItemMemberTests
             var items = ListItems.Of(list);
             items.Replace(1, items[1] with { Tag = "evergreen" });
             items.Replace(1, items[1] with { Name = "pine" });
+            items.Replace(1, items[1] with { Value = FormValue.FromLong(12) });
             items.Replace(0, items[0] with { Icon = Gif1x1 });
             Dispatcher.UIThread.RunJobs();
             var selected = (ListItem)Get(window, list, M.SelectedItem).AsObject()!;
@@ -202,8 +203,8 @@ public sealed class ListItemMemberTests
     {
         var (lines, same) = UI.Run(() =>
         {
-            var (window, list, _) = Open(type, [new("mango") { Name = "m", Tag = "t", ItemData = 7, Icon = Gif1x1 }], l => l.Set(P.Sorted, true));
-            string Items() => string.Join(", ", list.Get(P.Items).Select(i => $"{i.Text}/{i.Name}/{i.Tag}/{i.ItemData}/{i.Icon?.Length ?? 0}"));
+            var (window, list, _) = Open(type, [new("mango") { Name = "m", Tag = "t", Value = FormValue.FromLong(7), Icon = Gif1x1 }], l => l.Set(P.Sorted, true));
+            string Items() => string.Join(", ", list.Get(P.Items).Zip(list.ItemDatas(), (i, data) => $"{i.Text}/{i.Name}/{i.Tag}/{data}/{i.Icon?.Length ?? 0}"));
             var held = list.Get(P.Items)[0];
             window.Invoke(list, M.AddItem, [FormValue.FromString("zebra"), null], CodeUnit.VB6);
             window.Invoke(list, M.AddItem, [FormValue.FromString("apple"), null], CodeUnit.VB6);

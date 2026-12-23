@@ -185,8 +185,8 @@ public sealed class GoldenRoundTripTests
         if (type == typeof(MenuShortcut))
             return [new MenuShortcut(79, ShortcutModifiers.Ctrl)];
         if (type == typeof(IReadOnlyList<ListItem>))
-            return [(IReadOnlyList<ListItem>)[new("a") { ItemData = 7 },
-                new("b <&>") { Name = "n <&>", Tag = "t \"x\"", ItemData = -5, Icon = TestPictures.Gif1x1 }]];
+            return [(IReadOnlyList<ListItem>)[new("a") { Value = FormValue.FromLong(7) },
+                new("b <&>") { Name = "n <&>", Tag = "t \"x\"", Value = FormValue.FromString("v <&>"), Icon = TestPictures.Gif1x1 }]];
         if (type == typeof(IReadOnlyList<ListImage>))
             return [(IReadOnlyList<ListImage>)[new(TestPictures.Bitmap2x2) { Key = "k <&>", Tag = "t \"x\"" }, new(TestPictures.Gif1x1)]];
         if (type == typeof(IReadOnlyList<Tab>))

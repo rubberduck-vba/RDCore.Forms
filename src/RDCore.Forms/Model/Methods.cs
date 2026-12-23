@@ -62,7 +62,8 @@ public static class Methods
     };
 
     /// <summary>
-    /// <c>ItemData(Index)</c>, a property: the Long value attached to an item of a ListBox or ComboBox.
+    /// <c>ItemData(Index)</c>, a property: the <see cref="ListItem.Value"/> of an item of a ListBox or ComboBox as a Long, 0 where the item
+    /// was given none.
     /// </summary>
     public static readonly MethodDefinition ItemData = new("ItemData", new MethodParameter("Index", "Integer"))
     {

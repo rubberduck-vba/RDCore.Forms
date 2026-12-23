@@ -151,8 +151,8 @@ internal static class FormXamlWriter
                 writer.WriteAttributeString("Name", item.Name);
             if (item.Tag.Length > 0)
                 writer.WriteAttributeString("Tag", item.Tag);
-            if (item.ItemData != 0)
-                writer.WriteAttributeString("ItemData", item.ItemData.ToString(CultureInfo.InvariantCulture));
+            if (item.HasOwnValue)
+                writer.WriteAttributeString("Value", item.Value.ToText(CultureInfo.InvariantCulture));
             if (item.Icon is { } icon)
                 writer.WriteAttributeString("Icon", Convert.ToBase64String(icon));
             writer.WriteEndElement();

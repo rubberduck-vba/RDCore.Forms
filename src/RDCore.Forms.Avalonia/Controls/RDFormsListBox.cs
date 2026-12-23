@@ -19,8 +19,9 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// <remarks>
 /// <para>
 /// Its items are the component's <c>Items</c>. <see cref="AddItem"/>, <see cref="RemoveItem"/> and <see cref="Clear"/> change them, and
-/// keep the selection on the items that stay. An added item's data is 0. New <c>Items</c> of the component that have the texts the list
-/// shows, in their order, such as one with another <c>Tag</c>, <c>Name</c> or <c>Icon</c>, keep the selection and raise nothing.
+/// keep the selection on the items that stay. An added item's value is its text. New <c>Items</c> of the component that have the texts
+/// the list shows, in their order, such as one with another <c>Value</c>, <c>Tag</c>, <c>Name</c> or <c>Icon</c>, keep the selection and
+/// raise nothing.
 /// </para>
 /// <para>
 /// An item's icon, its <c>Icon</c>, is drawn before its text, scaled to fit a square as tall as the text. Where any item has one,
@@ -378,20 +379,23 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     }
 
     /// <summary>
-    /// Gets an item's data, the Long value attached to it.
+    /// Gets an item's <see cref="ListItem.Value"/> as a Long, as VB6's <c>ItemData(Index)</c> does.
     /// </summary>
     /// <param name="index">The item's index, from 0.</param>
-    /// <returns>The item's data.</returns>
-    /// <exception cref="FormErrorException"><paramref name="index"/> is outside the items: 381, Invalid property array index.</exception>
-    public int GetItemData(int index) => ListItems.Of(instance)[index].ItemData;
+    /// <returns>The value, or 0 for an item that was given none.</returns>
+    /// <exception cref="FormErrorException">
+    /// <paramref name="index"/> is outside the items: 381, Invalid property array index. The value is not a number: 13, Type mismatch. It is
+    /// <c>Null</c>: 94, Invalid use of Null. It is past a Long's range: 6, Overflow.
+    /// </exception>
+    public int GetItemData(int index) => ListMembers.DataOf(instance, index);
 
     /// <summary>
-    /// Sets an item's data, the Long value attached to it.
+    /// Sets an item's <see cref="ListItem.Value"/> to a Long, as VB6's <c>ItemData(Index)</c> does.
     /// </summary>
     /// <param name="index">The item's index, from 0.</param>
     /// <param name="value">The value.</param>
     /// <exception cref="FormErrorException"><paramref name="index"/> is outside the items: 381, Invalid property array index.</exception>
-    public void SetItemData(int index, int value) => ListMembers.Change(instance, index, item => item with { ItemData = value });
+    public void SetItemData(int index, int value) => ListMembers.Change(instance, index, item => item with { Value = FormValue.FromLong(value) });
 
     /// <summary>
     /// Gets an item's icon, the picture drawn before its text. Item icons are an RD-VBA addition.

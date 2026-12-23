@@ -1,5 +1,6 @@
 using System.Globalization;
 using Avalonia.Controls;
+using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Model;
 
 namespace RDCore.Forms.Avalonia.Controls;
@@ -61,6 +62,11 @@ internal static class ListMembers
             : items.Count);
         return at >= 0 && at <= items.Count ? at : throw new FormErrorException(FormError.InvalidProcedureCall);
     }
+
+    // VB6's ItemData of the item at the index, its value as a Long: 0 where it was given none, 13 for one that is no number, and 381
+    // outside the items.
+    public static int DataOf(ComponentInstance instance, int index) =>
+        ListItems.Of(instance)[index] is { HasOwnValue: true } item ? MethodArguments.Long(item.Value) : 0;
 
     // Changes the item at the index, whose text the list shows already: 381 outside the items, and 481 for an icon that is refused.
     public static void Change(ComponentInstance instance, int index, Func<ListItem, ListItem> change)

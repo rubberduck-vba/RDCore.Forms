@@ -93,9 +93,40 @@ public sealed class ListItemsTests
         Assert.AreEqual(first, second);
         Assert.AreEqual(first.GetHashCode(), second.GetHashCode());
         Assert.AreEqual(1, ListItems.Of(List(first, second)).IndexOf(second));
-        foreach (var other in new[] { first with { Text = "b" }, first with { Name = "n" }, first with { Tag = "t" }, first with { ItemData = 1 },
-            first with { Icon = [1, 3] }, first with { Icon = null } })
+        foreach (var other in new[] { first with { Text = "b" }, first with { Name = "n" }, first with { Tag = "t" },
+            first with { Value = FormValue.FromLong(1) }, first with { Icon = [1, 3] }, first with { Icon = null } })
             Assert.AreNotEqual(first, other);
+    }
+
+    [TestMethod]
+    public void AnItemsValue_IsItsText_UntilItIsGivenOne_WhichItsTextDoesNotChange()
+    {
+        var items = ListItems.Of(List(new ListItem("Oak")));
+
+        Assert.AreEqual(FormValue.FromString("Oak"), items[0].Value);
+        Assert.AreEqual(FormValue.FromString("Pine"), (items[0] with { Text = "Pine" }).Value);
+        foreach (var value in new[] { FormValue.FromLong(12), FormValue.FromDate(new DateTime(2026, 12, 23)), FormValue.FromString("oak"),
+            FormValue.FromDecimal(1.50m), FormValue.Null, FormValue.Empty })
+        {
+            items.Replace(0, items[0] with { Value = value });
+            Assert.AreEqual(value, items[0].Value);
+            Assert.AreEqual(value.Kind, items[0].Value.Kind);
+            Assert.AreEqual(value, (items[0] with { Text = "Pine" }).Value);
+            Assert.AreEqual("Oak", items[0].Text);
+        }
+    }
+
+    [TestMethod]
+    public void AnItemsValue_IsNoObjectAndNoArray()
+    {
+        var items = ListItems.Of(List(new ListItem("Oak") { Value = FormValue.FromLong(12) }));
+
+        foreach (var value in new[] { FormValue.FromObject(new object()), FormValue.FromObject(null),
+            FormValue.FromArray(new FormArray(FormValueKind.Empty, 0, [FormValue.FromLong(1)])) })
+        {
+            Assert.AreEqual(13, CodeOf(() => items.Replace(0, items[0] with { Value = value })), $"{value.Kind}");
+            Assert.AreEqual(FormValue.FromLong(12), items[0].Value);
+        }
     }
 
     [TestMethod]
@@ -127,7 +158,7 @@ public sealed class ListItemsTests
     public void ACopiedListsItems_AreItsOwn()
     {
         var root = new ComponentInstance(ComponentClasses.Form, "Form1");
-        var list = new ComponentInstance(ComponentClasses.ListBox, "List1", 0).Set(P.Items, [new("a") { Name = "n", Tag = "t", ItemData = 7, Icon = Gif1x1 }]);
+        var list = new ComponentInstance(ComponentClasses.ListBox, "List1", 0).Set(P.Items, [new("a") { Name = "n", Tag = "t", Value = FormValue.FromLong(7), Icon = Gif1x1 }]);
         list.SetContainer(root);
         var form = new FormDefinition(root);
 

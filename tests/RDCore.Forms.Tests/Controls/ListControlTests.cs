@@ -170,7 +170,7 @@ public sealed class ListControlTests
             Add("zebra");
             Add("Apple");
             Add("mango");
-            instance.Set(P.Items, [.. instance.Get(P.Items).Select((item, index) => item with { ItemData = index + 1 })]);
+            instance.Set(P.Items, [.. instance.Get(P.Items).Select((item, index) => item with { Value = FormValue.FromLong(index + 1) })]);
             if (comboBox is not null) comboBox.ListIndex = 2; else listBox!.ListIndex = 2;
             var selectedAt = sink.Raised.Count;
             Add("banana");

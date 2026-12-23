@@ -15,8 +15,8 @@ In a project, a form is two files of one base name in one folder: its code, `For
   </Frame>
   <ListBox Name="lstItems" Left="176" Top="8" Width="134" Height="80">
     <ListBox.Items>
-      <ListItem Text="Alpha" Name="alpha" ItemData="1" />
-      <ListItem Text="Beta" ItemData="20" Icon="R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" />
+      <ListItem Text="Alpha" Name="alpha" Value="1" />
+      <ListItem Text="Beta" Value="20" Icon="R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" />
     </ListBox.Items>
   </ListBox>
   <CommandButton Name="cmdOK" Caption="OK" Left="232" Top="192" Width="81" Height="33" />
@@ -64,7 +64,7 @@ A property element is named for its component's element and the property, such a
 |Element|Holds|
 |---|---|
 |`<Class>.Font`|One `Font` element: `Name` and `Size`, and where they differ from the default, `Weight` (400 normal, 700 bold), `Italic`, `Underline`, `Strikethrough` and `Charset`.|
-|`<Class>.Items`|One `ListItem` for each item of a ListBox or ComboBox: its `Text`, and its `Name`, `Tag`, `ItemData` and `Icon` where it has them. An item with no `ItemData` has 0, and one with no `Icon` has none. A `Name` another item has, without regard to case, is kept as text, and the item has none.|
+|`<Class>.Items`|One `ListItem` for each item of a ListBox or ComboBox: its `Text`, and its `Name`, `Tag`, `Value` and `Icon` where it has them. A `Value` written exactly as a Long is one, such as `12`, and any other is a String, such as `007`. An item with no `Value` has its `Text` for one, and an item with no `Icon` has none. A `Name` another item has, without regard to case, is kept as text, and the item has none.|
 |`<Class>.Tabs`|One `Tab` for each tab of a TabStrip: its `Name` and `Caption`, and its `ToolTipText`, `Enabled`, `Visible` and `Tag` where they differ from a tab's default. A TabStrip with no `Tabs` element has the two default tabs, and an empty one has none.|
 |`<Class>.Columns`|One `DataGridColumn` for each column of a DataGrid: its `Caption`, and its `Name`, `Alignment`, `Width` and `Tag` where it has them. A column with no `Caption`, or with another column's `Name`, is kept as text.|
 |`<Root>.ControlLibraries`|One `ControlLibrary` for each control library the form lists: its `Id`, `Version` and `FileName`.|
@@ -102,6 +102,8 @@ A document's own XML is read safely: a DTD is refused, and nothing outside the d
 The format's version is 1. A document of a later version is read anyway, with a `NewerFormatVersion` report, and what this version does not know is reported as it is met.
 
 A document RDCore.Forms 0.2 wrote has a list's items as `<ListBox.List>`, one `Item` each with `Text`, `ItemData` and `ItemIcon`. It is read as the same items, with nothing reported, and is written with `<ListBox.Items>`. RDCore.Forms 0.2 does not read a list's items in a document written with `<ListBox.Items>`.
+
+An `ItemData` in a document that RDCore.Forms 0.3 or earlier wrote is read as the item's `Value`, with nothing reported, and is written as `Value`. Such a document leaves out an `ItemData` of 0: where one item of the list has another number, the items with none have the `Value` 0.
 
 A TextBox's or a ComboBox's `Text` in a document that RDCore.Forms 0.3 or earlier wrote is read as its `Value`, with nothing reported, and is written as `Value`.
 

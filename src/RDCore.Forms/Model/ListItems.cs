@@ -77,21 +77,23 @@ public sealed class ListItems : IReadOnlyList<ListItem>
     }
 
     /// <summary>
-    /// Puts an item in the place of the one at an index: how a program's change to an item's <c>Name</c>, <c>Tag</c> or <c>Icon</c> reaches
-    /// the list. An item whose <see cref="ListItem.Icon"/> has no bytes is put there with none.
+    /// Puts an item in the place of the one at an index: how a program's change to an item's <c>Value</c>, <c>Name</c>, <c>Tag</c> or
+    /// <c>Icon</c> reaches the list. An item whose <see cref="ListItem.Icon"/> has no bytes is put there with none.
     /// </summary>
     /// <param name="index">The item's index.</param>
     /// <param name="item">The item to put there.</param>
     /// <exception cref="ArgumentNullException"><paramref name="item"/> is <see langword="null"/>.</exception>
     /// <exception cref="FormErrorException">
-    /// No item has the index: 381, Invalid property array index. Another item has the new one's name, compared without regard to case: 5,
-    /// Invalid procedure call or argument. <see cref="FormPictures.Inspect"/> refuses its icon, and the item there has another: 481,
-    /// Invalid picture. Nothing changes.
+    /// No item has the index: 381, Invalid property array index. The new one's <see cref="ListItem.Value"/> is an object, <c>Nothing</c>
+    /// included, or an array: 13, Type mismatch. Another item has its name, compared without regard to case: 5, Invalid procedure call or
+    /// argument. <see cref="FormPictures.Inspect"/> refuses its icon, and the item there has another: 481, Invalid picture. Nothing changes.
     /// </exception>
     public void Replace(int index, ListItem item)
     {
         ArgumentNullException.ThrowIfNull(item);
         var current = this[index];
+        if (item.Value.Kind is FormValueKind.Object or FormValueKind.Array)
+            throw new FormErrorException(FormError.TypeMismatch);
         var named = IndexOf(item.Name);
         if (named >= 0 && named != index)
             throw new FormErrorException(FormError.InvalidProcedureCall);

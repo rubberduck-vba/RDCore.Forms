@@ -43,7 +43,7 @@ public sealed class ItemIconTests
         {
             var isList = className == "RDForms.ListBox";
             var instance = new ComponentInstance(isList ? ComponentClasses.ListBox : ComponentClasses.ComboBox, "List1")
-                .Set(P.Items, [new("b") { ItemData = 7, Icon = pictures[0] }, new("c") { ItemData = 8, Icon = pictures[1] }]);
+                .Set(P.Items, [new("b") { Value = FormValue.FromLong(7), Icon = pictures[0] }, new("c") { Value = FormValue.FromLong(8), Icon = pictures[1] }]);
             Control control = isList ? new RDFormsListBox(instance) : new RDFormsComboBox(instance);
             void AddItem(string item, int index) { if (control is RDFormsListBox l) l.AddItem(item, index); else ((RDFormsComboBox)control).AddItem(item, index); }
             void RemoveItem(int index) { if (control is RDFormsListBox l) l.RemoveItem(index); else ((RDFormsComboBox)control).RemoveItem(index); }
@@ -75,7 +75,7 @@ public sealed class ItemIconTests
     {
         var (data, icon, none, outside, invalid, unchanged) = UI.Run(() =>
         {
-            var instance = new ComponentInstance(ComponentClasses.ListBox, "List1").Set(P.Items, [new("a") { ItemData = 5 }, new("b")]);
+            var instance = new ComponentInstance(ComponentClasses.ListBox, "List1").Set(P.Items, [new("a") { Value = FormValue.FromLong(5) }, new("b")]);
             var list = new RDFormsListBox(instance);
             list.SetItemData(1, -3);
             list.SetItemIcon(1, Gif1x1);
