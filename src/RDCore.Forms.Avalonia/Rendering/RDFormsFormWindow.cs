@@ -471,7 +471,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <see cref="ListItems"/>, and so is <c>SelectedItem</c>: the <see cref="ListItem"/> at <c>SelectedIndex</c>, or <c>Nothing</c> where
     /// that is -1. <c>SelectedValue</c>, an RD-VBA addition, is that item's <see cref="ListItem.Value"/>, or <c>Null</c> for none, and is
     /// assigned the value of the item to select: error 380 for a value no item has, and error 13 for an object or an array (see
-    /// <see cref="RDFormsListBox.SelectedValue"/> and <see cref="RDFormsComboBox.SelectedValue"/>). <c>SelectedIndex</c> and <c>ItemCount</c> are Longs. <c>NewIndex</c>, <c>SelCount</c> and <c>TopIndex</c> are Integers,
+    /// <see cref="RDFormsListBox.SelectedValue"/> and <see cref="RDFormsComboBox.SelectedValue"/>).
+    /// <c>SelectedIndex</c> and <c>ItemCount</c> are Longs. <c>NewIndex</c>, <c>SelCount</c> and <c>TopIndex</c> are Integers,
     /// and past 32767 each is a Long: RDForms sets this rule.
     /// </para>
     /// <para>
@@ -527,7 +528,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <param name="arguments">The property's arguments, as <see cref="Invoke"/> takes a method's, such as the index of <c>List(Index)</c>.</param>
     /// <param name="value">
     /// The value assigned, of the property's type (<see cref="MethodDefinition.Value"/>): a number for a number, which the window rounds
-    /// and checks as it does an argument, for <c>SelectedValue</c> a value of any type but an object or an array, and for <c>ItemIcon</c> and <c>ItemsSource</c> an object, as <see cref="Invoke"/> gives it.
+    /// and checks as it does an argument, for <c>SelectedValue</c> a value of any type but an object or an array,
+    /// and for <c>ItemIcon</c> and <c>ItemsSource</c> an object, as <see cref="Invoke"/> gives it.
     /// </param>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="component"/>, <paramref name="property"/> or <paramref name="arguments"/> is <see langword="null"/>.
