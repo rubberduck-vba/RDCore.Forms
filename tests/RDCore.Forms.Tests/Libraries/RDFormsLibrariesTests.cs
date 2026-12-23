@@ -934,6 +934,13 @@ public sealed class RDFormsLibrariesTests
             "only the font is a stdole.StdFont");
     }
 
+    [TestMethod]
+    public void AListBoxsColumns_IsVBsNumber_AndNoMemberOfRDForms()
+    {
+        Assert.IsTrue(Has(VB().Classes.Single(declared => declared.Name == "ListBox"), "Columns"));
+        Assert.IsFalse(Has(Own("ListBox"), "Columns"));
+    }
+
     // The rows are assigned with a Let, and Nothing with a Set; a form's file alone has the columns.
     [TestMethod]
     public void ADataGridsItemsSource_IsAVariantReadLetAndSet_AndItsColumnsAreNoMember()

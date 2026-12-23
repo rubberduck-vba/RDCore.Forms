@@ -299,6 +299,14 @@ public sealed class VB6FormReaderTests
     }
 
     [TestMethod]
+    public void AListBoxsColumns_IsKeptAsText()
+    {
+        var import = VB6FormReader.Read(Form("   Begin VB.ListBox List1 ", "      Columns         =   2", "   End"));
+
+        CollectionAssert.AreEqual(new[] { new UnmodelledProperty("Columns", "2") }, import.Form!.Find("List1")!.UnmodelledProperties);
+    }
+
+    [TestMethod]
     public void AnItemDataItemThatIsNoNumber_IsNoRecordTheItemDataCanRead()
     {
         var import = VB6FormReader.Read(Form("   Begin VB.ListBox List1 ", "      ItemData        =   \"Form1.frx\":0000", "   End"),

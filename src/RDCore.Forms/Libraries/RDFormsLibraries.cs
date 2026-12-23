@@ -41,7 +41,7 @@ namespace RDCore.Forms.Libraries;
 /// </para>
 /// <list type="bullet">
 /// <item>the members and events of the class of <c>VB</c> that VB6's port map ports to it, as <c>VB</c> describes them, its additions
-/// included;</item>
+/// included, except a ListBox's <c>Columns</c>, a number that RDForms does not have;</item>
 /// <item>those of each class of <c>MSForms</c> that MSForms' port map ports to it, under the names that map gives them, and, for a control
 /// a form's <c>Controls.Add</c> creates, those of MSForms' <c>Control</c>, where a control's extender members are;</item>
 /// <item>the model's methods, the properties a program reaches and the model's events, typed as <c>VB</c> types its additions.</item>
@@ -265,6 +265,10 @@ public sealed class RDFormsLibraries : ILibrarySource
 
         var head = fromVB ?? fromMSForms.FirstOrDefault();
         var members = fromVB?.Members.ToList() ?? [];
+        // VB's Columns of a ListBox is a number, how many columns its items run on into. It is no member of RDForms' class, where Columns names a list's
+        // columns, as a DataGrid's.
+        if (fromVB is { Name: "ListBox" })
+            members.RemoveAll(member => member.Name == "Columns");
         if (fromVB is not null && modelled is not null)
         {
             // A property the window answers types its own member, unless VB's has the same type: VB's ListIndex, an Integer, is not the Long
