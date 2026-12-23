@@ -1,6 +1,6 @@
 # Lists
 
-ListBox, ComboBox and [DataGrid](#datagrid). A ListBox's and a ComboBox's items are the component's `Items`: a [`ListItem`](../api/RDCore.Forms.Model.ListItem.yml) for each, with its text, its name, its tag, its data and its icon. The behaviour below was measured with VB6, except for `Items` and `SelectedItem`, item icons, a combo's completion and the DataGrid, which are RDForms' own.
+ListBox, ComboBox and [DataGrid](#datagrid). A ListBox's and a ComboBox's items are the component's `Items`: a [`ListItem`](../api/RDCore.Forms.Model.ListItem.yml) for each, with its text, its value, its name, its tag and its icon. The behaviour below was measured with VB6, except for `Items`, `SelectedItem` and `SelectedValue`, item icons, a combo's completion and the DataGrid, which are RDForms' own.
 
 A ComboBox of an RDForms form has no Click: a choice raises Changed, then SelectionChanged, once. A ListBox raises Click as well, on every click on an item, the selected one included, after the Changed and the SelectionChanged that the click causes, so that a Click handler reads the new `SelectedIndex`. Each ComboBox Click below is the one a VB6 form that is not ported hears, from the same control, in the order given. Such a form hears a choice as that Click alone, with no Change, and a ListBox's Click once for each click. It hears nothing for `RemoveItem` or `Clear`, even where the selected item goes.
 
@@ -10,17 +10,18 @@ Both controls have the same members for their items:
 
 |Member|Behaviour|Error|
 |---|---|---|
-|`AddItem(item, index)`|Adds an item, at the end where no index is given. Its data is 0, and it has no icon.|5 for an index outside 0 to `ItemCount`.|
-|`RemoveItem(index)`|Removes an item, with its data and its icon.|5 for an index outside the items.|
+|`AddItem(item, index)`|Adds an item, at the end where no index is given. Its value is its text, and it has no icon.|5 for an index outside 0 to `ItemCount`.|
+|`RemoveItem(index)`|Removes an item, with its value and its icon.|5 for an index outside the items.|
 |`Clear()`|Removes every item.||
-|`GetItemData`, `SetItemData`|An item's data, the Long value attached to it.|381 for an index outside the items.|
+|`GetItemData`, `SetItemData`|An item's value as a Long, and 0 for an item that was given none.|381 for an index outside the items. On `GetItemData`, 13 for a value that is not a number, 94 for `Null` and 6 past a Long.|
 |`GetItemIcon`, `SetItemIcon`|An item's icon, the bytes of a picture file.|381 for an index outside the items; 481 for a picture that is refused (see [Pictures](containers.md#pictures)).|
 |`ItemCount`|The number of items.||
 |`SelectedIndex`|The selected item, or -1 for none. Setting it raises Click when it moves the selection.|380 for a value outside -1 to `ItemCount` - 1.|
+|`SelectedValue`|The selected item's value: see [The bound value](#the-bound-value).|380 for a value no item has; 13 for an object or an array.|
 |`NewIndex`|The index of the item the last `AddItem` added, and -1 where none was added. After a `RemoveItem`, a `Clear` or new `Items` of the component with other texts, it is -1 again.||
-|`GetList`, `SetList`|An item's text. `GetList` gives "" for an index outside the items. `SetList` keeps the item's data, its icon and its selection. Where the item is the selected one, a combo's edit box takes its new text, as a choice of the item puts it there, and the combo raises Changed. Otherwise it raises nothing.|381 for an index outside the items, on `SetList`.|
+|`GetList`, `SetList`|An item's text. `GetList` gives "" for an index outside the items. `SetList` keeps the value the item was given, its icon and its selection. Where the item is the selected one, a combo's edit box takes its new text, as a choice of the item puts it there, and the combo raises Changed. Otherwise it raises nothing.|381 for an index outside the items, on `SetList`.|
 
-New `Items` of the component replace the list's items and clear its selection. Where they have the texts the list shows, in their order, such as items with another tag, name or icon, the selection and `NewIndex` stay and nothing is raised.
+New `Items` of the component replace the list's items and clear its selection. Where they have the texts the list shows, in their order, such as items with another value, tag, name or icon, the selection and `NewIndex` stay and nothing is raised.
 
 `NewIndex` after a `RemoveItem`, a `Clear` or new `Items`, `GetList` and `SetList` follow RDForms' own rules.
 
@@ -48,6 +49,7 @@ var x = window.Invoke(combo, Methods.List, [FormValue.FromInteger(0)]).AsString(
 |`ItemIcon(Index)`, an object|Property, RD-VBA addition|yes|yes|
 |`Items`, an object|Read-only property, RD-VBA addition|yes|yes|
 |`SelectedItem`, an object|Read-only property, RD-VBA addition|yes|yes|
+|`SelectedValue` As Variant|Property, RD-VBA addition|yes|yes|
 |`Selected(Index)` As Boolean|Property|yes|no|
 |`SelectedIndex` As Long|Property|yes|yes|
 |`ItemCount` As Long|Read-only property|yes|yes|
@@ -62,6 +64,7 @@ var x = window.Invoke(combo, Methods.List, [FormValue.FromInteger(0)]).AsString(
 |Arguments|`List` without its index is error 449, and with two arguments error 450.|
 |Read-only|An assignment is error 383, "'ItemCount' property is read-only" for `ItemCount`. A value of the wrong type is error 13 first, except for `Items` and `SelectedItem`, where any value is error 383.|
 |`Value`|The default member. A ListBox's and a Dropdown List's is the selected item's text, and setting it selects the first item whose whole text it is (383 on a Dropdown List where none has it). Another combo's is its edit box's: see [ComboBox](#combobox). A Visual Basic 6.0 form that is not ported keeps VB6's `Text`.|
+|`ItemData`|The item's value as a Long: 0 for an item that was given none, error 13 for a value that is not a number and error 94 for `Null`.|
 |`ItemIcon`|An object (`FormValue.FromObject`): the bytes of the item's picture file, or `Nothing` for none. Assigning anything else is error 13, and a picture that is refused error 481 (see [Item icons](#item-icons)).|
 |`Column`|Error 438: VB6's ListBox has no `Column`, which is an MSForms ListBox's.|
 |`TopIndex`|Error 380 outside 0 to `ItemCount` - 1: see [TopIndex](#topindex).|
@@ -90,12 +93,13 @@ Debug.Print List1.SelectedItem.Text; " "; List1.SelectedItem.Tag   ' Pine evergr
 |Member of an item|Behaviour|
 |---|---|
 |`Text` As String, read-only|What the list shows. `List(Index)` sets it.|
+|`Value` As Variant|What the item stands for, of the type it was given, or its text where it was given none. An object or an array is error 13. See [The bound value](#the-bound-value).|
 |`Name` As String|The name `Items` finds the item by, "" by default. A name another item of the list has, without regard to case, is error 5; any number of items have none.|
 |`Tag` As String|What the program keeps on the item, "" by default.|
 |`Icon`, a picture|The item's icon, or `Nothing`: the one `ItemIcon(Index)` gives. See [Item icons](#item-icons).|
 |`Index` As Long, read-only|The item's place in the list, from 0.|
 
-`Items` has no `Add`, `Remove` or `Clear`: the list's `AddItem`, `RemoveItem` and `Clear` add and remove items. An item stays the same object as others are added or removed around it. Another `Tag`, `Name` or `Icon` keeps the list's selection and raises no event.
+`Items` has no `Add`, `Remove` or `Clear`: the list's `AddItem`, `RemoveItem` and `Clear` add and remove items. An item stays the same object as others are added or removed around it. Another `Value`, `Tag`, `Name` or `Icon` keeps the list's selection and raises no event.
 
 A .NET host reads the items with [`ListItems.Of`](../api/RDCore.Forms.Model.ListItems.yml) and changes one with its `Replace`:
 
@@ -103,6 +107,42 @@ A .NET host reads the items with [`ListItems.Of`](../api/RDCore.Forms.Model.List
 var items = ListItems.Of(form.Find("List1")!);
 items.Replace(1, items[1] with { Tag = "evergreen" });
 ```
+
+## The bound value
+
+**RD-VBA addition.** On an RDForms form, each item of a ListBox or ComboBox has a `Value`, such as the number of the record it shows, and `SelectedValue` is the selected item's:
+
+```vb
+Private Sub Form_Load()
+    cboTree.AddItem "Oak"
+    cboTree.Items(0).Value = 12
+    cboTree.AddItem "Pine"
+    cboTree.Items(1).Value = 15
+
+    cboTree.SelectedValue = 15       ' selects Pine
+    Debug.Print cboTree.Value        ' Pine: the text
+End Sub
+
+Private Sub cboTree_SelectionChanged()
+    If IsNull(cboTree.SelectedValue) Then Exit Sub   ' no item is selected
+    Debug.Print "Tree number"; cboTree.SelectedValue
+End Sub
+```
+
+The value belongs to the item and stays with it as the list is sorted or other items are removed. It keeps its type: a Long, a Date, a String or a Decimal is read as it was given.
+
+|`SelectedValue`|Behaviour|
+|---|---|
+|Read, with no item selected|`Null`. So is a ComboBox's whose text no item has: its `Value` is the text.|
+|Read, on a multi-select list|The value of the item with the focus, selected or not, as `SelectedItem`.|
+|Set to an item's value|Selects the item, as `SelectedIndex` does, with the same events.|
+|Set to a value two items have|Keeps the selected item where it has the value, and else selects the first.|
+|Set to a value no item has|Error 380, and nothing changes.|
+|Set to `Null`, `Empty` or ""|Selects no item. An item whose value is "" is selected first.|
+
+Two values are the same where their texts are, without regard to case: `SelectedValue = "12"` finds the Long 12.
+
+VB6's `ItemData(Index)` is the item's `Value` as a Long. `ItemData(0) = 12` sets it, and an item that was given no value has an `ItemData` of 0. A VB6 form that is not ported has `ItemData`, and neither `Value` nor `SelectedValue`.
 
 ## Sorted
 
@@ -114,7 +154,7 @@ A ListBox or ComboBox whose file sets `Sorted` to True keeps its items in order,
 |`AddItem item, index`|At `index`, in order or not. A later `AddItem` searches the list as it is.|
 |`List(index) = text`|The item's text changes in place, and the list is not sorted again.|
 
-An item keeps its `ItemData`, its name, its tag and its icon as items go in before it, and the selected item stays selected, with no Click.
+An item keeps its value, its name, its tag and its icon as items go in before it, and the selected item stays selected, with no Click.
 
 ## TopIndex
 

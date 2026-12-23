@@ -51,9 +51,9 @@ public sealed class RDFormsLibrariesTests
         "UserControl.ToolboxBitmap", "UserControl.Windowless", "UserControl.Left", "UserControl.Top", "PropertyPage.Left", "PropertyPage.Top",
     ];
 
-    // The names RDForms gives members of VB6.OLB, and the members of a list that give RDForms' own objects.
+    // The names RDForms gives members of VB6.OLB, and the members of a list that give RDForms' own objects and their values.
     private static readonly string[] RDFormsNames = ["ListBox.SelectedIndex", "ListBox.ItemCount", "ComboBox.SelectedIndex", "ComboBox.ItemCount",
-        "ListBox.Items", "ListBox.SelectedItem", "ComboBox.Items", "ComboBox.SelectedItem",
+        "ListBox.Items", "ListBox.SelectedItem", "ComboBox.Items", "ComboBox.SelectedItem", "ListBox.SelectedValue", "ComboBox.SelectedValue",
         "ComboBox.DropDownStyle", "CommandButton.ButtonStyle", "CheckBox.ButtonStyle", "OptionButton.ButtonStyle",
         "Shape.LineStyle", "Shape.LineWidth", "Line.LineStyle", "Line.LineWidth", "Form.LineWidth", "PictureBox.LineWidth", "UserControl.LineWidth",
         "ListBox.SelectionMode", "FileListBox.SelectionMode", "TextBox.Value", "ComboBox.Value", "ListBox.Value",
@@ -224,10 +224,22 @@ public sealed class RDFormsLibrariesTests
         Assert.IsFalse(Has(vb, "SelectedItem"));
     }
 
+    // One shape on both controls: MSForms' Value of a list, a Variant too, adds no accessor and no default member to it.
+    [TestMethod]
+    [DataRow("ListBox")]
+    [DataRow("ComboBox")]
+    public void AListsSelectedValue_IsAVariantReadAndLet_AndNoMemberOfVBs(string className)
+    {
+        CollectionAssert.AreEqual(new (MemberKind, string?, int?)[] { (MemberKind.PropertyGet, "Variant", null), (MemberKind.PropertyLet, "Variant", null) },
+            Own(className).Members.Where(member => member.Name == "SelectedValue")
+                .Select(member => (member.Kind, member.Type ?? member.Parameters.Single().Type, member.DispId)).ToArray());
+        Assert.IsFalse(Has(VB().Classes.Single(declared => declared.Name == className), "SelectedValue"));
+    }
+
     // Each accessor as "Name kind type @dispatch identifier"; a Let's or a Set's type is the one it takes.
     [TestMethod]
     [DataRow("ListItems", "Count PropertyGet Long, Item PropertyGet ListItem @0, _NewEnum PropertyGet Object @-4")]
-    [DataRow("ListItem", "Text PropertyGet String, Name PropertyGet String, Name PropertyLet String, Tag PropertyGet String, Tag PropertyLet String, "
+    [DataRow("ListItem", "Text PropertyGet String, Value PropertyGet Variant, Value PropertyLet Variant, Name PropertyGet String, Name PropertyLet String, Tag PropertyGet String, Tag PropertyLet String, "
         + "Icon PropertyGet stdole.StdPicture, Icon PropertyLet stdole.StdPicture, Icon PropertySet stdole.StdPicture, Index PropertyGet Long")]
     public void AListsItemsClass_HasTheMembersAProgramReaches(string className, string expected)
         => Assert.AreEqual(expected, string.Join(", ", Own(className).Members.Select(member =>

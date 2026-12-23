@@ -212,6 +212,23 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     }
 
     /// <summary>
+    /// The <see cref="ListItem.Value"/> of the item at <see cref="ListIndex"/>, or <c>Null</c> where there is none. An RD-VBA addition.
+    /// </summary>
+    /// <exception cref="FormErrorException">
+    /// Set to a value that no item has: 380, Invalid property value. Set to an object or an array: 13, Type mismatch. Nothing changes.
+    /// </exception>
+    /// <remarks>
+    /// Setting it sets <see cref="ListIndex"/> to the item that has the value, with the same events: the selected item where that has it, and
+    /// else the first. Two values are the same where their texts are, without regard to case. A value with no text (<c>Null</c>,
+    /// <c>Empty</c> or "") that no item has selects none.
+    /// </remarks>
+    public new FormValue SelectedValue
+    {
+        get => ListMembers.ValueAt(instance, ListIndex);
+        set => ListIndex = ListMembers.IndexOfValue(instance, ListIndex, value);
+    }
+
+    /// <summary>
     /// The index of the item the last <see cref="AddItem"/> added; -1 where none was added, and after a <see cref="RemoveItem"/>, a
     /// <see cref="Clear"/> or <c>Items</c> of the component with other texts.
     /// </summary>

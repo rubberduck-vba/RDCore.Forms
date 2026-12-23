@@ -221,6 +221,7 @@ public sealed class RDFormsLibraries : ILibrarySource
                 Members =
                 [
                     Get("Text", "String"),
+                    .. GetAndLet("Value", "Variant"),
                     .. GetAndLet("Name", "String"),
                     .. GetAndLet("Tag", "String"),
                     .. SharedAccessors("Picture", exported)!.Select(accessor => accessor with { Name = "Icon", DispId = null, Description = null }),
@@ -514,12 +515,12 @@ public sealed class RDFormsLibraries : ILibrarySource
 
         var members = declared.Members.ToList();
         bool Declared(string name) => members.Any(member => string.Equals(member.Name, name, StringComparison.OrdinalIgnoreCase));
-        // A method the window answers for comes first: a running program reaches it where a model property has its name. The objects a list's Items and
-        // SelectedItem give are RDForms' own, which VB does not declare.
+        // A method the window answers for comes first: a running program reaches it where a model property has its name. What a list's Items,
+        // SelectedItem and SelectedValue give is RDForms' own, which VB does not declare.
         foreach (var modelledClass in modelled)
         {
             foreach (var method in modelledClass.Methods.Where(method => !Declared(method.Name) && !IsRDFormsNewName(declared.Name, method.Name)
-                && !ReferenceEquals(method, Methods.Items) && !ReferenceEquals(method, Methods.SelectedItem)))
+                && !ReferenceEquals(method, Methods.Items) && !ReferenceEquals(method, Methods.SelectedItem) && !ReferenceEquals(method, Methods.SelectedValue)))
                 members.AddRange(Added(MethodMembers(method, exported)));
             var settings = DesignerSettings.GetValueOrDefault(declared.Name) ?? [];
             foreach (var property in modelledClass.Properties.Where(property => !modelledClass.IsNotAvailableAtRunTime(property) && !Declared(property.Name)
@@ -590,7 +591,7 @@ public sealed class RDFormsLibraries : ILibrarySource
 
     // A method, or a property the window answers for, as code calls it. A property whose value the window types as a property of VB6.OLB
     // (ItemIcon's Picture) has that property's accessors and type, after its own parameters: VB6's Picture is a stdole.StdPicture that is
-    // read, let and set. A Variant property is set as well as let: ItemsSource takes Nothing.
+    // read, let and set. ItemsSource is set as well as let: it takes Nothing.
     private static IEnumerable<MemberDescription> MethodMembers(MethodDefinition method, LibraryDescription exported)
     {
         var parameters = method.Parameters.Select(parameter => Parameter(parameter.Name, parameter.TypeName, optional: parameter.IsOptional)).ToImmutableArray();
@@ -610,7 +611,7 @@ public sealed class RDFormsLibraries : ILibrarySource
         if (method.IsReadOnly)
             return [get];
         var let = new MemberDescription { Name = method.Name, Kind = MemberKind.PropertyLet, Parameters = [.. parameters, Parameter(value.Name, value.TypeName, byVal: true)] };
-        return value.TypeName == "Variant" ? [get, let, let with { Kind = MemberKind.PropertySet }] : [get, let];
+        return ReferenceEquals(method, Methods.ItemsSource) ? [get, let, let with { Kind = MemberKind.PropertySet }] : [get, let];
     }
 
     private static ParameterDescription Parameter(string name, string type, bool byVal = false, bool optional = false) =>
