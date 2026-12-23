@@ -224,7 +224,7 @@ public sealed class RDFormsLibrariesTests
         Assert.IsFalse(Has(vb, "SelectedItem"));
     }
 
-    // One shape on both controls: MSForms' Value of a list, a Variant too, adds no accessor and no default member to it.
+    // One shape on both controls, the model's: MSForms' Value of a ListBox, which ports to it, takes its Let's value by reference.
     [TestMethod]
     [DataRow("ListBox")]
     [DataRow("ComboBox")]
@@ -233,6 +233,7 @@ public sealed class RDFormsLibrariesTests
         CollectionAssert.AreEqual(new (MemberKind, string?, int?)[] { (MemberKind.PropertyGet, "Variant", null), (MemberKind.PropertyLet, "Variant", null) },
             Own(className).Members.Where(member => member.Name == "SelectedValue")
                 .Select(member => (member.Kind, member.Type ?? member.Parameters.Single().Type, member.DispId)).ToArray());
+        Assert.IsTrue(Own(className).Members.Single(member => member is { Name: "SelectedValue", Kind: MemberKind.PropertyLet }).Parameters.Single().IsByVal);
         Assert.IsFalse(Has(VB().Classes.Single(declared => declared.Name == className), "SelectedValue"));
     }
 
