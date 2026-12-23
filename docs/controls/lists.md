@@ -353,7 +353,8 @@ The names an MSForms ListBox and ComboBox take in RDForms (see [Converting from 
 |`BorderStyle`, `fmBorderStyleNone` and `fmBorderStyleSingle`|`BorderStyle`, 0 and 1.|
 |A ListBox's `ListStyle`, `fmListStylePlain` (0) and `fmListStyleOption` (1)|`CheckBoxes`, False and True.|
 |`Text`|`Value`.|
-|`Value`|The bound column, which RDForms has no member for. `SelectedItem` is the selected item, and `Value` its text.|
+|A ListBox's `Value`, the bound column of the selected row|`SelectedValue`: see [The bound value](#the-bound-value). After `List = Array(5, 10)`, MSForms finds no row for `Value = 10`, a number among texts; `SelectedValue = 10` selects the row.|
+|A ComboBox's `Value`|`Value`, its text.|
 |A ComboBox's `Style`|`DropDownStyle`, with the same values.|
 |A ListBox's `MultiSelect`|`SelectionMode`, with the same values: 0 is Single, 1 Multiple and 2 Extended.|
 |`ListIndex`|`SelectedIndex`, a Long.|

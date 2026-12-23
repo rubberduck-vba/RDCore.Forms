@@ -385,7 +385,7 @@ public sealed class FormsPortMapTests
     }
 
     [TestMethod]
-    public void AText_IsItsValue_AndAnMSFormsListsValue_IsNotRenamed()
+    public void AText_IsItsValue_AndAnMSFormsListBoxsValue_IsSelectedValue_AndAComboBoxsKeepsItsName()
     {
         foreach (var legacyClass in new[] { "TextBox", "ComboBox", "ListBox" })
         {
@@ -393,15 +393,18 @@ public sealed class FormsPortMapTests
             Assert.AreEqual("Value", MSForms.MemberOf("MSForms." + legacyClass, "Text")?.RDFormsName, legacyClass);
         }
 
-        // The bound column: a row with nothing to rename or convert, so a form's stored Value is read and the code port does not rewrite it.
-        foreach (var legacyClass in new[] { "ComboBox", "ListBox" })
+        // The bound column, with nothing to convert. A ComboBox's Value is its text as well: a form's stored one is read, and the code port does not
+        // rewrite it.
+        foreach (var (legacyClass, name) in new[] { ("ComboBox", "Value"), ("ListBox", "SelectedValue") })
         {
             var bound = MSForms.MemberOf("MSForms." + legacyClass, "value");
             Assert.IsNotNull(bound, legacyClass);
-            Assert.IsFalse(bound.IsRenamed, legacyClass);
+            Assert.AreEqual(name, bound.RDFormsName);
             Assert.IsNull(bound.Value, legacyClass);
+            Assert.IsNull(bound.Diagnostic, legacyClass);
         }
 
+        Assert.IsNull(VB6.MemberOf("ListBox", "Value"));
         Assert.IsNull(MSForms.MemberOf("MSForms.TextBox", "Value"));
         Assert.IsNull(MSForms.MemberOf("CheckBox", "Value"));
     }

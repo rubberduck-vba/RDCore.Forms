@@ -35,7 +35,8 @@ Each MSForms class reads as the RDForms class the MSForms port map gives it: a `
 |`ControlTipText`|`ToolTipText`.|
 |`TextAlign`|`Alignment`, with VB's values: left 0, right 1, centre 2.|
 |A TextBox's, a ComboBox's and a ListBox's `Text`|`Value`. A TextBox's `Value` keeps its name.|
-|A ComboBox's and a ListBox's `Value`|The bound column, which RDForms has no member for. A ComboBox's `Value` in the designer file is its text, and is read into `Value`.|
+|A ListBox's `Value`|`SelectedValue`, the [value of the selected item](../controls/lists.md#the-bound-value). A `Value` in the designer file is kept as text: a form's file selects no item.|
+|A ComboBox's `Value`|`Value`, its text, from the designer file too.|
 |A ComboBox's `Style`|`DropDownStyle`.|
 |A CheckBox's and an OptionButton's `Alignment`|`CheckAlign`: `fmAlignmentLeft` (0) is 1, and `fmAlignmentRight` (1) is 0.|
 |A MultiPage's and a TabStrip's `Style` and `Value`|`TabStyle` and `SelectedIndex`.|

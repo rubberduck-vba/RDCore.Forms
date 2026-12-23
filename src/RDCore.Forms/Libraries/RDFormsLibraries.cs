@@ -373,9 +373,10 @@ public sealed class RDFormsLibraries : ILibrarySource
         {
             var port = FormsPortMap.MSForms.MemberOf(declared.Name, accessors.Key);
             // A member whose values the port converts to another property's, as ListStyle's to CheckBoxes, is that property's: the model types it.
-            // So is one the port renames to a property the window answers, as ListIndex to SelectedIndex, a Long.
-            if (modelled is not null && port is not null && IsPortedToAnotherProperty(port, accessors.Key, modelled)
-                && (port.Value is not null || modelled.Method(port.RDFormsName) is { IsProperty: true }))
+            // So is one the port renames to a property the window answers, as ListIndex to SelectedIndex, a Long, and a ListBox's Value to
+            // SelectedValue, though the model has a Value of its own.
+            if (modelled is not null && port is { IsRenamed: true } && (modelled.Method(port.RDFormsName) is { IsProperty: true }
+                || port.Value is not null && IsPortedToAnotherProperty(port, accessors.Key, modelled)))
                 continue;
 
             var name = port?.RDFormsName ?? accessors.Key;

@@ -35,7 +35,8 @@ Chaque classe MSForms est lue comme la classe RDForms que lui donne la table de 
 |`ControlTipText`|`ToolTipText`.|
 |`TextAlign`|`Alignment`, avec les valeurs de VB : gauche 0, droite 1, centre 2.|
 |Le `Text` d'un TextBox, d'un ComboBox et d'une ListBox|`Value`. Le `Value` d'un TextBox garde son nom.|
-|Le `Value` d'un ComboBox et d'une ListBox|La colonne liée, pour laquelle RDForms n'a aucun membre. Le `Value` d'un ComboBox dans le fichier du concepteur est son texte, et il est lu dans `Value`.|
+|Le `Value` d'une ListBox|`SelectedValue`, la [valeur de l'élément sélectionné](../controls/lists.md#the-bound-value). Un `Value` dans le fichier du concepteur est conservé sous forme de texte : le fichier d'un formulaire ne sélectionne aucun élément.|
+|Le `Value` d'un ComboBox|`Value`, son texte, y compris dans le fichier du concepteur.|
 |Le `Style` d'un ComboBox|`DropDownStyle`.|
 |Le `Alignment` d'un CheckBox et d'un OptionButton|`CheckAlign` : `fmAlignmentLeft` (0) vaut 1, et `fmAlignmentRight` (1) vaut 0.|
 |Le `Style` et le `Value` d'un MultiPage et d'un TabStrip|`TabStyle` et `SelectedIndex`.|

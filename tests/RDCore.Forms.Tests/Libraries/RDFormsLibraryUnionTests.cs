@@ -21,12 +21,18 @@ public sealed class RDFormsLibraryUnionTests
                 ? rdforms.Classes.Select(declared => declared.Name)
                 : ClassesOf(map, member.LegacyClass))));
 
-    // The pairs a class of the library declares both names of, for the rows that rename: the detection the guard and the fixture test run.
+    // The pairs a class of the library declares both names of, for the rows that rename: the detection the guard and the fixture test run. A legacy
+    // name that another row gives the class as an RDForms name is no pair's: a ListBox's Value is its text, which MSForms names Text, while MSForms'
+    // Value of a ListBox is SelectedValue.
     private static List<(string Class, string First, string Second)> Declared(LibraryDescription rdforms,
-        IEnumerable<(MemberPort Row, IEnumerable<string> Classes)> rows) =>
-        [.. rows.Where(row => row.Row.IsRenamed)
-            .SelectMany(row => row.Classes.Select(name => (Class: name, First: row.Row.LegacyName, Second: row.Row.RDFormsName)))
-            .Where(pair => Has(rdforms, pair.Class, pair.First) && Has(rdforms, pair.Class, pair.Second))];
+        IEnumerable<(MemberPort Row, IEnumerable<string> Classes)> rows)
+    {
+        var pairs = rows.Where(row => row.Row.IsRenamed)
+            .SelectMany(row => row.Classes.Select(name => (Class: name, First: row.Row.LegacyName, Second: row.Row.RDFormsName))).ToList();
+        var given = pairs.Select(pair => $"{pair.Class}.{pair.Second}").ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return [.. pairs.Where(pair => !given.Contains($"{pair.Class}.{pair.First}")
+            && Has(rdforms, pair.Class, pair.First) && Has(rdforms, pair.Class, pair.Second))];
+    }
 
     private static bool Has(LibraryDescription rdforms, string className, string member) =>
         rdforms.Classes.FirstOrDefault(declared => declared.Name == className) is { } found
@@ -49,19 +55,20 @@ public sealed class RDFormsLibraryUnionTests
     }
 
     [TestMethod]
-    public void ARenameRow_WhoseTwoNamesAClassDeclares_IsFound_AndARowThatKeepsItsNameIsNot()
+    public void ARenameRow_WhoseTwoNamesAClassDeclares_IsFound_AndARowThatKeepsItsName_OrRenamesANameTheClassWasGiven_IsNot()
     {
         static MemberDescription Property(string name) => new() { Name = name, Kind = MemberKind.PropertyGet, Type = "Long" };
         var fixture = new LibraryDescription
         {
             Name = "Fixture",
-            Classes = [new ClassDescription { Name = "Widget", Members = [Property("Old"), Property("New"), Property("Same")] }],
+            Classes = [new ClassDescription { Name = "Widget", Members = [Property("Old"), Property("New"), Property("Same"), Property("Newest")] }],
         };
         IEnumerable<string> widget = ["Widget"];
         var rows = new (MemberPort, IEnumerable<string>)[]
         {
             (new MemberPort("Gadget", "Old", "New", PortUnit.None, null, null), widget),
             (new MemberPort("Gadget", "Same", "Same", PortUnit.None, null, null), widget),
+            (new MemberPort("Gadget", "New", "Newest", PortUnit.None, null, null), widget),
         };
 
         CollectionAssert.AreEqual(new[] { ("Widget", "Old", "New") }, Declared(fixture, rows));
