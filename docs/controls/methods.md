@@ -16,10 +16,11 @@ An argument left out is `null`, and the list ends at the last one given. A `Vari
 
 |Class|Methods|
 |---|---|
-|Form|`Move`, `Refresh`, `SetFocus`|
+|Form|`Move`, `Refresh`, `SetFocus`, `TextWidth`, `TextHeight`, `ScaleX`, `ScaleY`|
 |MDIForm|`Move`, `SetFocus`|
 |UserControl, PropertyPage|`Refresh`|
 |A control that can take the focus|`Move`, `Refresh`, `SetFocus`, `ZOrder`|
+|PictureBox|`Move`, `Refresh`, `SetFocus`, `ZOrder`, `TextWidth`, `TextHeight`, `ScaleX`, `ScaleY`|
 |Label, Frame, Image, Shape|`Move`, `Refresh`, `ZOrder`|
 |Line|`Refresh`, `ZOrder`|
 |Data|`Move`, `Refresh`, `ZOrder`, `UpdateRecord`, `UpdateControls`: see [Data control](data.md#members-a-running-program-uses)|
@@ -70,6 +71,39 @@ The events of the move are as the [Form events](form-events.md#leaving-a-control
 ## Refresh
 
 `Refresh` draws the component and its contents again. On a form or a PictureBox whose `AutoRedraw` is False, it raises Paint inside the call. VB6's `Refresh` was not measured: this rule is RDForms' own.
+
+## TextWidth and TextHeight
+
+`TextWidth(Str)` and `TextHeight(Str)` measure a text in the `Font` that the form or the PictureBox has at the call, by the rules of [Print](drawing.md#print-textwidth-and-textheight). Each gives a Single in the component's scale, twips where its `ScaleMode` was never set. The text is measured with the fonts of the machine the program runs on, so a width can differ a little from VB6's.
+
+```vb
+Me.CurrentX = (Me.ScaleWidth - Me.TextWidth(title)) / 2
+Me.Print title
+```
+
+A control on an RDForms form is placed in pixels. A length in the form's scale is converted for it:
+
+```vb
+Label1.Width = Me.ScaleX(Me.TextWidth(title), vbUser, vbPixels)
+```
+
+## ScaleX and ScaleY
+
+`ScaleX(Width, [FromScale], [ToScale])` converts a width from one scale to another, and `ScaleY(Height, [FromScale], [ToScale])` a height. Each gives a Single, not rounded to a pixel.
+
+|Scale|Unit|
+|---|---|
+|0, `vbUser`|The component's own scale, whatever its `ScaleMode`.|
+|1 to 7, `vbTwips` to `vbCentimeters`|A `ScaleMode`'s unit. A character, 4, is 120 twips wide and 240 high.|
+|8, `vbHimetric`|0.01 mm, the unit of a picture's size.|
+|Left out|Himetric for `FromScale`, and the component's own scale for `ToScale`.|
+|Another number|Error 5, `vbContainerPosition` and `vbContainerSize` (9 and 10) included: they are for a UserControl.|
+
+- A length has no place in a scale: `ScaleLeft` and `ScaleTop` do not count, and a scale that runs right to left or bottom to top does not change its sign.
+- A scale is an Integer, rounded half to even. Text that is not a number is error 13, and Null is error 94.
+- A result past a Single is error 6.
+
+The units and what a scale left out means follow VB6's documentation. What 0 means outside a user scale, the sign and the errors are RDForms' own: they were not measured with VB6.
 
 ---
 [ACCUEIL](../index.fr.md) • [HOME](../index.md) | [BIENVENUE](../introduction.fr.md) • [WELCOME](../introduction.md) | [DÉMARRER](../getting-started.fr.md) • [GET STARTED](../getting-started.md) | [IMPORTER](../import/vb6.fr.md) • [IMPORT](../import/vb6.md) | CONTROLS | [FORMAT](../format/index.md) | 🌐 [rubberduckvba.ca](https://rubberduckvba.ca)

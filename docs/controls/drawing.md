@@ -61,7 +61,7 @@ A column is the font's average character width, and a print zone is 14 columns. 
 |`Tab`, or a comma|The first zone boundary past the current point.|
 |The end of a list with no `;` or `,` at its end|The scale's 0 across, a line down.|
 
-`TextWidth` is the width of a text's longest line, and `TextHeight` its lines times the font's line height; an empty text is one line high and 0 wide. Both are in the component's units.
+`TextWidth` is the width of a text's longest line, and `TextHeight` its lines times the font's line height; an empty text is one line high and 0 wide. Both are in the component's units. A program's code calls them as [methods](methods.md#textwidth-and-textheight) of the form or the PictureBox.
 
 Where `FontTransparent` is False, each line's cell, its width and a line high, is filled with the `BackColor` before the text is drawn. `DrawMode` does not apply to text, and text is drawn with no smoothing.
 
