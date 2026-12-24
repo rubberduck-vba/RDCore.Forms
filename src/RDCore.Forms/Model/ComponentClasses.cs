@@ -211,34 +211,38 @@ public static class ComponentClasses
 
     /// <summary>
     /// <c>RDForms.DriveListBox</c>: the drives, one of which is its <c>Drive</c>. It raises no Click and no mouse events. Its colours
-    /// default to the window's.
+    /// default to the window's. Its window answers <c>Drive</c>, <c>SelectedIndex</c>, <c>ItemCount</c> and <c>List</c>.
     /// </summary>
     public static readonly ComponentClass DriveListBox = Control("RDForms.DriveListBox", "Drive",
         [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.DragIcon, P.MousePointer, P.MouseIcon, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText,
          P.CausesValidation],
         [Changed, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, Validate, Validated],
-        Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)));
+        Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)),
+        methods: [M.Drive, M.SelectedIndex, M.ItemCount, M.ReadOnlyList]);
 
     /// <summary>
     /// <c>RDForms.DirListBox</c>: the directories of its <c>Path</c>, and the directories above it. It raises no DblClick. Its colours
-    /// default to the window's.
+    /// default to the window's. Its window answers <c>Path</c>, <c>SelectedIndex</c>, <c>ItemCount</c> and <c>List</c>.
     /// </summary>
     public static readonly ComponentClass DirListBox = Control("RDForms.DirListBox", "Dir",
         [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.DragIcon, P.MousePointer, P.MouseIcon, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText,
          P.CausesValidation],
         [Changed, Click, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Validate, Validated],
-        Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)));
+        Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)),
+        methods: [M.Path, M.SelectedIndex, M.ItemCount, M.ReadOnlyList]);
 
     /// <summary>
     /// <c>RDForms.FileListBox</c>: the files of its <c>Path</c> that its <c>Pattern</c> and its attribute properties let through.
-    /// Its colours default to the window's.
+    /// Its colours default to the window's. Its window answers <c>Path</c>, <c>FileName</c>, <c>SelectedIndex</c>, <c>ItemCount</c>, <c>List</c>
+    /// and <c>Selected</c>.
     /// </summary>
     public static readonly ComponentClass FileListBox = Control("RDForms.FileListBox", "File",
         [P.Enabled, P.Font, P.ForeColor, P.BackColor, P.Pattern, P.Archive, P.Hidden, P.Normal, P.ReadOnly, P.SystemFiles, P.SelectionMode,
          P.DragIcon, P.MousePointer, P.MouseIcon, P.Appearance, P.TabStop, P.TabIndex, P.ToolTipText, P.CausesValidation],
         [Click, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, PathChange, PatternChange,
          Validate],
-        Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)));
+        Defaults((P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)),
+        methods: [M.Path, M.FileName, M.SelectedIndex, M.ItemCount, M.ReadOnlyList, M.Selected]);
 
     /// <summary>
     /// <c>RDForms.PictureBox</c>, a container. It has a single-line border by default.

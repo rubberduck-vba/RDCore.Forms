@@ -397,6 +397,27 @@ public sealed class FileListControlTests
         Assert.AreEqual(6, count);
     }
 
+    // The machine's own file system, which refuses such a path with an exception where the mock does not. Nothing is written.
+    [TestMethod]
+    [TestCategory("Slow")]
+    [DataRow('\0', 1, DisplayName = "a null character")]
+    [DataRow('a', 40000, DisplayName = "40,000 characters")]
+    public void OnTheRealFileSystem_TextThatCanBeNoPath_Is76(char character, int count)
+    {
+        var given = new string(character, count);
+        var (dir, file, fileName) = UI.Run(() =>
+        {
+            var files = new FileSystem();
+            var dirList = new RDFormsDirListBox(Dir(), files);
+            var fileList = new RDFormsFileListBox(File(), files);
+            return (Assert.ThrowsExactly<FormErrorException>(() => dirList.Path = given).Error.Number,
+                Assert.ThrowsExactly<FormErrorException>(() => fileList.Path = given).Error.Number,
+                Assert.ThrowsExactly<FormErrorException>(() => fileList.FileName = Path.Combine(given, "a.txt")).Error.Number);
+        });
+
+        Assert.AreEqual((76, 76, 76), (dir, file, fileName));
+    }
+
     [TestMethod]
     public void AFileMadeOnDisk_IsListedOnlyAfterARefresh()
     {

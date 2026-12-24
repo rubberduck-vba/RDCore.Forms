@@ -104,7 +104,7 @@ public static class Methods
     public static readonly MethodDefinition SelectedValue = new("SelectedValue") { Value = new MethodParameter("SelectedValue", "Variant") };
 
     /// <summary>
-    /// <c>Selected(Index)</c>, a property: whether an item of a ListBox is selected.
+    /// <c>Selected(Index)</c>, a property: whether an item of a ListBox, or a file of a FileListBox, is selected.
     /// </summary>
     public static readonly MethodDefinition Selected = new("Selected", new MethodParameter("Index", "Integer"))
     {
@@ -119,12 +119,15 @@ public static class Methods
     public static readonly MethodDefinition ItemsSource = new("ItemsSource") { Value = new MethodParameter("ItemsSource", "Variant") };
 
     /// <summary>
-    /// <c>SelectedIndex</c>, a property: the selected item of a ListBox or ComboBox, or the selected row of a DataGrid, from 0, or -1 for none.
+    /// <c>SelectedIndex</c>, a property: the selected item of a ListBox or ComboBox, the selected row of a DataGrid, or the chosen drive or file of a
+    /// DriveListBox or FileListBox, from 0, or -1 for none. A DirListBox's is a folder its <c>Path</c> holds, from 0, -1 for <c>Path</c> itself, -2
+    /// for the folder above it, and so on up to the root.
     /// </summary>
     public static readonly MethodDefinition SelectedIndex = new("SelectedIndex") { Value = new MethodParameter("SelectedIndex", "Long") };
 
     /// <summary>
-    /// <c>ItemCount</c>, a read-only property: the number of items of a ListBox or ComboBox, or of rows of a DataGrid.
+    /// <c>ItemCount</c>, a read-only property: the number of items of a ListBox or ComboBox, of rows of a DataGrid, of drives of a DriveListBox, of
+    /// files of a FileListBox, or of folders the <c>Path</c> of a DirListBox holds.
     /// </summary>
     public static readonly MethodDefinition ItemCount = new("ItemCount") { Value = new MethodParameter("ItemCount", "Long"), IsReadOnly = true };
 
@@ -154,4 +157,30 @@ public static class Methods
     /// keeps its text in the model as well (<see cref="Properties.TextValue"/>).
     /// </summary>
     public static readonly MethodDefinition ListValue = new("Value") { Value = new MethodParameter("Value", "String") };
+
+    /// <summary>
+    /// <c>List(Index)</c>, a read-only property: a drive of a DriveListBox as it shows, the full path of a folder of a DirListBox, or the name of a
+    /// file of a FileListBox. A DirListBox's index is its <c>SelectedIndex</c>'s, so that <c>List(-1)</c> is its <c>Path</c>.
+    /// </summary>
+    public static readonly MethodDefinition ReadOnlyList = new("List", new MethodParameter("Index", "Integer"))
+    {
+        Value = new MethodParameter("List", "String"),
+        IsReadOnly = true,
+    };
+
+    /// <summary>
+    /// <c>Drive</c>, a property: the chosen drive of a DriveListBox, as it shows.
+    /// </summary>
+    public static readonly MethodDefinition Drive = new("Drive") { Value = new MethodParameter("Drive", "String") };
+
+    /// <summary>
+    /// <c>Path</c>, a property: the folder a DirListBox shows, or whose files a FileListBox lists.
+    /// </summary>
+    public static readonly MethodDefinition Path = new("Path") { Value = new MethodParameter("Path", "String") };
+
+    /// <summary>
+    /// <c>FileName</c>, a property: the name of the selected file of a FileListBox, or "" for none. It is assigned a file's name or a pattern, with
+    /// or without a folder.
+    /// </summary>
+    public static readonly MethodDefinition FileName = new("FileName") { Value = new MethodParameter("FileName", "String") };
 }

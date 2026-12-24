@@ -450,7 +450,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// </para>
     /// <para>
     /// <c>Refresh</c> draws the component and its contents again. On the root or a PictureBox whose <c>AutoRedraw</c> is False, it raises
-    /// Paint inside the call. VB6's <c>Refresh</c> was not measured: RDForms sets this rule.
+    /// Paint inside the call. VB6's <c>Refresh</c> was not measured: RDForms sets this rule. A DriveListBox, a DirListBox and a FileListBox
+    /// read the file system again first.
     /// </para>
     /// <para>
     /// A Data control's <c>UpdateRecord</c> and <c>UpdateControls</c> are as <see cref="RDFormsData.UpdateRecord"/> and
@@ -480,6 +481,12 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// (<see cref="FormValue.FromObject"/>), a <see cref="string"/> array of two dimensions; <c>SelectedIndex</c> and <c>ItemCount</c> are Longs.
     /// Assigned, <c>ItemsSource</c> takes <c>Nothing</c> as well as <c>Empty</c> for no rows, and is error 380 for any other value;
     /// <c>SelectedIndex</c> is error 380 outside -1 to <c>ItemCount</c> - 1.
+    /// </para>
+    /// <para>
+    /// A DriveListBox's, a DirListBox's and a FileListBox's members are as <see cref="RDFormsDriveListBox"/>, <see cref="RDFormsDirListBox"/> and
+    /// <see cref="RDFormsFileListBox"/> have them. <c>SelectedIndex</c> and <c>ItemCount</c> are Longs, and <c>SelectedIndex</c> is error 381 for no
+    /// item of the list. <c>List</c> is read-only, and "" for no item of the list. <c>Drive</c> is error 380 for "" and 68 for no drive of the list,
+    /// <c>Path</c> error 76 for a folder that does not exist, and <c>FileName</c> error 53 for a file that does not.
     /// </para>
     /// </remarks>
     public FormValue Invoke(ComponentInstance component, MethodDefinition method, IReadOnlyList<FormValue?> arguments, CodeUnit unit = CodeUnit.Pixel)
@@ -511,6 +518,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             return result;
         else if (control is RDFormsDataGrid grid && GridMember(grid, method) is { } read)
             return read;
+        else if (control is IFileSystemList files && FileSystemMember(files, method, given) is { } held)
+            return held;
         else
             throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
         return FormValue.Empty;
@@ -540,8 +549,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <exception cref="InvalidOperationException">The call is not on the UI thread.</exception>
     /// <exception cref="FormErrorException">
     /// The assignment is refused with VB's error, and changes nothing: the errors of <see cref="Invoke"/> for the arguments and for the
-    /// value, then 383 for a read-only property, and those of the list members and of a DataGrid's (see <see cref="Invoke"/>). <c>Items</c>
-    /// and <c>SelectedItem</c> are 383 whatever the value.
+    /// value, then 383 for a read-only property, and those of the list members, a DataGrid's and a file system list's
+    /// (see <see cref="Invoke"/>). <c>Items</c> and <c>SelectedItem</c> are 383 whatever the value.
     /// </exception>
     public void Assign(ComponentInstance component, MethodDefinition property, IReadOnlyList<FormValue?> arguments, FormValue value)
     {
@@ -558,7 +567,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             AssignGrid(grid, property, value);
             return;
         }
-        if (control is not IRDFormsList list)
+        if (control is not (IRDFormsList or IFileSystemList))
             throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
         if (property.IsReadOnly)
         {
@@ -570,6 +579,12 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
                 MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull);
             throw new FormErrorException(FormError.PropertyIsReadOnly(property.Name));
         }
+        if (control is IFileSystemList files)
+        {
+            AssignFileSystem(files, property, given, value);
+            return;
+        }
+        var list = (IRDFormsList)control;
         if (ReferenceEquals(property, Methods.List))
             list.SetList(Index(given[0]!.Value), MethodArguments.String(value));
         else if (ReferenceEquals(property, Methods.ItemData))
@@ -616,6 +631,44 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         if (property.IsReadOnly)
             throw new FormErrorException(FormError.PropertyIsReadOnly(property.Name));
         grid.SelectedIndex = number;
+    }
+
+    // A property of a DriveListBox, a DirListBox or a FileListBox, read, or null for a method that is not one.
+    private static FormValue? FileSystemMember(IFileSystemList list, MethodDefinition property, FormValue?[] given)
+    {
+        if (ReferenceEquals(property, Methods.SelectedIndex))
+            return FormValue.FromLong(list.ListIndex);
+        if (ReferenceEquals(property, Methods.ItemCount))
+            return FormValue.FromLong(list.ListCount);
+        if (ReferenceEquals(property, Methods.ReadOnlyList))
+            return FormValue.FromString(list.GetList(Index(given[0]!.Value)));
+        return list switch
+        {
+            RDFormsDriveListBox drives when ReferenceEquals(property, Methods.Drive) => FormValue.FromString(drives.Drive),
+            RDFormsDirListBox folders when ReferenceEquals(property, Methods.Path) => FormValue.FromString(folders.Path),
+            RDFormsFileListBox files when ReferenceEquals(property, Methods.Path) => FormValue.FromString(files.Path),
+            RDFormsFileListBox files when ReferenceEquals(property, Methods.FileName) => FormValue.FromString(files.FileName),
+            RDFormsFileListBox files when ReferenceEquals(property, Methods.Selected) => FormValue.FromBoolean(files.GetSelected(Index(given[0]!.Value))),
+            _ => null,
+        };
+    }
+
+    private static void AssignFileSystem(IFileSystemList list, MethodDefinition property, FormValue?[] given, FormValue value)
+    {
+        if (ReferenceEquals(property, Methods.SelectedIndex))
+            list.ListIndex = MethodArguments.Long(value);
+        else if (ReferenceEquals(property, Methods.Drive) && list is RDFormsDriveListBox drives)
+            drives.Drive = MethodArguments.String(value);
+        else if (ReferenceEquals(property, Methods.Path) && list is RDFormsDirListBox folders)
+            folders.Path = MethodArguments.String(value);
+        else if (ReferenceEquals(property, Methods.Path) && list is RDFormsFileListBox listing)
+            listing.Path = MethodArguments.String(value);
+        else if (ReferenceEquals(property, Methods.FileName) && list is RDFormsFileListBox naming)
+            naming.FileName = MethodArguments.String(value);
+        else if (ReferenceEquals(property, Methods.Selected) && list is RDFormsFileListBox selecting)
+            selecting.SetSelected(Index(given[0]!.Value), MethodArguments.Boolean(value));
+        else
+            throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
     }
 
     // A list member's call or read, or null for a method that is not one.
@@ -797,6 +850,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
 
     private static void Refresh(ComponentInstance component, Control control)
     {
+        (control as IFileSystemList)?.Refresh();
         control.InvalidateVisual();
         foreach (var visual in control.GetVisualDescendants())
             visual.InvalidateVisual();

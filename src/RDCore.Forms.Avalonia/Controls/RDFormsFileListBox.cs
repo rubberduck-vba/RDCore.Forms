@@ -33,7 +33,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// PatternChange. A press, a key or a typed character raises Click as a ListBox's does.
 /// </para>
 /// </remarks>
-public sealed class RDFormsFileListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
+public sealed class RDFormsFileListBox : ListBox, IRaisesKeyEvents, IMultiSelectList, IFileSystemList
 {
     private readonly ComponentInstance instance;
     private readonly IFileSystem fileSystem;

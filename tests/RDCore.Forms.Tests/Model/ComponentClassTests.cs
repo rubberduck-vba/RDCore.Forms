@@ -79,6 +79,13 @@ public sealed class ComponentClassTests
             },
             ComponentClasses.All.Where(c => c.DefaultMember is null).ToArray());
 
+    // A form's Controls is the host's, a collection of its objects.
+    [TestMethod]
+    public void EveryDefaultMember_IsAMemberOfItsClass_ButAFormsControls() =>
+        Assert.AreEqual("", string.Join(" ", ComponentClasses.All
+            .Where(c => c.DefaultMember is { } name && name != "Controls" && c.Property(name) is null && c.Method(name) is null)
+            .Select(c => c.TypeName)));
+
     [TestMethod]
     [DataRow("RDForms.ComboBox")]
     [DataRow("RDForms.ListBox")]

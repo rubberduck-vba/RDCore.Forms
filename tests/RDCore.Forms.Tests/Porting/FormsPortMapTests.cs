@@ -488,15 +488,19 @@ public sealed class FormsPortMapTests
         }
     }
 
-    // A file list's and a drive list's are their own.
     [TestMethod]
-    [DataRow("FileListBox")]
-    [DataRow("DirListBox")]
-    [DataRow("DriveListBox")]
-    public void AFileSystemListsListIndex_PortsUnchanged(string legacyClass)
+    [DataRow("DriveListBox", "Drive List")]
+    [DataRow("DirListBox", "Path List")]
+    [DataRow("FileListBox", "Path FileName Pattern List Selected")]
+    public void AFileSystemListsIndexAndCount_AreRenamed_AndItsOwnMembersPortUnchanged(string legacyClass, string unchanged)
     {
-        Assert.IsNull(VB6.MemberOf(legacyClass, "ListIndex"));
-        Assert.IsNull(VB6.MemberOf(legacyClass, "ListCount"));
+        foreach (var (member, name) in new[] { ("ListIndex", "SelectedIndex"), ("ListCount", "ItemCount") })
+        {
+            var port = VB6.MemberOf(legacyClass, member);
+            Assert.AreEqual((name, PortUnit.None, null, null), (port?.RDFormsName, port?.Unit, port?.Value, port?.Diagnostic));
+        }
+        foreach (var member in unchanged.Split(' '))
+            Assert.IsNull(VB6.MemberOf(legacyClass, member), member);
     }
 
     // Events

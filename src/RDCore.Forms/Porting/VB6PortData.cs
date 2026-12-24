@@ -83,8 +83,8 @@ internal static class VB6PortData
         .. new[] { "Form", "PictureBox", "UserControl" }.Select(c => Member(c, "DrawWidth", "LineWidth", None)),
         .. new[] { "ListBox", "FileListBox" }.Select(c => Member(c, "MultiSelect", "SelectionMode", None)),
 
-        // A list's selected item and its number of items have the names a DataGrid's have.
-        .. new[] { "ListBox", "ComboBox" }.SelectMany(c => new[]
+        // A list's selected item and its number of items have the names a DataGrid's have, whatever it lists.
+        .. new[] { "ListBox", "ComboBox", "DriveListBox", "DirListBox", "FileListBox" }.SelectMany(c => new[]
         {
             Member(c, "ListIndex", "SelectedIndex", None),
             Member(c, "ListCount", "ItemCount", None),

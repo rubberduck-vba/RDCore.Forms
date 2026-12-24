@@ -53,6 +53,8 @@ public sealed class RDFormsLibrariesTests
 
     // The names RDForms gives members of VB6.OLB, and the members of a list that give RDForms' own objects and their values.
     private static readonly string[] RDFormsNames = ["ListBox.SelectedIndex", "ListBox.ItemCount", "ComboBox.SelectedIndex", "ComboBox.ItemCount",
+        "DriveListBox.SelectedIndex", "DriveListBox.ItemCount", "DirListBox.SelectedIndex", "DirListBox.ItemCount",
+        "FileListBox.SelectedIndex", "FileListBox.ItemCount",
         "ListBox.Items", "ListBox.SelectedItem", "ComboBox.Items", "ComboBox.SelectedItem", "ListBox.SelectedValue", "ComboBox.SelectedValue",
         "ComboBox.DropDownStyle", "CommandButton.ButtonStyle", "CheckBox.ButtonStyle", "OptionButton.ButtonStyle",
         "Shape.LineStyle", "Shape.LineWidth", "Line.LineStyle", "Line.LineWidth", "Form.LineWidth", "PictureBox.LineWidth", "UserControl.LineWidth",
@@ -194,6 +196,9 @@ public sealed class RDFormsLibrariesTests
     [TestMethod]
     [DataRow("ListBox")]
     [DataRow("ComboBox")]
+    [DataRow("DriveListBox")]
+    [DataRow("DirListBox")]
+    [DataRow("FileListBox")]
     public void AListsNewNames_AreRDFormsOnly_AndVBKeepsItsOwn(string className)
     {
         var own = Own(className);
@@ -819,6 +824,9 @@ public sealed class RDFormsLibrariesTests
     [DataRow("ComboBox", "SelectedIndex", "Long")]
     [DataRow("ListBox", "ItemCount", "Long")]
     [DataRow("ComboBox", "ItemCount", "Long")]
+    [DataRow("DriveListBox", "SelectedIndex", "Long")]
+    [DataRow("DirListBox", "SelectedIndex", "Long")]
+    [DataRow("FileListBox", "ItemCount", "Long")]
     [DataRow("CommandButton", "FontSize", "Single")]
     [DataRow("TextBox", "Font", "stdole.StdFont")]
     [DataRow("PictureBox", "Picture", "stdole.StdPicture")]
