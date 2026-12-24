@@ -53,7 +53,19 @@ A value is set only where it differs from the RDForms class's default.
 
 ## What is kept, reported and left out
 
-A read does not throw on what a file holds. A property the model does not have is kept as an `UnmodelledProperty` and not reported, as the VB6 reader does.
+A read does not throw on what a file holds. A property the model does not have is kept as an `UnmodelledProperty`. It is reported as `UnmodelledProperty`, once for a form or a control, when MSForms declares it for the class, or for `Control`, and its value is not what the Forms designer gives a new one. In the designer block, every line kept is reported, except `TypeInfoVer`, which is the VBE's own, and `ShowModal`, which `rdc port` applies to the form's `Show`.
+
+The designer's values, which are not always the file format's defaults (a new ComboBox stores `MatchEntry` 1, where the format's default is 2), are:
+
+|Default|Properties|
+|---|---|
+|False|`AutoSize`, `AutoTab`, `EnterKeyBehavior`, `TabKeyBehavior`, `ColumnHeads`, `MatchRequired`, `Locked`, `PictureTiling`, `TripleState`; a CommandButton's `WordWrap`.|
+|True|`AutoWordSelect`, `HideSelection`, `IntegralHeight`, `TakeFocusOnClick`, `ProportionalThumb`; `WordWrap` elsewhere.|
+|0|`BorderStyle`, `Cycle`, `PictureSizeMode`, `VerticalScrollBarSide`, `ListStyle`, `ListWidth`, `MaxLength`, `EnterFieldBehavior`, `DragBehavior`, `TransitionEffect`, `TransitionPeriod`, `ScrollBars`, `ScrollLeft`, `ScrollTop`, `ScrollWidth`, `ScrollHeight`, `IMEMode`; a ListBox's `MatchEntry`.|
+|1|`BackStyle`, `BoundColumn`, `ColumnCount`, `DropButtonStyle`, `TextAlign`; a ComboBox's `MatchEntry`.|
+|Other|A ToggleButton's `TextAlign` 2, `PictureAlignment` 2, `ShowDropButtonWhen` 2, `KeepScrollBarsVisible` 3, `PicturePosition` 7, `ListRows` 8, `Delay` 50, `Zoom` 100, `TextColumn` -1, `ColumnWidths` and `GroupName` empty, `BorderColor` `&H80000006&` (`&H80000012&` on a UserForm or a Frame), a CommandButton's `ForeColor` `&H80000012&`, an Image's `BackColor` `&H8000000F&`.|
+
+A property this table does not name is reported when the designer data stores it. A Page's `ScrollWidth` and `ScrollHeight` are reported only when the data stores them.
 
 |Diagnostic|Severity|What the reader does|
 |---|---|---|
@@ -61,11 +73,12 @@ A read does not throw on what a file holds. A property the model does not have i
 |`MalformedLine`|Warning|The line is left out.|
 |`MissingCompanion`, `UnreadableDesignerData`|Warning|The form is read from its designer block alone, with no controls.|
 |`UnmodelledClass`|Information|The control is kept as an `UnmodelledComponent`, with no text: its designer data is binary. The controls it holds are left out.|
-|`InvalidValue`|Warning|A value the RDForms property cannot hold, such as a colour outside the OLE colours, is kept as text.|
+|`InvalidValue`|Warning|A value the RDForms property cannot hold, such as a colour outside the OLE colours, or a designer block's `Caption`, `StartUpPosition` or client rectangle that cannot be read, is kept as text.|
 |`ValueNotPorted`|Warning|A value with no RDForms equivalent, such as a raised `SpecialEffect`, a `GroupName`, or a CheckBox's or an OptionButton's picture, is kept as text.|
 |`NotImplemented`|Warning|A `Zoom` or an `IMEMode` other than its default is kept as text.|
 |`MetafilePicture`|Warning|The picture is kept and not drawn.|
 |`AcceleratorNotInCaption`|Warning|The caption has no access key.|
+|`UnmodelledProperty`|Warning|A property RDForms does not have is kept as text and has no effect.|
 |`UnresolvedDataSource`|Warning|The `ControlSource` or `RowSource` is kept as text. Its `Port` is the port diagnostic RDC40007.|
 
 ---

@@ -3,6 +3,7 @@
 
 using System.Text;
 using System.Text.RegularExpressions;
+using RDCore.Forms.Libraries;
 using RDCore.Forms.Menus;
 using RDCore.Forms.Model;
 using RDCore.Forms.Porting;
@@ -27,7 +28,9 @@ namespace RDCore.Forms.Import.VB6;
 /// not have as a control or a menu, such as an ActiveX control, or with no name, or nested deeper than <see cref="MaxNestingDepth"/>,
 /// is kept as an <see cref="UnmodelledComponent"/>; a header line that names no control library is kept in
 /// <see cref="VB6FormImport.UnmodelledHeader"/>, and a root block that is not a form's in <see cref="VB6FormImport.UnmodelledRoot"/>.
-/// Each of these is reported in <see cref="VB6FormImport.Diagnostics"/>, except a property or a property bag the model does not have.
+/// Each of these is reported in <see cref="VB6FormImport.Diagnostics"/>. A property or a property bag the model does not have is
+/// reported when VB6 declares it as a property of the component's class (<see cref="VB6ImportDiagnosticKind.UnmodelledProperty"/>),
+/// but for the root's <c>LinkTopic</c>; what only the designer writes is not reported.
 /// A line that cannot be read and an <c>EndProperty</c> that closes nothing are reported and left out. The <c>VERSION</c> line is
 /// left out, and so are the header lines of a file that holds no form. A property a block sets twice has the value of its last line.
 /// </para>
@@ -259,7 +262,7 @@ public static partial class VB6FormReader
                 else if (!property.Name.Equals("Index", StringComparison.OrdinalIgnoreCase) || property == invalidIndex)
                 {
                     // the window's outer rectangle among them: the model holds the client rectangle.
-                    rootInstance.UnmodelledProperties.Add(new UnmodelledProperty(property.Name, property.Value));
+                    KeepProperty(rootInstance, root.TypeName, property);
                 }
             }
 
@@ -318,7 +321,7 @@ public static partial class VB6FormReader
                     }
                     else if (!property.Name.Equals("Index", StringComparison.OrdinalIgnoreCase) || property == invalidIndex)
                     {
-                        instance.UnmodelledProperties.Add(new UnmodelledProperty(property.Name, property.Value));
+                        KeepProperty(instance, child.TypeName, property);
                     }
                 }
 
@@ -332,6 +335,42 @@ public static partial class VB6FormReader
                 OffsetByTimers(instance, container);
                 Push(pending, instance, child, depth);
             }
+        }
+
+        // A property line the model does not have, kept as text, and reported with its value.
+        private void KeepProperty(ComponentInstance instance, string typeName, DesignerProperty property)
+        {
+            if (Keep(instance, typeName, property.Name, property.Value))
+            {
+                diagnostics.Add(VB6ImportDiagnosticKind.UnmodelledProperty, property.Line, property.Name, instance.ToString(),
+                    property.ValueWithoutComment);
+            }
+        }
+
+        // A property bag the model does not have, or cannot read, kept as text. Its text is several lines, so its report has no value.
+        private void KeepProperty(ComponentInstance instance, string typeName, DesignerBag bag)
+        {
+            if (Keep(instance, typeName, bag.Name, bag.Text))
+            {
+                diagnostics.AddMessage(VB6ImportDiagnosticKind.UnmodelledProperty, "UnmodelledPropertyBag", bag.Line, bag.Name,
+                    instance.ToString());
+            }
+        }
+
+        // Keeps the property as text. True where that is to be reported: the first time for the component, when VB6 declares it as a
+        // property of the class and the model does not have it. So what only the designer writes, such as _ExtentX, is not reported, nor is
+        // a root's LinkTopic, which VB6 writes in every form, nor a bag or an Index already reported as invalid: the model has Font, VB6
+        // declares no Images, and Index is named here.
+        private static bool Keep(ComponentInstance instance, string typeName, string name, string text)
+        {
+            var first = !instance.UnmodelledProperties.Any(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+            instance.UnmodelledProperties.Add(new UnmodelledProperty(name, text));
+            var dot = typeName.IndexOf('.');
+            return first && dot > 0
+                && !name.Equals("Index", StringComparison.OrdinalIgnoreCase)
+                && !(instance.Container is null && name.Equals("LinkTopic", StringComparison.OrdinalIgnoreCase))
+                && Modelled(instance.Class, typeName, name) is null
+                && RDFormsLibraries.DeclaresProperty(typeName[..dot], typeName[(dot + 1)..], name);
         }
 
         // The model's property a VB6 property is, for a root and for a child: one of its own name, or the one the port map renames it to, with the
@@ -471,7 +510,7 @@ public static partial class VB6FormReader
                     continue;
                 }
 
-                instance.UnmodelledProperties.Add(new UnmodelledProperty(bag.Name, bag.Text));
+                KeepProperty(instance, block.TypeName, bag);
             }
 
             return hasFontBag;

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using RDCore.Forms.Import.VB6;
+using RDCore.Forms.Libraries;
 using RDCore.Forms.Model;
 using RDCore.Forms.Porting;
 using RDCore.SDK.Forms;
@@ -149,6 +150,9 @@ public static class MSFormsFormReader
 
         private static readonly string[] ClientRectangle = ["ClientLeft", "ClientTop", "ClientWidth", "ClientHeight"];
 
+        // The designer block's lines the reader reads into the form.
+        private static readonly string[] BlockProperties = ["Caption", "StartUpPosition", .. ClientRectangle];
+
         public FormDefinition? Import(DesignerBlock rootBlock, Func<string, MSFormsDesign?> readDesign)
         {
             if (rootBlock.Name.Length == 0)
@@ -205,10 +209,24 @@ public static class MSFormsFormReader
                     _ => false,
                 };
 
-                if (!read)
+                if (read)
                 {
-                    // ShowModal and the VBE's TypeInfoVer among them.
-                    root.UnmodelledProperties.Add(new UnmodelledProperty(name, property.Value));
+                    continue;
+                }
+
+                if (BlockProperties.Contains(name, StringComparer.OrdinalIgnoreCase))
+                {
+                    diagnostics.Add(MSFormsImportDiagnosticKind.InvalidValue, root.Name, name, root.Name, name, property.ValueWithoutComment);
+                    Keep(root, name, property.Value);
+                }
+                else if (name.Equals("TypeInfoVer", StringComparison.OrdinalIgnoreCase) || name.Equals("ShowModal", StringComparison.OrdinalIgnoreCase))
+                {
+                    // the VBE's own, and what the port applies to the form's Show.
+                    Keep(root, name, property.Value);
+                }
+                else
+                {
+                    KeepUnmodelled(root, name, property.Value, property.ValueWithoutComment);
                 }
             }
         }
@@ -298,7 +316,7 @@ public static class MSFormsFormReader
             SetFlag(instance, P.Cancel, site.Cancel);
             if (site.HelpContextId != 0 && !(instance.Class.Has(P.HelpContextID) && instance.TryRead(P.HelpContextID, site.HelpContextId)))
             {
-                instance.UnmodelledProperties.Add(new UnmodelledProperty("HelpContextID", Text(site.HelpContextId)));
+                KeepUnmodelled(instance, "HelpContextID", site.HelpContextId);
             }
 
             PortDataSource(instance, P.ControlSource, site.ControlSource, component);
@@ -323,7 +341,7 @@ public static class MSFormsFormReader
                 property.Name, port, component, property.Name, port.MessageIn(CultureInfo.CurrentUICulture));
         }
 
-        private static void SetFlag(ComponentInstance instance, PropertyDefinition<bool> property, bool value)
+        private void SetFlag(ComponentInstance instance, PropertyDefinition<bool> property, bool value)
         {
             if (instance.Class.Has(property))
             {
@@ -331,11 +349,11 @@ public static class MSFormsFormReader
             }
             else if (value)
             {
-                instance.UnmodelledProperties.Add(new UnmodelledProperty(property.Name, Text(value)));
+                KeepUnmodelled(instance, property.Name, value);
             }
         }
 
-        private static void SetText(ComponentInstance instance, string rdformsName, string legacyName, string value)
+        private void SetText(ComponentInstance instance, string rdformsName, string legacyName, string value)
         {
             if (instance.Class.Property(rdformsName) is PropertyDefinition<string> property)
             {
@@ -343,7 +361,7 @@ public static class MSFormsFormReader
             }
             else if (value.Length > 0)
             {
-                instance.UnmodelledProperties.Add(new UnmodelledProperty(legacyName, value));
+                KeepUnmodelled(instance, legacyName, value);
             }
         }
 
@@ -417,7 +435,7 @@ public static class MSFormsFormReader
                     return;
 
                 case "picturesizemode":
-                    PortPictureSizeMode(instance, value, stored);
+                    PortPictureSizeMode(instance, legacyClass, value, stored);
                     return;
 
                 case "groupname" when value is string { Length: > 0 }:
@@ -433,11 +451,7 @@ public static class MSFormsFormReader
             var member = Map.MemberOf(legacyClass, name);
             if (instance.Class.Property(member?.RDFormsName ?? name) is not { RunTimeOnly: false } definition)
             {
-                if (stored)
-                {
-                    Keep(instance, name, value);
-                }
-
+                KeepUnported(instance, legacyClass, name, value, stored);
                 return;
             }
 
@@ -488,7 +502,7 @@ public static class MSFormsFormReader
         }
 
         // An Image's PictureSizeMode is RDForms' PictureSizeMode, whose values are MSForms'.
-        private void PortPictureSizeMode(ComponentInstance instance, object value, bool stored)
+        private void PortPictureSizeMode(ComponentInstance instance, string legacyClass, object value, bool stored)
         {
             if (instance.Class.Has(P.PictureSizeMode) && value is int mode && Enum.IsDefined((PictureSizeMode)mode))
             {
@@ -499,9 +513,30 @@ public static class MSFormsFormReader
                 diagnostics.Add(MSFormsImportDiagnosticKind.ValueNotPorted, instance.Name, "PictureSizeMode", instance.Name, "PictureSizeMode", Text(value));
                 Keep(instance, "PictureSizeMode", value);
             }
+            else
+            {
+                KeepUnported(instance, legacyClass, "PictureSizeMode", value, stored);
+            }
+        }
+
+        // A property of a control or of the form's data that its RDForms class does not have. It is reported where MSForms declares it,
+        // for the class or for Control, and its value is not the designer's default, stored or not: the file's default is not always the
+        // designer's, as a ComboBox's MatchEntry. A name with no known default is reported when stored. A page stores no logical size
+        // where its scroll sizes are the designer's, so theirs are reported only when stored.
+        private void KeepUnported(ComponentInstance instance, string legacyClass, string name, object value, bool stored)
+        {
+            var declared = RDFormsLibraries.DeclaresProperty(RDFormsLibraries.MSForms, legacyClass, name)
+                || RDFormsLibraries.DeclaresProperty(RDFormsLibraries.MSForms, FormsPortMap.ExtenderClass, name);
+            var isSet = MSFormsDesignerDefaults.IsDefault(legacyClass, name, value) is { } isDefault
+                ? !isDefault && (stored || name is not ("ScrollWidth" or "ScrollHeight"))
+                : stored;
+            if (declared && isSet)
+            {
+                KeepUnmodelled(instance, name, value);
+            }
             else if (stored)
             {
-                Keep(instance, "PictureSizeMode", value);
+                Keep(instance, name, value);
             }
         }
 
@@ -511,7 +546,7 @@ public static class MSFormsFormReader
             var bytes = picture.Data.ToArray();
             if (instance.Class.Property(name) is not PropertyDefinition<byte[]?> definition)
             {
-                Keep(instance, name, picture);
+                KeepUnmodelled(instance, name, picture);
                 return;
             }
 
@@ -563,12 +598,12 @@ public static class MSFormsFormReader
             }
             else if (caption.Length > 0)
             {
-                Keep(instance, "Caption", caption);
+                KeepUnmodelled(instance, "Caption", caption);
             }
 
             if (key != '\0' && (withKey == '\0' || !instance.Class.Has(P.Caption)))
             {
-                Keep(instance, "Accelerator", key);
+                KeepUnmodelled(instance, "Accelerator", key);
             }
         }
 
@@ -623,6 +658,18 @@ public static class MSFormsFormReader
         private void Invalid(ComponentInstance instance, string name, object value)
         {
             diagnostics.Add(MSFormsImportDiagnosticKind.InvalidValue, instance.Name, name, instance.Name, name, Text(value));
+            Keep(instance, name, value);
+        }
+
+        // Keeps a property RDForms does not have, and reports it, once for the form or the control. written is the value as the message
+        // says it, where that is not the text kept.
+        private void KeepUnmodelled(ComponentInstance instance, string name, object value, string? written = null)
+        {
+            if (!instance.UnmodelledProperties.Any(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+            {
+                diagnostics.Add(MSFormsImportDiagnosticKind.UnmodelledProperty, instance.Name, name, instance.Name, name, written ?? Text(value));
+            }
+
             Keep(instance, name, value);
         }
 

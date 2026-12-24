@@ -468,4 +468,103 @@ public sealed class VB6FormReaderTests
             CultureInfo.CurrentUICulture = culture;
         }
     }
+
+    // A form's lines start at line 6.
+    [TestMethod]
+    [DataRow(null, "ControlBox      =   0   'False", "Form1", "ControlBox", "0", 6, DisplayName = "a form's ControlBox")]
+    [DataRow("VB.CheckBox Check1", "Alignment       =   1  'Right Justify", "Check1", "Alignment", "1", 7, DisplayName = "a CheckBox's Alignment")]
+    [DataRow("VB.CommandButton cmd", "HelpContextID   =   5\nIndex           =   2", "cmd(2)", "HelpContextID", "5", 7,
+        DisplayName = "a control array element's HelpContextID")]
+    [DataRow("VB.Label Label1", "LinkItem        =   \"R1'C1\"", "Label1", "LinkItem", "\"R1'C1\"", 7, DisplayName = "a quoted value is whole")]
+    [DataRow("VB.Label Label1", "LinkTopic       =   \"Excel|Sheet1\"", "Label1", "LinkTopic", "\"Excel|Sheet1\"", 7,
+        DisplayName = "a control's LinkTopic")]
+    [DataRow("MSComctlLib.ImageList ImageList1", "hImageList      =   1", "ImageList1", "hImageList", "1", 7, DisplayName = "MSComctlLib's")]
+    public void APropertyRDFormsDoesNotHave_IsReported_WithItsLineControlAndValue(string? block, string lines, string component,
+        string property, string value, int line)
+    {
+        var import = InCulture("en-CA", () => VB6FormReader.Read(Form(Placed(block, lines.Split('\n')))));
+
+        var diagnostic = import.Diagnostics.Single();
+        Assert.AreEqual((VB6ImportDiagnosticKind.UnmodelledProperty, VB6ImportSeverity.Warning, line),
+            (diagnostic.Kind, diagnostic.Severity, diagnostic.Line));
+        Assert.AreEqual($"RDForms has no property {property} for {component}, so its value, {value}, is kept as text and has no effect.",
+            diagnostic.Message);
+    }
+
+    [TestMethod]
+    public void APropertyBagRDFormsDoesNotHave_IsReported_WithoutItsText()
+    {
+        var import = InCulture("en-CA", () => VB6FormReader.Read(Form(Label("BeginProperty DataFormat ", "   Type = 1", "EndProperty"))));
+
+        var diagnostic = import.Diagnostics.Single();
+        Assert.AreEqual((VB6ImportDiagnosticKind.UnmodelledProperty, 7), (diagnostic.Kind, diagnostic.Line));
+        Assert.AreEqual("RDForms has no property DataFormat for Label1, so it is kept as text and has no effect.", diagnostic.Message);
+    }
+
+    // What VB6's library does not declare only the designer writes; the root's LinkTopic is in every form VB6 saves; the model has a
+    // form's outer Width and a TextBox's run-time SelStart.
+    [TestMethod]
+    [DataRow(null, "LinkTopic       =   \"Form1\"", "LinkTopic")]
+    [DataRow(null, "LockControls    =   -1  'True", "LockControls")]
+    [DataRow(null, "Width           =   4500", "Width")]
+    [DataRow("VB.Label Label1", "_ExtentX        =   2646", "_ExtentX")]
+    [DataRow("VB.TextBox Text1", "SelStart        =   3", "SelStart")]
+    public void WhatTheDesignerAloneWrites_OrTheModelHas_IsKeptAndNotReported(string? block, string line, string property)
+    {
+        var import = VB6FormReader.Read(Form(Placed(block, line)));
+
+        var instance = import.Form!.Components.Last();
+        Assert.IsTrue(instance.UnmodelledProperties.Any(p => p.Name == property));
+        Assert.IsEmpty(import.Diagnostics, string.Join("; ", import.Diagnostics));
+    }
+
+    [TestMethod]
+    public void APropertyWrittenTwice_IsReportedOnce()
+    {
+        var import = InCulture("en-CA", () => VB6FormReader.Read(Form("   ControlBox      =   0   'False", "   controlbox      =   -1  'True")));
+
+        Assert.Contains("its value, 0,", import.Diagnostics.Single().Message);
+        Assert.HasCount(2, import.Form!.Root.UnmodelledProperties);
+    }
+
+    [TestMethod]
+    [DataRow("Index           =   \"a\"")]
+    [DataRow("BeginProperty Font \n   Weight = \"heavy\"\nEndProperty")]
+    public void AnInvalidIndexOrFont_IsReportedOnce(string lines)
+    {
+        var import = VB6FormReader.Read(Form(Label(lines.Split('\n'))));
+
+        Assert.AreEqual(VB6ImportDiagnosticKind.InvalidValue, import.Diagnostics.Single().Kind);
+    }
+
+    [TestMethod]
+    public void TheReportOfAPropertyRDFormsDoesNotHave_IsFrenchInFrench()
+    {
+        var messages = InCulture("fr-CA", () => VB6FormReader.Read(Form(["   ControlBox      =   0   'False",
+            .. Label("BeginProperty DataFormat ", "EndProperty")]))).Diagnostics.Select(d => d.Message).ToArray();
+
+        CollectionAssert.AreEqual(new[]
+        {
+            "RDForms n'a pas de propriété ControlBox pour Form1; sa valeur, 0, est donc conservée sous forme de texte et n'a aucun effet.",
+            "RDForms n'a pas de propriété DataFormat pour Label1; elle est donc conservée sous forme de texte et n'a aucun effet.",
+        }, messages);
+    }
+
+    // The lines in a block of the class and name given, or, with none, the form's own.
+    private static string[] Placed(string? block, params string[] lines) =>
+        block is null ? [.. lines.Select(l => "   " + l)] : ["   Begin " + block + " ", .. lines.Select(l => "      " + l), "   End"];
+
+    private static VB6FormImport InCulture(string name, Func<VB6FormImport> read)
+    {
+        var culture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = new CultureInfo(name);
+            return read();
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = culture;
+        }
+    }
 }
