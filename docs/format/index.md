@@ -98,7 +98,7 @@ A document's own XML is read safely: a DTD is refused, and nothing outside the d
 
 ## Writing
 
-`FormXaml.Write` returns a form's document, indented; `WriteFile` writes it to a file as UTF-8 with an XML declaration. A document written and read again holds the same form, except for the type of a list item's `Value`: it is written as text, and read back as a Long where that text is exactly a Long's, and as a String otherwise. Line breaks and tabs in a string are written so that they are read back as they were. A character XML 1.0 does not allow, such as a NUL, is written as a character reference, which `Read` reads back and another XML reader may refuse.
+`FormXaml.Write` returns a form's document, indented; `WriteFile` writes it to a file as UTF-8 with an XML declaration. A document written and read again holds the same form, except for the type of the `Value` of a list's or a tree's item: it is written as text, and read back as a Long where that text is exactly a Long's, and as a String otherwise. Line breaks and tabs in a string are written so that they are read back as they were. A character XML 1.0 does not allow, such as a NUL, is written as a character reference, which `Read` reads back and another XML reader may refuse.
 
 ## Versions
 
@@ -111,6 +111,20 @@ An `ItemData` in a document that RDCore.Forms 0.3 or earlier wrote is read as th
 A TextBox's or a ComboBox's `Text` in a document that RDCore.Forms 0.3 or earlier wrote is read as its `Value`, with nothing reported, and is written as `Value`.
 
 The `Key` of a `ListImage` in a document that RDCore.Forms 0.3 or earlier wrote is read as its `Name`, with nothing reported, and is written as `Name`. RDCore.Forms 0.3 does not read a `ListImage`'s `Name`.
+
+A document that RDCore.Forms 0.3 or earlier wrote can use the former names below. Each is read as the current one, with nothing reported, and is written with the current name. Where an element has both, the current name wins.
+
+|Element|Former name|Current name|
+|---|---|---|
+|`ComboBox`|`Style`|`DropDownStyle`|
+|`CommandButton`, `CheckBox`, `OptionButton`|`Style`|`ButtonStyle`|
+|`CheckBox`, `OptionButton`|`Alignment`|`CheckAlign`|
+|`MultiPage`, `TabStrip`|`Style`, `Value`|`TabStyle`, `SelectedIndex`|
+|`Shape`, `Line`|`BorderStyle`, `BorderWidth`|`LineStyle`, `LineWidth`|
+|`Form`, `PictureBox`, `UserControl`|`DrawWidth`|`LineWidth`|
+|`ListBox`, `FileListBox`|`MultiSelect`: `None`, `Simple`, `Extended`|`SelectionMode`: `Single`, `Multiple`, `Extended`|
+
+An `HScrollBar` or a `VScrollBar` element of such a document is read as a `ScrollBar` with a horizontal or a vertical `Orientation`.
 
 ## Implementation
 

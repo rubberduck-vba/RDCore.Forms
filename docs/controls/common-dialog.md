@@ -55,7 +55,7 @@ The dialog is the one of the system the program runs on, and each system takes t
 The call waits until the user closes the dialog, and the thread that shows the forms stays free. Code cannot close the dialog: a program that is stopped while one is open waits until the user closes it, or until its process ends.
 
 > [!NOTE]
-> **Not implemented.** The importers do not read the CommonDialog of a Visual Basic 6.0 form (COMDLG32.OCX): it is kept as an `UnmodelledComponent`.
+> **Not implemented.** `ShowColor`, `ShowFont` and the choice of several files at once. The importers do not read the CommonDialog of a Visual Basic 6.0 form (COMDLG32.OCX): it is kept as an `UnmodelledComponent`.
 
 ---
 [ACCUEIL](../index.fr.md) • [HOME](../index.md) | [BIENVENUE](../introduction.fr.md) • [WELCOME](../introduction.md) | [DÉMARRER](../getting-started.fr.md) • [GET STARTED](../getting-started.md) | [IMPORTER](../import/vb6.fr.md) • [IMPORT](../import/vb6.md) | [CONTROLS](index.md) | [FORMAT](../format/index.md) | 🌐 [rubberduckvba.ca](https://rubberduckvba.ca)

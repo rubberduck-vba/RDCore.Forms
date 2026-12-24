@@ -249,7 +249,7 @@ On an RDForms form, a program can set `DropDownStyle` (see [Properties set only 
 
 |Case|Behaviour|
 |---|---|
-|`SelectedIndex` from code|The edit box takes the item's text with nothing selected, even where the item's text is the text already in the box, the caret before the first character is raised: its handler reads a `SelStart` and a `SelLength` of 0.|
+|`SelectedIndex` from code|The edit box takes the item's text with nothing selected, even where the item's text is the text already in the box, the caret before the first character, then Click is raised: its handler reads a `SelStart` and a `SelLength` of 0.|
 |`SelText` set over a chosen item|The combo selects no item, `SelectedIndex` -1, and raises its Changed, even where the text does not change.|
 |`Value` from code, the same text|The selection and `SelectedIndex` stay as they are.|
 
