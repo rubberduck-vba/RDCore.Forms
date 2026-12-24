@@ -19,7 +19,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// Its edge is the one its <c>BorderStyle</c> and <c>Appearance</c> give it: a single border is a sunken edge when 3-D, and one pixel when flat.
 /// </para>
 /// <para>
-/// It raises Changed each time its <c>Value</c> changes, then draws its form's window, with everything on it that waits to be drawn, while the
+/// It raises Changed each time its <c>Value</c> changes, then draws everything that waits to be drawn on the program's windows, while the
 /// program runs: see <see cref="RDFormsFormWindow.DrawProgress"/>. It takes no focus, and raises MouseDown, MouseMove and MouseUp.
 /// </para>
 /// </remarks>
@@ -47,16 +47,6 @@ public sealed class RDFormsProgressBar : Control
         ComponentBinding.Bind(this, instance, ComponentClasses.ProgressBar, Apply);
     }
 
-    /// <summary>
-    /// Whether it runs across or up.
-    /// </summary>
-    public Orientation Orientation => bar.Orientation;
-
-    /// <summary>
-    /// How much of it is filled, from 0 to 100.
-    /// </summary>
-    public double Percentage => bar.Value;
-
     // Halves, so that the distance between two ends of the largest numbers is a number.
     private double Filled()
     {
@@ -76,8 +66,8 @@ public sealed class RDFormsProgressBar : Control
             case "Value":
                 bar.Value = Filled();
                 ValueEvents.Changed(this, e);
-                if (!Equals(e.Before, e.After))
-                    (TopLevel.GetTopLevel(this) as RDFormsFormWindow)?.ProgressChanged();
+                if (!Equals(e.Before, e.After) && TopLevel.GetTopLevel(this) is RDFormsFormWindow window)
+                    ProgressDrawing.Changed(window);
                 break;
             case nameof(P.BorderStyle) or nameof(P.Appearance):
                 edge.Edge = RDFormsEdge.Of(instance.Get(P.BorderStyle), instance.Get(P.Appearance));

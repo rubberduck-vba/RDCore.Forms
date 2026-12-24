@@ -41,7 +41,7 @@ For i = 1 To 100000
 Next
 ```
 
-A form draws nothing while a program computes, until `DoEvents` or the end of the program. The ProgressBar is the exception: setting its `Value` draws its form, with everything on it that waits to be drawn, such as a Label's new `Caption`. It handles no key, no click and no Timer. A form is drawn so some 30 times a second at most, so a loop can set every `Value`.
+A form draws nothing while a program computes, until `DoEvents` or the end of the program. The ProgressBar is the exception: setting its `Value` draws everything that waits to be drawn on the program's forms, such as a Label's new `Caption`. It handles no key, no click and no Timer. The forms are drawn so, all together, some 30 times a second at most, so a loop can set every `Value`.
 
 |Property|Default|Meaning|
 |---|---|---|

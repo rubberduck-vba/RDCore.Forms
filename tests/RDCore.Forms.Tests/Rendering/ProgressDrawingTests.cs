@@ -33,7 +33,8 @@ public sealed class ProgressDrawingTests
         }
     }
 
-    private static Shown Show()
+    // A program's forms count on one clock.
+    private static Shown Show(FakeTimeProvider? shared = null)
     {
         var root = new ComponentInstance(ComponentClasses.Form, "Form1").Set(P.Width, 320d).Set(P.Height, 240d);
         var bar = new ComponentInstance(ComponentClasses.ProgressBar, "Bar1").Set(P.Width, 200d).Set(P.Height, 20d);
@@ -41,7 +42,7 @@ public sealed class ProgressDrawingTests
         new ComponentInstance(ComponentClasses.Timer, "Timer1").Set(P.Interval, 100).Set(P.Enabled, true).SetContainer(root);
         var window = new RDFormsFormWindow(new FormDefinition(root));
         var sink = new RecordingSink();
-        var clock = new FakeTimeProvider();
+        var clock = shared ?? new FakeTimeProvider();
         RDFormsControl.SetEventSink(window, sink);
         RDFormsControl.SetTimeProvider(window, clock);
         window.Closing += (_, _) => RDFormsControl.SetEventSink(window, null);
@@ -132,23 +133,57 @@ public sealed class ProgressDrawingTests
         Assert.AreNotEqual(busy[0], last[0], "90 is drawn");
     }
 
+    // A draw draws every form, so two bars that change in turn draw no more often than one.
     [TestMethod]
-    public void AHiddenForm_HasNothingToDraw()
+    public void AValueTooSoonAfterADrawForAnotherForm_IsNotDrawnUntilItIsDue()
     {
-        var (shown, hidden) = UI.Run(() =>
+        var (early, last) = UI.Run(() =>
         {
-            var form = Show();
-            form.Bar.Set(P.ProgressBarValue, 10d);
-            form.Bar.Set(P.ProgressBarValue, 20d);
-            var shown = RDFormsFormWindow.DrawProgress();
-            form.Window.Hide();
-            form.Bar.Set(P.ProgressBarValue, 30d);
-            var hidden = RDFormsFormWindow.DrawProgress();
-            form.Window.Close();
-            return (shown, hidden);
+            var first = Show();
+            var second = Show(first.Clock);
+            first.Bar.Set(P.ProgressBarValue, 10d);
+            first.Frame();
+            second.Bar.Set(P.ProgressBarValue, 90d);
+            var early = second.Frame();
+            first.Clock.Advance(ProgressDrawing.Interval);
+            RDFormsFormWindow.DrawProgress();
+            var last = second.Frame();
+            first.Window.Close();
+            second.Window.Close();
+            return (early, last);
         });
 
-        Assert.IsNotNull(shown);
+        Assert.AreEqual(early[0], early[1], "90 is not drawn");
+        Assert.AreNotEqual(early[0], last[0], "90 is drawn");
+    }
+
+    [TestMethod]
+    public void AHiddenOrClosedForm_AsksForNoDraw_AndTheValueOwedOnAnotherIsStillDrawn()
+    {
+        var (last, hidden, closed) = UI.Run(() =>
+        {
+            var form = Show();
+            var other = Show(form.Clock);
+            form.Bar.Set(P.ProgressBarValue, 10d);
+            form.Frame();
+            form.Bar.Set(P.ProgressBarValue, 90d);
+            other.Bar.Set(P.ProgressBarValue, 20d);
+            other.Window.Hide();
+            form.Clock.Advance(ProgressDrawing.Interval);
+            RDFormsFormWindow.DrawProgress();
+            var last = form.Frame();
+            other.Bar.Set(P.ProgressBarValue, 30d);
+            var hidden = RDFormsFormWindow.DrawProgress();
+            form.Bar.Set(P.ProgressBarValue, 50d);
+            form.Window.Close();
+            var closed = RDFormsFormWindow.DrawProgress();
+            other.Window.Close();
+            return (last, hidden, closed);
+        });
+
+        Assert.AreEqual(last[0], last[1], "90 is drawn: the bar is filled past both points");
+        Assert.AreNotEqual(last[0], last[2], "the bar is not the form's colour");
         Assert.IsNull(hidden);
+        Assert.IsNull(closed);
     }
 }

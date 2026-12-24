@@ -16,6 +16,9 @@ public sealed class ProgressBarControlTests
 {
     private static ComponentInstance Bar() => new(ComponentClasses.ProgressBar, "Bar1");
 
+    // The theme's bar, which is what the user sees and a screen reader reads: its Value is the percentage that is filled.
+    private static ProgressBar Drawn(RDFormsProgressBar bar) => bar.GetVisualDescendants().OfType<ProgressBar>().Single();
+
     [TestMethod]
     [DataRow(0d, 100d, 25d, 25d)]
     [DataRow(10d, 50d, 30d, 50d)]
@@ -27,7 +30,7 @@ public sealed class ProgressBarControlTests
     [DataRow(double.MinValue, double.MaxValue, 0d, 50d, DisplayName = "the widest range")]
     public void ItIsFilledFromMinToItsValue(double min, double max, double value, double percentage)
     {
-        var filled = UI.Run(() => new RDFormsProgressBar(Bar().Set(P.ProgressBarMin, min).Set(P.ProgressBarMax, max).Set(P.ProgressBarValue, value)).Percentage);
+        var filled = UI.Run(() => Drawn(new RDFormsProgressBar(Bar().Set(P.ProgressBarMin, min).Set(P.ProgressBarMax, max).Set(P.ProgressBarValue, value))).Value);
 
         Assert.AreEqual(percentage, filled, 1e-9);
     }
@@ -38,12 +41,12 @@ public sealed class ProgressBarControlTests
         var (filled, value) = UI.Run(() =>
         {
             var instance = Bar().Set(P.ProgressBarValue, 50d);
-            var bar = new RDFormsProgressBar(instance);
-            var filled = new List<double> { bar.Percentage };
+            var bar = Drawn(new RDFormsProgressBar(instance));
+            var filled = new List<double> { bar.Value };
             instance.Set(P.ProgressBarMax, 200d);
-            filled.Add(bar.Percentage);
+            filled.Add(bar.Value);
             instance.Set(P.ProgressBarMin, 50d);
-            filled.Add(bar.Percentage);
+            filled.Add(bar.Value);
             return (filled, instance.Get(P.ProgressBarValue));
         });
 
@@ -97,7 +100,7 @@ public sealed class ProgressBarControlTests
         var shown = UI.Run(() =>
         {
             var instance = Bar().Set(P.Width, 200d).Set(P.Height, 20d);
-            var bar = new RDFormsProgressBar(instance);
+            var bar = Drawn(new RDFormsProgressBar(instance));
             var orientations = new List<Orientation> { bar.Orientation };
             instance.Set(P.Height, 300d);
             orientations.Add(bar.Orientation);
@@ -120,7 +123,7 @@ public sealed class ProgressBarControlTests
         {
             var bar = new RDFormsProgressBar(Bar().Set(P.BorderStyle, border).Set(P.Appearance, appearance));
             var (window, _) = ControlHost.Show((bar, new Rect(10, 10, 100, 5)));
-            var result = (bar.GetVisualChildren().OfType<RDFormsEdge>().Single().Edge, bar.GetVisualDescendants().OfType<ProgressBar>().Single().Bounds.Height);
+            var result = (bar.GetVisualChildren().OfType<RDFormsEdge>().Single().Edge, Drawn(bar).Bounds.Height);
             window.Close();
             return result;
         });

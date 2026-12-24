@@ -77,7 +77,6 @@ namespace RDCore.Forms.Avalonia.Rendering;
 /// </remarks>
 public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
 {
-    private readonly ProgressDrawing progress;
     // Whether the window has been shown, and the root's size when Resize was last raised.
     private bool opened;
     private (double Width, double Height) resizedAt;
@@ -150,7 +149,6 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         if (!ReferenceEquals(form.Root.Class, ComponentClasses.Form))
             throw new ArgumentException($"The form's root is a {form.Root.Class.TypeName}, not an RDForms.Form.", nameof(form));
         View = new RDFormsFormView(form, fileSystem);
-        progress = new ProgressDrawing(this);
         MenuBar = new RDFormsMenuBar(form.Root);
         DockPanel.SetDock(MenuBar, Dock.Top);
         // The client area scrolls by the form's ScrollLeft and ScrollTop, and keeps the form's size.
@@ -202,8 +200,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     public RDFormsProgram Program { get; init; } = RDFormsProgram.Default;
 
     /// <summary>
-    /// Draws, on each shown window, the last <c>Value</c> of its ProgressBars that is not drawn yet, once it is due. A host that keeps the UI
-    /// thread waiting while a program runs calls it, and calls it again after the time it gives.
+    /// Draws the last <c>Value</c> of the program's ProgressBars that is not drawn yet, once it is due. A host that keeps the UI thread
+    /// waiting while a program runs calls it, and calls it again after the time it gives.
     /// </summary>
     /// <returns>
     /// How long until the next draw is due, which is zero where one is due now; <see langword="null"/> where nothing waits to be drawn.
@@ -211,9 +209,10 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <exception cref="InvalidOperationException">The caller is not on the UI thread.</exception>
     /// <remarks>
     /// <para>
-    /// Setting a ProgressBar's <c>Value</c> draws its window, and everything on it that waits to be drawn, at once: a program that runs
-    /// without <c>DoEvents</c> shows how far it is. It handles no key, no click and no Timer. A window is drawn so some 30 times a second at
-    /// most, on the clock <see cref="RDFormsControl.GetTimeProvider"/> gives, so the last <c>Value</c> of a loop can wait to be drawn.
+    /// Setting a ProgressBar's <c>Value</c> draws, at once, everything that waits to be drawn on the program's windows: a program that runs
+    /// without <c>DoEvents</c> shows how far it is. It handles no key, no click and no Timer. The windows are drawn so, all together, some 30
+    /// times a second at most, on the clock <see cref="RDFormsControl.GetTimeProvider"/> gives, so the last <c>Value</c> of a loop can wait
+    /// to be drawn.
     /// </para>
     /// <para>
     /// A UI thread that handles its events draws that <c>Value</c> as it draws anything else, and needs no call. One that a host holds until
@@ -225,9 +224,6 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         Dispatcher.UIThread.VerifyAccess();
         return ProgressDrawing.DrawDue();
     }
-
-    // The Value of a ProgressBar on the window changed: it shows, though the program runs on.
-    internal void ProgressChanged() => progress.Changed();
 
     /// <summary>
     /// The scroll viewer the client area is in: its size is the form's <c>Width</c> and <c>Height</c>, and its offset the form's
@@ -1098,7 +1094,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             component.PropertyChanged -= OnControlChanged;
         Aligned.FollowsTheForm = true;
         MenuHosts.Unregister(this);
-        progress.Stop();
+        ProgressDrawing.Forget(this);
         if (ReferenceEquals(Program.Active, this))
             Program.Active = null;
         Program.IsClosed(this);

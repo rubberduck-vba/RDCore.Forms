@@ -4,69 +4,71 @@ using RDCore.Forms.Avalonia.Controls;
 
 namespace RDCore.Forms.Avalonia.Rendering;
 
-// The draws of a window while the program runs, which the Value of a ProgressBar on it asks for. A program that computes handles no input and
-// its windows draw nothing, until DoEvents or its end. Setting a bar's Value draws what waits to be drawn on the bar's window, all of it, and
-// handles no key, no click and no Timer: the dispatcher runs its jobs of the render priority and above, which are the layout and the drawing,
-// and the calls a host sends at once. Input, posts and Timers wait at lower priorities.
+// The draws a ProgressBar's Value asks for while the program runs. A program that computes handles no input and its windows draw nothing, until
+// DoEvents or its end. Setting a bar's Value draws what waits to be drawn on every window of the program, and handles no key, no click and no
+// Timer: the dispatcher runs its jobs of the render priority and above, which are the layout and the drawing of all windows, and the calls a
+// host sends at once. Input, posts and Timers wait at lower priorities.
 //
-// A window draws at most once each Interval, so a loop costs its draws and not its Values. A Value set sooner is owed: DrawDue draws it.
-internal sealed class ProgressDrawing(RDFormsFormWindow window)
+// The program draws at most once each Interval, whichever window asks, so a loop costs its draws and not its Values. A Value set sooner is
+// owed: DrawDue draws it. Only the UI thread uses the state.
+internal static class ProgressDrawing
 {
     // Some 30 draws a second.
     public static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(33);
 
-    // The windows with a draw to come. Only the UI thread uses it.
-    private static readonly List<ProgressDrawing> waiting = [];
+    // The window that asked last: any window reaches the clock and the drawing of all.
+    private static RDFormsFormWindow? last;
+    private static bool owed;
 
-    private long? drawnAt;
-    private bool owed;
+    // The last draw, and the clock it was counted on.
+    private static TimeProvider? clock;
+    private static long drawnAt;
 
     // Complete once the drawing thread took the last draw. It takes one at a time: a draw asked for while it is busy is not sent.
-    private Task sent = Task.CompletedTask;
+    private static Task sent = Task.CompletedTask;
 
-    private bool IsWaiting => owed || !sent.IsCompleted;
+    private static bool IsWaiting => owed || !sent.IsCompleted;
 
-    private TimeSpan Remaining => drawnAt is { } at ? Interval - RDFormsControl.GetTimeProvider(window).GetElapsedTime(at) : TimeSpan.Zero;
-
-    // A bar's Value changed.
-    public void Changed()
+    // The Value of a ProgressBar on the window changed.
+    public static void Changed(RDFormsFormWindow window)
     {
         if (!window.IsVisible)
             return;
+        last = window;
         owed = true;
-        if (Remaining <= TimeSpan.Zero)
-            Draw();
-        if (IsWaiting && !waiting.Contains(this))
-            waiting.Add(this);
+        DrawDue();
     }
 
-    // The window closed.
-    public void Stop() => waiting.Remove(this);
+    // The window closed: it is not kept.
+    public static void Forget(RDFormsFormWindow window)
+    {
+        if (ReferenceEquals(last, window))
+            last = null;
+    }
 
-    // Draws each window whose draw is due, and answers how long until the next one is, or null where no window waits.
+    // Draws where a draw is due, and answers how long until the next one is, or null where nothing waits. The window that asked last may be
+    // hidden since: another one's Value can be owed too.
     public static TimeSpan? DrawDue()
     {
-        TimeSpan? next = null;
-        foreach (var drawing in waiting.ToArray())
-        {
-            if (drawing.window.IsVisible && drawing.IsWaiting && drawing.Remaining <= TimeSpan.Zero)
-                drawing.Draw();
-            if (!drawing.window.IsVisible || !drawing.IsWaiting)
-            {
-                waiting.Remove(drawing);
-                continue;
-            }
-            var remaining = drawing.Remaining > TimeSpan.Zero ? drawing.Remaining : TimeSpan.Zero;
-            if (next is null || remaining < next)
-                next = remaining;
-        }
-        return next;
+        if (last is not { } window || !IsWaiting)
+            return null;
+        var now = RDFormsControl.GetTimeProvider(window);
+        if (Remaining(now) <= TimeSpan.Zero)
+            Draw(window, now);
+        if (!IsWaiting)
+            return null;
+        var remaining = Remaining(now);
+        return remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
     }
 
-    private void Draw()
+    // A draw counted on another clock says nothing of this one.
+    private static TimeSpan Remaining(TimeProvider now) => ReferenceEquals(now, clock) ? Interval - now.GetElapsedTime(drawnAt) : TimeSpan.Zero;
+
+    private static void Draw(RDFormsFormWindow window, TimeProvider now)
     {
         // First, so that a Value set by a handler the draw runs, such as a PictureBox's Paint, is owed and does not draw inside it.
-        drawnAt = RDFormsControl.GetTimeProvider(window).GetTimestamp();
+        clock = now;
+        drawnAt = now.GetTimestamp();
         if (owed)
         {
             owed = false;
