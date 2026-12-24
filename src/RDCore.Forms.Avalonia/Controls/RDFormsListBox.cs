@@ -218,9 +218,10 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     /// Set to a value that no item has: 380, Invalid property value. Set to an object or an array: 13, Type mismatch. Nothing changes.
     /// </exception>
     /// <remarks>
-    /// Setting it sets <see cref="ListIndex"/> to the item that has the value, with the same events: the selected item where that has it, and
-    /// else the first. Two values are the same where their texts are, without regard to case. A value with no text (<c>Null</c>,
-    /// <c>Empty</c> or "") that no item has selects none.
+    /// Setting it sets <see cref="ListIndex"/> to the item that has the value, with the same events: the item at <see cref="ListIndex"/> where
+    /// that has it, and else the first. Two values are the same where their texts are, without regard to case. A value with no text
+    /// (<c>Null</c>, <c>Empty</c> or "") that no item has sets <see cref="ListIndex"/> to -1. On a multi-select list, this moves the focus
+    /// and leaves the selected items as they are.
     /// </remarks>
     public new FormValue SelectedValue
     {
@@ -247,8 +248,8 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     public string GetList(int index) => ListMembers.ItemAt(Items, index);
 
     /// <summary>
-    /// Sets an item's text, as code's <c>List(Index) = text</c> does. The item keeps its data, its icon and its selection, and the
-    /// list raises nothing.
+    /// Sets an item's text, as code's <c>List(Index) = text</c> does. The item keeps the value it was given, its icon and its selection,
+    /// and the list raises nothing.
     /// </summary>
     /// <param name="index">The item's index, from 0.</param>
     /// <param name="text">The text.</param>

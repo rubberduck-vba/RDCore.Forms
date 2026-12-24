@@ -98,7 +98,8 @@ public static class Methods
 
     /// <summary>
     /// <c>SelectedValue</c>, a property, an RD-VBA addition: the <see cref="ListItem.Value"/> of the item of a ListBox or ComboBox at its
-    /// <c>SelectedIndex</c>, of the type the item was given, or <c>Null</c> where that is -1. Assigning a value selects the item that has it.
+    /// <c>SelectedIndex</c>, of the type the item was given, or <c>Null</c> where that is -1. Assigning a value selects the item that has it, and on a
+    /// multi-select ListBox moves the focus to it.
     /// </summary>
     public static readonly MethodDefinition SelectedValue = new("SelectedValue") { Value = new MethodParameter("SelectedValue", "Variant") };
 

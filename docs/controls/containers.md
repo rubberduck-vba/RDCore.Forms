@@ -196,7 +196,7 @@ The names an MSForms Frame, MultiPage, Page and TabStrip take in RDForms (see [C
 |`Accelerator` of a Page or a Tab|A `&` before the access key's letter in `Caption`. An assignment of `Accelerator` from code is RDC40001.|
 |`Scroll` of a form or a Frame, in points|`ViewScroll`, with the distances in pixels.|
 |AddControl and RemoveControl of a form or a Frame, and a MultiPage's Scroll, AddControl and RemoveControl|The same.|
-|A form's, a Frame's or a MultiPage's scroll parameters|`ActionX` and `ActionY` are `RDForms.ScrollAction`, and its `ActualDx` and `ActualDy` ByRef `Single`. A MultiPage's take the page's `Index` first.|
+|A form's, a Frame's or a MultiPage's scroll parameters|`ActionX` and `ActionY` are `RDForms.ScrollAction`, and `ActualDx` and `ActualDy` are ByRef `Single`. A MultiPage's take the page's `Index` first.|
 
 > [!NOTE]
 > **Not implemented.** A Frame and a Page have no `Zoom` and no clipboard and undo members (`Copy`, `Cut`, `Paste`, `UndoAction`, `RedoAction`, `CanPaste`, `CanUndo` and `CanRedo`), and a Frame and a MultiPage raise no Zoom event. The BeforeDragOver, BeforeDropOrPaste and Error of a Frame, a MultiPage, a TabStrip and an Image are declared and never raised.

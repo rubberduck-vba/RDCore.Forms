@@ -133,12 +133,12 @@ The value belongs to the item and stays with it as the list is sorted or other i
 
 |`SelectedValue`|Behaviour|
 |---|---|
-|Read, with no item selected|`Null`. So is a ComboBox's whose text no item has: its `Value` is the text.|
+|Read, where `SelectedIndex` is -1|`Null`. A ComboBox's text typed or set by code selects no item, even where an item has that text: its `Value` is the text.|
 |Read, on a multi-select list|The value of the item with the focus, selected or not, as `SelectedItem`.|
-|Set to an item's value|Selects the item, as `SelectedIndex` does, with the same events.|
-|Set to a value two items have|Keeps the selected item where it has the value, and else selects the first.|
+|Set to an item's value|Selects the item, as `SelectedIndex` does, with the same events. On a multi-select list it moves the focus to the item, leaves the selected items as they are and raises Click only.|
+|Set to a value two items have|Keeps the item at `SelectedIndex` where it has the value, and else takes the first.|
 |Set to a value no item has|Error 380, and nothing changes.|
-|Set to `Null`, `Empty` or ""|Selects no item. An item whose value is "" is selected first.|
+|Set to `Null`, `Empty` or ""|Where an item's value is "", takes that item. Otherwise selects no item. On a multi-select list it takes the focus off the items, so that `SelectedIndex` is -1, and the selected items stay selected.|
 
 Two values are the same where their texts are, without regard to case: `SelectedValue = "12"` finds the Long 12.
 
@@ -163,8 +163,8 @@ An item keeps its value, its name, its tag and its icon as items go in before it
 |Case|Behaviour|
 |---|---|
 |`TopIndex` set|Takes 0 to `ItemCount` - 1, and 0 on an empty ListBox; anything else is error 380, and every value on an empty combo. A value past the last top shows the last rows. Scroll is raised where the list scrolls, and not where the top does not move.|
-|A ListBox's `SelectedIndex` and `Value`|Bring the item they select into view: at the top row from above, at the last row from below, and not at all where it is in view. `Value` does so where the item is selected already. No Scroll.|
-|A combo's selection set|`SelectedIndex`, a Dropdown List's `Value`, an `AddItem` at or before the selected item, and `SetList` of any item put the selected item at the top row, or item 0 where none is selected. No Scroll.|
+|A ListBox's `SelectedIndex`, `SelectedValue` and `Value`|Bring the item they select into view: at the top row from above, at the last row from below, and not at all where it is in view. `Value` does so where the item is selected already. No Scroll.|
+|A combo's selection set|`SelectedIndex`, `SelectedValue`, a Dropdown List's `Value`, an `AddItem` at or before the selected item, and `SetList` of any item put the selected item at the top row, or item 0 where none is selected. No Scroll.|
 |A key that moves the selection|Brings the item into view, in both controls, and raises Scroll after its Click where the list scrolls. A ListBox's character typed does the same (RDForms' own).|
 |Items added and removed|Otherwise leave the top where it is, the last top at most. `Clear` makes it 0.|
 |The user's scroll bar|Moves the top and raises Scroll once the list has scrolled. The list ends its scroll on a whole row (RDForms' own).|

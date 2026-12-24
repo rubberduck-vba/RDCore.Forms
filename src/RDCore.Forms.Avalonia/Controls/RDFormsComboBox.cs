@@ -639,7 +639,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     public string GetList(int index) => ListMembers.ItemAt(Items, index);
 
     /// <summary>
-    /// Sets an item's text, as code's <c>List(Index) = text</c> does. The item keeps its data, its icon and its selection. Where the
+    /// Sets an item's text, as code's <c>List(Index) = text</c> does. The item keeps the value it was given, its icon and its selection. Where the
     /// item is the selected one, the combo's <c>Value</c> is the new text, a Dropdown List's and the edit box's, and the combo raises Changed.
     /// Another item's leaves the edit box as it is, and raises nothing.
     /// </summary>
