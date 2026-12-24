@@ -8,7 +8,7 @@ namespace RDCore.Forms.Model;
 /// Items are added and removed by the list's own <c>AddItem</c>, <c>RemoveItem</c> and <c>Clear</c> (<see cref="Methods"/>).
 /// </para>
 /// <para>
-/// <c>Replace</c> puts an item whose <see cref="ListItem.Icon"/> has no bytes there with none. A <see cref="ListItem.Value"/> that is an
+/// <c>Replace</c> puts an item whose <see cref="ListItem.Icon"/> has no bytes there with none. A <see cref="TextItem.Value"/> that is an
 /// object, <c>Nothing</c> included, or an array is error 13, Type mismatch, and an icon that <see cref="FormPictures.Inspect"/> refuses is
 /// 481, Invalid picture, unless the item there has it.
 /// </para>
@@ -35,7 +35,9 @@ public sealed class ListItems : ItemCollection<ListItem>
         return new ListItems(component);
     }
 
-    private protected override ListItem Checked(ListItem item, ListItem current) =>
-        item.Value.Kind is FormValueKind.Object or FormValueKind.Array ? throw new FormErrorException(FormError.TypeMismatch)
-        : item with { Icon = FormPictures.IconOf(item.Icon, current.Icon) };
+    private protected override ListItem Checked(ListItem item, ListItem current)
+    {
+        item.RequireValue();
+        return item with { Icon = FormPictures.IconOf(item.Icon, current.Icon) };
+    }
 }

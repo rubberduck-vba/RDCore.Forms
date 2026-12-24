@@ -16,6 +16,8 @@
   href: data.md
 - name: StatusBar
   href: status-bar.md
+- name: TreeView
+  href: tree-view.md
 - name: Drawing
   href: drawing.md
 - name: Fonts

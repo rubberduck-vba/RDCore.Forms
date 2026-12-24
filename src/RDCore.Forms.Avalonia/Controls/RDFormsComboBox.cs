@@ -403,7 +403,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     }
 
     /// <summary>
-    /// The <see cref="ListItem.Value"/> of the item at <see cref="ListIndex"/>, or <c>Null</c> where there is none. An RD-VBA addition.
+    /// The <see cref="TextItem.Value"/> of the item at <see cref="ListIndex"/>, or <c>Null</c> where there is none. An RD-VBA addition.
     /// </summary>
     /// <exception cref="FormErrorException">
     /// Set to a value that no item has: 380, Invalid property value. Set to an object or an array: 13, Type mismatch. Nothing changes.
@@ -416,7 +416,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     public new FormValue SelectedValue
     {
         get => ListMembers.ValueAt(instance, ListIndex);
-        set => ListIndex = ListMembers.IndexOfValue(instance, ListIndex, value);
+        set => ListIndex = ListMembers.IndexOfValue(instance.Get(P.Items), ListIndex, value);
     }
 
     /// <summary>
@@ -672,7 +672,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     }
 
     /// <summary>
-    /// Gets an item's <see cref="ListItem.Value"/> as a Long, as VB6's <c>ItemData(Index)</c> does.
+    /// Gets an item's <see cref="TextItem.Value"/> as a Long, as VB6's <c>ItemData(Index)</c> does.
     /// </summary>
     /// <param name="index">The item's index, from 0.</param>
     /// <returns>The value, or 0 for an item that was given none.</returns>
@@ -683,7 +683,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     public int GetItemData(int index) => ListMembers.DataOf(instance, index);
 
     /// <summary>
-    /// Sets an item's <see cref="ListItem.Value"/> to a Long, as VB6's <c>ItemData(Index)</c> does.
+    /// Sets an item's <see cref="TextItem.Value"/> to a Long, as VB6's <c>ItemData(Index)</c> does.
     /// </summary>
     /// <param name="index">The item's index, from 0.</param>
     /// <param name="value">The value.</param>

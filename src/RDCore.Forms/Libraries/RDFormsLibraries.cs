@@ -37,7 +37,7 @@ namespace RDCore.Forms.Libraries;
 /// <c>RDForms</c> has a class for each of the model's forms and controls, named as the model names it (<c>RDForms.Form</c>,
 /// <c>RDForms.TextBox</c>), and one for each other class a port map ports a legacy class to, such as <c>RDForms.Control</c> and
 /// <c>RDForms.DataObject</c>. It has the objects a ListBox's and a ComboBox's <c>Items</c> gives too, <c>RDForms.ListItems</c> and
-/// <c>RDForms.ListItem</c>, and those of a StatusBar's, <c>RDForms.StatusBarItems</c> and <c>RDForms.StatusBarItem</c>, which no legacy class ports to. Every other class has, in this order and each only where a member of its name is not there already:
+/// <c>RDForms.ListItem</c>, and those of a StatusBar's, <c>RDForms.StatusBarItems</c> and <c>RDForms.StatusBarItem</c>, and of a TreeView's, <c>RDForms.TreeItems</c> and <c>RDForms.TreeItem</c>, which no legacy class ports to. Every other class has, in this order and each only where a member of its name is not there already:
 /// </para>
 /// <list type="bullet">
 /// <item>the members and events of the class of <c>VB</c> that VB6's port map ports to it, as <c>VB</c> describes them, its additions
@@ -196,7 +196,7 @@ public sealed class RDFormsLibraries : ILibrarySource
     }
 
     // The items of a ListBox or ComboBox and one of them (Model.ListItems, Model.ListItem), and a StatusBar's (Model.StatusBarItems,
-    // Model.StatusBarItem). An item's Icon is read, let and set as VB6's Picture is.
+    // Model.StatusBarItem) and a TreeView's (Model.TreeItems, Model.TreeItem). An item's Icon is read, let and set as VB6's Picture is.
     private static ClassDescription[] ItemClasses(LibraryDescription exported)
     {
         static MemberDescription Get(string name, string type) => new() { Name = name, Kind = MemberKind.PropertyGet, Type = type };
@@ -212,6 +212,13 @@ public sealed class RDFormsLibraries : ILibrarySource
             Get("Count", "Long"),
             Get("Item", itemClass) with { DispId = 0, Parameters = [Parameter("Index", "Variant", byVal: true)] },
             Get("_NewEnum", "Object") with { DispId = -4, IsHidden = true },
+        ];
+        static MemberDescription[] AddRemoveAndClear(string itemClass, string shown) =>
+        [
+            Method("Add", Parameter("Name", "Variant", byVal: true, optional: true), Parameter(shown, "Variant", byVal: true, optional: true),
+                Parameter("Index", "Variant", byVal: true, optional: true)) with { Type = itemClass },
+            Method("Remove", Parameter("Index", "Variant", byVal: true)),
+            Method("Clear"),
         ];
         return
         [
@@ -236,14 +243,7 @@ public sealed class RDFormsLibraries : ILibrarySource
             {
                 Name = "StatusBarItems",
                 Description = "The items of a StatusBar.",
-                Members =
-                [
-                    .. Collection("StatusBarItem"),
-                    Method("Add", Parameter("Name", "Variant", byVal: true, optional: true), Parameter("Caption", "Variant", byVal: true, optional: true),
-                        Parameter("Index", "Variant", byVal: true, optional: true)) with { Type = "StatusBarItem" },
-                    Method("Remove", Parameter("Index", "Variant", byVal: true)),
-                    Method("Clear"),
-                ],
+                Members = [.. Collection("StatusBarItem"), .. AddRemoveAndClear("StatusBarItem", "Caption")],
             },
             new ClassDescription
             {
@@ -262,6 +262,30 @@ public sealed class RDFormsLibraries : ILibrarySource
                         .. GetAndLet("Spring", "Boolean"),
                         .. GetAndLet("Alignment", "Integer"),
                         .. icon,
+                    ]),
+                ],
+            },
+            new ClassDescription
+            {
+                Name = "TreeItems",
+                Description = "The items of a TreeView, or those under one of its items.",
+                Members = [.. Collection("TreeItem"), .. AddRemoveAndClear("TreeItem", "Text")],
+            },
+            new ClassDescription
+            {
+                Name = "TreeItem",
+                Description = "An item of a TreeView.",
+                Members =
+                [
+                    .. Item(
+                    [
+                        .. GetAndLet("Text", "String"),
+                        .. GetAndLet("Value", "Variant"),
+                        .. GetAndLet("Expanded", "Boolean"),
+                        Get("Items", "TreeItems"),
+                        Get("Parent", "TreeItem"),
+                        Get("FullPath", "String"),
+                        Method("EnsureVisible"),
                     ]),
                 ],
             },
@@ -633,12 +657,12 @@ public sealed class RDFormsLibraries : ILibrarySource
 
     // A method, or a property the window answers for, as code calls it. A property whose value the window types as a property of VB6.OLB
     // (ItemIcon's Picture) has that property's accessors and type, after its own parameters: VB6's Picture is a stdole.StdPicture that is
-    // read, let and set. ItemsSource is set as well as let: it takes Nothing.
+    // read, let and set. ItemsSource is set as well as let: it takes Nothing. A TreeView's SelectedItem, an object alone, is set.
     private static IEnumerable<MemberDescription> MethodMembers(MethodDefinition method, LibraryDescription exported)
     {
         var parameters = method.Parameters.Select(parameter => Parameter(parameter.Name, parameter.TypeName, optional: parameter.IsOptional)).ToImmutableArray();
         if (method.Value is not { } value)
-            return [new MemberDescription { Name = method.Name, Kind = MemberKind.Method, Parameters = parameters }];
+            return [new MemberDescription { Name = method.Name, Kind = MemberKind.Method, Type = method.ReturnType, Parameters = parameters }];
 
         if (SharedAccessors(value.TypeName, exported) is { } shared)
             return shared.Where(accessor => !method.IsReadOnly || accessor.Kind == MemberKind.PropertyGet).Select(accessor => accessor with
@@ -653,6 +677,8 @@ public sealed class RDFormsLibraries : ILibrarySource
         if (method.IsReadOnly)
             return [get];
         var let = new MemberDescription { Name = method.Name, Kind = MemberKind.PropertyLet, Parameters = [.. parameters, Parameter(value.Name, value.TypeName, byVal: true)] };
+        if (ReferenceEquals(method, Methods.SelectedTreeItem))
+            return [get, let with { Kind = MemberKind.PropertySet }];
         return ReferenceEquals(method, Methods.ItemsSource) ? [get, let, let with { Kind = MemberKind.PropertySet }] : [get, let];
     }
 

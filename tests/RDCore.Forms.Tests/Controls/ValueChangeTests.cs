@@ -361,6 +361,7 @@ public sealed class ValueChangeTests
     [DataRow("RDForms.MultiPage")]
     [DataRow("RDForms.TabStrip")]
     [DataRow("RDForms.DataGrid")]
+    [DataRow("RDForms.TreeView")]
     public void AClassWithAValue_HasChanged_AndNeitherChangeNorBeforeUpdateNorAfterUpdateNorClick(string typeName)
     {
         var names = ComponentClasses.ByTypeName(typeName)!.Events.Select(e => e.Name).ToArray();
@@ -394,6 +395,7 @@ public sealed class ValueChangeTests
     [DataRow("RDForms.MultiPage", true)]
     [DataRow("RDForms.TabStrip", true)]
     [DataRow("RDForms.DataGrid", true)]
+    [DataRow("RDForms.TreeView", true)]
     [DataRow("RDForms.CheckBox", false)]
     [DataRow("RDForms.OptionButton", false)]
     public void AClassWithASelection_HasSelectionChanged(string typeName, bool expected) =>

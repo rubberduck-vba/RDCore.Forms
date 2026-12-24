@@ -5,24 +5,8 @@ namespace RDCore.Forms.Model;
 /// values they were given are the same and their icons have the same bytes.
 /// </summary>
 /// <param name="Text">What the list shows.</param>
-public sealed record ListItem(string Text) : ComponentItem
+public sealed record ListItem(string Text) : TextItem(Text)
 {
-    private readonly FormValue? own;
-
-    /// <summary>
-    /// What the item stands for, such as the number of a record: the value it was given, of the type it was given, or its
-    /// <see cref="Text"/> where it was given none. A list's <c>SelectedValue</c> is its selected item's. VB6's <c>ItemData(Index)</c> is
-    /// this value as a Long, and 0 for an item that was given none.
-    /// </summary>
-    public FormValue Value
-    {
-        get => own ?? FormValue.FromString(Text);
-        init => own = value;
-    }
-
-    // Whether the item was given a value, so that it does not follow its text.
-    internal bool HasOwnValue => own is not null;
-
     /// <summary>
     /// The picture shown before the item's text, as the bytes of its file, or <see langword="null"/> for none. An RD-VBA addition: VB6's
     /// ListBox and ComboBox show no pictures.
@@ -31,11 +15,11 @@ public sealed record ListItem(string Text) : ComponentItem
 
     /// <inheritdoc/>
     public bool Equals(ListItem? other) =>
-        other is not null && base.Equals(other) && Text == other.Text && Nullable.Equals(own, other.own)
+        other is not null && base.Equals(other)
         && (Icon is null ? other.Icon is null : other.Icon is not null && Icon.AsSpan().SequenceEqual(other.Icon));
 
     /// <inheritdoc/>
-    public override int GetHashCode() => HashCode.Combine(base.GetHashCode(), Text, own, Icon?.Length);
+    public override int GetHashCode() => HashCode.Combine(base.GetHashCode(), Icon?.Length);
 
     // The items of a legacy file with its ItemData, the Long of each item's place, or 0 past the data's end. Data that is 0 for every item
     // says nothing, and gives none a value; other data gives one to every item that has none, 0 included.
@@ -47,11 +31,12 @@ public sealed record ListItem(string Text) : ComponentItem
             : [.. items.Select((item, index) => item.HasOwnValue ? item : item with { Value = FormValue.FromLong(DataOf(index)) })];
     }
 
-    // A property's value as a copy of its component takes it: the items of a list or a StatusBar are new ones, with the same values.
+    // A property's value as a copy of its component takes it: the items of a list, a StatusBar or a tree are new ones, with the same values.
     internal static object? ForCopy(object? value) => value switch
     {
         IReadOnlyList<ListItem> items => items.Select(item => item with { Identity = new object() }).ToArray(),
         IReadOnlyList<StatusBarItem> items => items.Select(item => item with { Identity = new object() }).ToArray(),
+        IReadOnlyList<TreeItem> items => TreeItem.Copied(items),
         _ => value,
     };
 }

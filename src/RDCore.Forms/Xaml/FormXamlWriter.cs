@@ -118,6 +118,13 @@ internal static class FormXamlWriter
         if (component.Class.Has(P.StatusBarItems) && component.IsSet(P.StatusBarItems))
             WriteStatusBarItems(writer, component, owner);
 
+        if (component.Class.Has(P.TreeItems) && component.IsSet(P.TreeItems))
+        {
+            writer.WriteStartElement($"{owner}.Items", Ns);
+            WriteTreeItems(writer, component.Get(P.TreeItems));
+            writer.WriteEndElement();
+        }
+
         if (component.Class.Has(P.Tabs) && component.IsSet(P.Tabs))
             WriteTabs(writer, component, owner);
 
@@ -156,17 +163,40 @@ internal static class FormXamlWriter
         foreach (var item in component.Get(P.Items))
         {
             writer.WriteStartElement("ListItem", Ns);
-            writer.WriteAttributeString("Text", item.Text);
-            WriteMember(writer, "Name", item.Name, "");
-            WriteMember(writer, "Tag", item.Tag, "");
-            if (item.HasOwnValue)
-                writer.WriteAttributeString("Value", item.Value.ToText(CultureInfo.InvariantCulture));
+            WriteTextItem(writer, item);
             if (item.Icon is { } icon)
                 writer.WriteAttributeString("Icon", Convert.ToBase64String(icon));
             writer.WriteEndElement();
         }
 
         writer.WriteEndElement();
+    }
+
+    // One TreeItem for each item, with its Text, its other members where they are not an item's defaults, and the items under it.
+    private static void WriteTreeItems(XmlWriter writer, IReadOnlyList<TreeItem> items)
+    {
+        var open = 0;
+        foreach (var (item, _, _, depth) in TreeItem.Everything(items))
+        {
+            for (; open > depth; open--)
+                writer.WriteEndElement();
+            writer.WriteStartElement("TreeItem", Ns);
+            WriteTextItem(writer, item);
+            WriteMember(writer, "Expanded", item.Expanded, false);
+            open++;
+        }
+
+        for (; open > 0; open--)
+            writer.WriteEndElement();
+    }
+
+    private static void WriteTextItem(XmlWriter writer, TextItem item)
+    {
+        writer.WriteAttributeString("Text", item.Text);
+        WriteMember(writer, "Name", item.Name, "");
+        WriteMember(writer, "Tag", item.Tag, "");
+        if (item.HasOwnValue)
+            writer.WriteAttributeString("Value", item.Value.ToText(CultureInfo.InvariantCulture));
     }
 
     // One StatusBarItem for each item, with its Caption, and its other members where they are not an item's defaults.

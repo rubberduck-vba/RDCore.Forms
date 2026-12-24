@@ -509,7 +509,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <see cref="FormPictures.Inspect"/> refuses is error 481. <c>ItemData</c> is error 13 for an item whose value is not a number, and
     /// error 94 for one whose value is <c>Null</c>. <c>Items</c>, an RD-VBA addition, is an object, the component's
     /// <see cref="ListItems"/>, and so is <c>SelectedItem</c>: the <see cref="ListItem"/> at <c>SelectedIndex</c>, or <c>Nothing</c> where
-    /// that is -1. <c>SelectedValue</c>, an RD-VBA addition, is that item's <see cref="ListItem.Value"/>, or <c>Null</c> for none, and is
+    /// that is -1. <c>SelectedValue</c>, an RD-VBA addition, is that item's <see cref="TextItem.Value"/>, or <c>Null</c> for none, and is
     /// assigned the value of the item to select: error 380 for a value no item has, and error 13 for an object or an array (see
     /// <see cref="RDFormsListBox.SelectedValue"/> and <see cref="RDFormsComboBox.SelectedValue"/>).
     /// <c>SelectedIndex</c> and <c>ItemCount</c> are Longs. <c>NewIndex</c>, <c>SelCount</c> and <c>TopIndex</c> are Integers,
@@ -523,6 +523,11 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// </para>
     /// <para>
     /// A StatusBar's <c>Items</c> is an object (<see cref="FormValue.FromObject"/>), its <see cref="StatusBarItems"/>.
+    /// </para>
+    /// <para>
+    /// A TreeView's members are as <see cref="RDFormsTreeView"/> and <see cref="TreeItems"/> have them. <c>Items</c>, <c>SelectedItem</c> and what
+    /// <c>FindItem</c> returns are objects (<see cref="FormValue.FromObject"/>): its <see cref="TreeItems"/>, and a <see cref="TreeItem"/>. Assigned,
+    /// <c>SelectedItem</c> takes <c>Nothing</c> to select none, and is error 13 for anything but an item, and 380 for an item the tree does not have.
     /// </para>
     /// <para>
     /// A DriveListBox's, a DirListBox's and a FileListBox's members are as <see cref="RDFormsDriveListBox"/>, <see cref="RDFormsDirListBox"/> and
@@ -581,6 +586,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             return held;
         else if (ReferenceEquals(method, Methods.StatusBarItems))
             return FormValue.FromObject(StatusBarItems.Of(component));
+        else if (control is RDFormsTreeView tree && TreeMember(component, tree, method, given) is { } answer)
+            return answer;
         else
             throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
         return FormValue.Empty;
@@ -611,7 +618,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <param name="value">
     /// The value assigned, of the property's type (<see cref="MethodDefinition.Value"/>): a number for a number, which the window rounds
     /// and checks as it does an argument, for <c>SelectedValue</c> a value of any type but an object or an array,
-    /// and for <c>ItemIcon</c> and <c>ItemsSource</c> an object, as <see cref="Invoke"/> gives it.
+    /// and for <c>ItemIcon</c>, <c>ItemsSource</c> and a TreeView's <c>SelectedItem</c> an object, as <see cref="Invoke"/> gives it.
     /// </param>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="component"/>, <paramref name="property"/> or <paramref name="arguments"/> is <see langword="null"/>.
@@ -622,8 +629,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <exception cref="InvalidOperationException">The call is not on the UI thread.</exception>
     /// <exception cref="FormErrorException">
     /// The assignment is refused with VB's error, and changes nothing: the errors of <see cref="Invoke"/> for the arguments and for the
-    /// value, then 383 for a read-only property, and those of the list members, a DataGrid's and a file system list's
-    /// (see <see cref="Invoke"/>). <c>Items</c>, <c>SelectedItem</c>, <c>ActiveControl</c> and <c>Parent</c> are 383 whatever the value.
+    /// value, then 383 for a read-only property, and those of the list members, a DataGrid's, a TreeView's and a file system list's
+    /// (see <see cref="Invoke"/>). <c>Items</c>, a list's <c>SelectedItem</c>, <c>ActiveControl</c> and <c>Parent</c> are 383 whatever the value.
     /// </exception>
     public void Assign(ComponentInstance component, MethodDefinition property, IReadOnlyList<FormValue?> arguments, FormValue value)
     {
@@ -647,7 +654,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             AssignGrid(grid, property, value);
             return;
         }
-        if (control is not (IRDFormsList or IFileSystemList or RDFormsStatusBar))
+        if (control is not (IRDFormsList or IFileSystemList or RDFormsStatusBar or RDFormsTreeView))
             throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
         if (property.IsReadOnly)
         {
@@ -662,6 +669,11 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         if (control is IFileSystemList files)
         {
             AssignFileSystem(files, property, given, value);
+            return;
+        }
+        if (control is RDFormsTreeView tree)
+        {
+            AssignTree(tree, property, value);
             return;
         }
         var list = (IRDFormsList)control;
@@ -711,6 +723,31 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         if (property.IsReadOnly)
             throw new FormErrorException(FormError.PropertyIsReadOnly(property.Name));
         grid.SelectedIndex = number;
+    }
+
+    // A TreeView's own member, or null for a method that is not one.
+    private static FormValue? TreeMember(ComponentInstance component, RDFormsTreeView tree, MethodDefinition method, FormValue?[] given)
+    {
+        if (ReferenceEquals(method, Methods.TreeItems))
+            return FormValue.FromObject(TreeItems.Of(component));
+        if (ReferenceEquals(method, Methods.FindItem))
+            return FormValue.FromObject(TreeItems.Of(component).FindItem(MethodArguments.String(given[0]!.Value)));
+        if (ReferenceEquals(method, Methods.SelectedTreeItem))
+            return tree.SelectedItem is { } item ? FormValue.FromObject(item) : FormValue.Nothing;
+        return ReferenceEquals(method, Methods.SelectedValue) ? tree.SelectedValue : null;
+    }
+
+    private static void AssignTree(RDFormsTreeView tree, MethodDefinition property, FormValue value)
+    {
+        if (ReferenceEquals(property, Methods.SelectedValue))
+            tree.SelectedValue = value;
+        else
+            tree.SelectedItem = value switch
+            {
+                { Kind: FormValueKind.Object, ClrValue: null } => null,
+                { Kind: FormValueKind.Object, ClrValue: TreeItem item } => item,
+                _ => throw new FormErrorException(FormError.TypeMismatch),
+            };
     }
 
     // A property of a DriveListBox, a DirListBox or a FileListBox, read, or null for a method that is not one.

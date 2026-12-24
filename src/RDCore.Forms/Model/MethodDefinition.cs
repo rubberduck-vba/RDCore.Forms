@@ -60,6 +60,11 @@ public sealed class MethodDefinition
     public MethodParameter? Value { get; init; }
 
     /// <summary>
+    /// The type of what a method returns, or <see langword="null"/> for one that returns nothing, and for a property.
+    /// </summary>
+    public string? ReturnType { get; init; }
+
+    /// <summary>
     /// Whether the definition is a property's: whether it has a <see cref="Value"/>.
     /// </summary>
     public bool IsProperty => Value is not null;

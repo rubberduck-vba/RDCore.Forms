@@ -90,7 +90,7 @@ public static class Methods
     };
 
     /// <summary>
-    /// <c>ItemData(Index)</c>, a property: the <see cref="ListItem.Value"/> of an item of a ListBox or ComboBox as a Long, 0 where the item
+    /// <c>ItemData(Index)</c>, a property: the <see cref="TextItem.Value"/> of an item of a ListBox or ComboBox as a Long, 0 where the item
     /// was given none.
     /// </summary>
     public static readonly MethodDefinition ItemData = new("ItemData", new MethodParameter("Index", "Integer"))
@@ -121,6 +121,24 @@ public static class Methods
     public static readonly MethodDefinition StatusBarItems = new("Items") { Value = new MethodParameter("Items", "StatusBarItems"), IsReadOnly = true };
 
     /// <summary>
+    /// <c>Items</c>, a read-only property: the items of a TreeView that are under no other. The window gives it as an object
+    /// (<see cref="FormValue.FromObject"/>): the component's <see cref="Model.TreeItems"/>.
+    /// </summary>
+    public static readonly MethodDefinition TreeItems = new("Items") { Value = new MethodParameter("Items", "TreeItems"), IsReadOnly = true };
+
+    /// <summary>
+    /// <c>FindItem(Name)</c>: the item of a TreeView that has the name, compared without regard to case, wherever it is in the tree, or error 381
+    /// where none has. The window gives it as an object (<see cref="FormValue.FromObject"/>): a <see cref="TreeItem"/>.
+    /// </summary>
+    public static readonly MethodDefinition FindItem = new("FindItem", new MethodParameter("Name", "String")) { ReturnType = "TreeItem" };
+
+    /// <summary>
+    /// <c>SelectedItem</c>, a property: the selected item of a TreeView, or <c>Nothing</c>. Assigning an item selects it and brings it into view,
+    /// and <c>Nothing</c> selects none. The window gives and takes it as an object (<see cref="FormValue.FromObject"/>): a <see cref="TreeItem"/>.
+    /// </summary>
+    public static readonly MethodDefinition SelectedTreeItem = new("SelectedItem") { Value = new MethodParameter("SelectedItem", "TreeItem") };
+
+    /// <summary>
     /// <c>SelectedItem</c>, a read-only property, an RD-VBA addition: the item of a ListBox or ComboBox at its <c>SelectedIndex</c>, or
     /// <c>Nothing</c> where that is -1. The window gives it as an object (<see cref="FormValue.FromObject"/>): a <see cref="ListItem"/>.
     /// </summary>
@@ -131,9 +149,9 @@ public static class Methods
     };
 
     /// <summary>
-    /// <c>SelectedValue</c>, a property, an RD-VBA addition: the <see cref="ListItem.Value"/> of the item of a ListBox or ComboBox at its
+    /// <c>SelectedValue</c>, a property, an RD-VBA addition: the <see cref="TextItem.Value"/> of the item of a ListBox or ComboBox at its
     /// <c>SelectedIndex</c>, of the type the item was given, or <c>Null</c> where that is -1. Assigning a value selects the item that has it, and on a
-    /// multi-select ListBox moves the focus to it.
+    /// multi-select ListBox moves the focus to it. A TreeView's is the same, of its selected item, and looks for a value in the whole tree.
     /// </summary>
     public static readonly MethodDefinition SelectedValue = new("SelectedValue") { Value = new MethodParameter("SelectedValue", "Variant") };
 

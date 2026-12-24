@@ -406,12 +406,25 @@ public static class ComponentClasses
         [StatusBarItemClick, DblClick, MouseDown, MouseMove, MouseUp], Defaults((P.Align, Align.Bottom)), methods: [M.StatusBarItems]);
 
     /// <summary>
+    /// <c>RDForms.TreeView</c>: a list of items that have items under them, one selected. A program reaches its items through its <c>Items</c>, a
+    /// <see cref="TreeItems"/>, and by name through its <c>FindItem</c>. Its border is a single line, its background the window colour and its text
+    /// the window's text colour. It has no default member.
+    /// </summary>
+    public static readonly ComponentClass TreeView = Control("RDForms.TreeView", "TreeView",
+        [P.TreeItems, P.PathSeparator, P.Appearance, P.BorderStyle, P.BackColor, P.ForeColor, P.Font, P.Enabled, P.MousePointer, P.MouseIcon,
+         P.TabStop, P.TabIndex, P.CausesValidation, P.ToolTipText],
+        [Changed, SelectionChanged, TreeItemClick, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp,
+         Validate, Validated],
+        Defaults((P.BorderStyle, BorderStyle.FixedSingle), (P.BackColor, WindowBackground), (P.ForeColor, WindowForeground)),
+        methods: [M.TreeItems, M.SelectedTreeItem, M.SelectedValue, M.FindItem]);
+
+    /// <summary>
     /// Every class of the catalog.
     /// </summary>
     public static IReadOnlyList<ComponentClass> All { get; } =
         [Form, MDIForm, UserControl, PropertyPage, CommandButton, TextBox, Label, CheckBox, OptionButton, Frame, ListBox, ComboBox, PictureBox, Image,
          Timer, ScrollBar, Shape, Line, Menu, DriveListBox, DirListBox, FileListBox, Data, ToggleButton, SpinButton, MultiPage, Page, TabStrip,
-         ImageList, StatusBar, DataGrid];
+         ImageList, StatusBar, TreeView, DataGrid];
 
     private static readonly Dictionary<string, ComponentClass> byTypeName =
         All.ToDictionary(c => c.TypeName, StringComparer.OrdinalIgnoreCase);
