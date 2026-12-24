@@ -211,26 +211,16 @@ public static partial class VB6FormReader
 
         public List<UnmodelledProperty> UnmodelledHeader { get; } = [];
 
-        // The classes of MSComctlLib (MSCOMCTL.OCX) and of ComctlLib (COMCTL32.OCX) the model has.
-        private static readonly Dictionary<string, ComponentClass> CommonControls = new(StringComparer.OrdinalIgnoreCase)
-        {
-            ["MSComctlLib.ImageList"] = ComponentClasses.ImageList,
-            ["MSComctlLib.ProgressBar"] = ComponentClasses.ProgressBar,
-            ["ComctlLib.ProgressBar"] = ComponentClasses.ProgressBar,
-        };
-
-        // The RDForms class a class of VB6's VB library ports to: VB.TextBox is RDForms.TextBox. A name VB's library does not have, such
-        // as VB.MultiPage, has none: RDForms has a MultiPage, which MSForms' ports to. Of another library, only the common
-        // controls the model has are read. VB's two scroll bars are one class of RDForms, each with an orientation. A ProgressBar is horizontal
-        // unless its file says otherwise, whatever its shape.
+        // The RDForms class a class of VB6's port map ports to: VB.TextBox is RDForms.TextBox. A name VB's library does not have, such as
+        // VB.MultiPage, has none: RDForms has a MultiPage, which MSForms' ports to. MSComctlLib's ImageList is read, and the map does not have
+        // it. VB's two scroll bars are one class of RDForms, each with an orientation. A ProgressBar is horizontal unless its file says
+        // otherwise, whatever its shape.
         private static ComponentClass? PortedClass(string typeName, out ControlOrientation? orientation)
         {
             orientation = null;
-            if (!typeName.StartsWith("VB.", StringComparison.OrdinalIgnoreCase))
+            if (typeName.Equals("MSComctlLib.ImageList", StringComparison.OrdinalIgnoreCase))
             {
-                var common = CommonControls.GetValueOrDefault(typeName);
-                orientation = common is not null && common.Has(Properties.Orientation) ? ControlOrientation.Horizontal : null;
-                return common;
+                return ComponentClasses.ImageList;
             }
 
             if (FormsPortMap.VB6.TypeOf(typeName) is not { Kind: TypePortKind.Class } port)
@@ -238,8 +228,9 @@ public static partial class VB6FormReader
                 return null;
             }
 
-            orientation = port.Orientation;
-            return ComponentClasses.ByTypeName(port.RDFormsName);
+            var ported = ComponentClasses.ByTypeName(port.RDFormsName);
+            orientation = ReferenceEquals(ported, ComponentClasses.ProgressBar) ? ControlOrientation.Horizontal : port.Orientation;
+            return ported;
         }
 
         public FormDefinition? Import(DesignerFile file, DesignerBlock root)
