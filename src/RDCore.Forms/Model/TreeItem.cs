@@ -21,11 +21,14 @@ public sealed record TreeItem(string Text) : TextItem(Text)
 
     /// <inheritdoc/>
     public bool Equals(TreeItem? other) =>
-        other is not null && base.Equals(other) && Expanded == other.Expanded
-        && (ReferenceEquals(Items, other.Items) || Items.SequenceEqual(other.Items));
+        other is not null && HasTheValuesOf(other)
+        && (ReferenceEquals(Items, other.Items) || Everything(Items).Zip(Everything(other.Items)).All(pair => pair.First.Item.HasTheValuesOf(pair.Second.Item)));
 
     /// <inheritdoc/>
     public override int GetHashCode() => HashCode.Combine(base.GetHashCode(), Expanded, Items.Count);
+
+    // Whether an item has another's values, and as many items under it. Where every item of two trees does, in order, the trees are the same.
+    private bool HasTheValuesOf(TreeItem other) => base.Equals(other) && Expanded == other.Expanded && Items.Count == other.Items.Count;
 
     // The items of a list and all those under them, or those the tree shows alone, each before the ones under it: with the item it is under, or
     // null, its index there, and how many items it is under.
@@ -49,6 +52,13 @@ public sealed record TreeItem(string Text) : TextItem(Text)
     }
 
     // The items as a copy of their component has them: new ones, with the same values.
-    internal static ImmutableList<TreeItem> Copied(IReadOnlyList<TreeItem> items) =>
-        [.. items.Select(item => item with { Identity = new object(), Items = Copied(item.Items) })];
+    internal static ImmutableList<TreeItem> Copied(IReadOnlyList<TreeItem> items)
+    {
+        // From the last item to the first, so that an item's own are copied before it, its first one last.
+        var copies = new Stack<TreeItem>();
+        ImmutableList<TreeItem> Take(int count) => [.. Enumerable.Range(0, count).Select(_ => copies.Pop())];
+        foreach (var (item, _, _, _) in Everything(items).Reverse())
+            copies.Push(item with { Identity = new object(), Items = Take(item.Items.Count) });
+        return Take(items.Count);
+    }
 }

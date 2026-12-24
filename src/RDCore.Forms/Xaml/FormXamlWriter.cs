@@ -175,14 +175,19 @@ internal static class FormXamlWriter
     // One TreeItem for each item, with its Text, its other members where they are not an item's defaults, and the items under it.
     private static void WriteTreeItems(XmlWriter writer, IReadOnlyList<TreeItem> items)
     {
-        foreach (var item in items)
+        var open = 0;
+        foreach (var (item, _, _, depth) in TreeItem.Everything(items))
         {
+            for (; open > depth; open--)
+                writer.WriteEndElement();
             writer.WriteStartElement("TreeItem", Ns);
             WriteTextItem(writer, item);
             WriteMember(writer, "Expanded", item.Expanded, false);
-            WriteTreeItems(writer, item.Items);
-            writer.WriteEndElement();
+            open++;
         }
+
+        for (; open > 0; open--)
+            writer.WriteEndElement();
     }
 
     private static void WriteTextItem(XmlWriter writer, TextItem item)
