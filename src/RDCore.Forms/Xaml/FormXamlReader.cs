@@ -273,7 +273,7 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
                 ReadStatusBarItems(element, instance);
                 return;
             case "Items" when instance.Class.Has(P.TreeItems):
-                instance.Set(P.TreeItems, ReadTreeItems(element, instance, "Items", new(StringComparer.OrdinalIgnoreCase), 0));
+                instance.Set(P.TreeItems, ReadTreeItems(element, instance));
                 return;
             case "Tabs" when instance.Class.Has(P.Tabs):
                 ReadTabs(element, instance);
@@ -433,29 +433,49 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
 
     // One TreeItem for each item, with the members it has and the items under it. A value that is not one, or a name another item of the tree has,
     // is reported and left at its default. An item nested too deep is kept as text.
-    private ImmutableList<TreeItem> ReadTreeItems(XElement element, ComponentInstance instance, string place, HashSet<string> names, int depth)
+    private ImmutableList<TreeItem> ReadTreeItems(XElement element, ComponentInstance instance)
     {
-        var items = ImmutableList.CreateBuilder<TreeItem>();
-        foreach (var written in element.Elements())
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        // Its own stack, of the items the current ones are under: a file can nest items deeper than calls can.
+        var above = new Stack<(IEnumerator<XElement> Written, TreeItem? Under, ImmutableList<TreeItem>.Builder Items)>();
+        (IEnumerator<XElement> Written, TreeItem? Under, ImmutableList<TreeItem>.Builder Items) current = Start(element, null);
+        while (true)
         {
-            if (written.Name != Ns + "TreeItem" || depth >= FormXaml.MaxNestingDepth)
+            if (!current.Written.MoveNext())
+            {
+                var items = current.Items.ToImmutable();
+                if (current.Under is not { } under)
+                    return items;
+                current = above.Pop();
+                current.Items.Add(under with { Items = items });
+                continue;
+            }
+
+            var written = current.Written.Current;
+            if (written.Name != Ns + "TreeItem" || above.Count >= FormXaml.MaxNestingDepth)
             {
                 Unmodelled(written, instance);
                 continue;
             }
 
-            var at = $"{place}({items.Count})";
             var item = new TreeItem((string?)written.Attribute("Text") ?? "")
             {
-                Name = Member(written, "Name", "", at, instance, name => name.Length == 0 || names.Add(name)),
+                Name = Member(written, "Name", "", Place, instance, name => name.Length == 0 || names.Add(name)),
                 Tag = (string?)written.Attribute("Tag") ?? "",
-                Expanded = Member(written, "Expanded", false, at, instance),
-                Items = ReadTreeItems(written, instance, $"{at}.Items", names, depth + 1),
+                Expanded = Member(written, "Expanded", false, Place, instance),
             };
-            items.Add(written.Attribute("Value") is { } value ? item with { Value = FormXamlValues.ParseItemValue(value.Value) } : item);
+            if (written.Attribute("Value") is { } value)
+                item = item with { Value = FormXamlValues.ParseItemValue(value.Value) };
+            above.Push(current);
+            current = Start(written, item);
         }
 
-        return items.ToImmutable();
+        static (IEnumerator<XElement>, TreeItem?, ImmutableList<TreeItem>.Builder) Start(XElement element, TreeItem? item)
+            => (element.Elements().GetEnumerator(), item, ImmutableList.CreateBuilder<TreeItem>());
+
+        // Where the item being read is: its index at each level, from the top.
+        string Place() => string.Join('.', above.Reverse().Append(current).Select(level => $"Items({level.Items.Count})"));
     }
 
     // One Tab for each tab, with its Name and Caption, and its ToolTipText, Enabled, Visible and Tag where it has them. A tab with no
@@ -488,11 +508,15 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
 
     // A member of a tab, of an item of a StatusBar or a tree, or of a picture: its default where it is not written, or is not a value of its own.
     private T Member<T>(XElement item, string name, T byDefault, string place, ComponentInstance instance, Func<T, bool>? isValid = null)
+        => Member(item, name, byDefault, () => place, instance, isValid);
+
+    // The same, with a place that is worked out only for a value that is reported.
+    private T Member<T>(XElement item, string name, T byDefault, Func<string> place, ComponentInstance instance, Func<T, bool>? isValid = null)
     {
         var value = byDefault;
         if (Optional(item, name, ref value) && isValid?.Invoke(value) != false)
             return value;
-        Invalid(instance, $"{place}.{name}", item.Attribute(name)!.Value, item.Attribute(name)!);
+        Invalid(instance, $"{place()}.{name}", item.Attribute(name)!.Value, item.Attribute(name)!);
         return byDefault;
     }
 
