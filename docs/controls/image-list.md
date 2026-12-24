@@ -52,5 +52,8 @@ var images = ListImages.Of(form.Find("ImageList1")!);
 images.Replace(0, images[0] with { Name = "open" });
 ```
 
+> [!NOTE]
+> **Not implemented.** A program can read the `Picture` of an item only where it gave the item that picture. Reading one that the form's file holds is an error.
+
 ---
 [ACCUEIL](../index.fr.md) • [HOME](../index.md) | [BIENVENUE](../introduction.fr.md) • [WELCOME](../introduction.md) | [DÉMARRER](../getting-started.fr.md) • [GET STARTED](../getting-started.md) | [IMPORTER](../import/vb6.fr.md) • [IMPORT](../import/vb6.md) | [CONTROLS](index.md) | [FORMAT](../format/index.md) | 🌐 [rubberduckvba.ca](https://rubberduckvba.ca)
