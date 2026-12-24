@@ -4,7 +4,7 @@
 namespace RDCore.Forms.Model;
 
 /// <summary>
-/// An event a component class raises: its name and its parameters, as a handler declares them.
+/// An event a component class declares: its name and its parameters, as a handler declares them.
 /// </summary>
 /// <remarks>
 /// A component raises an event with the event's name and its arguments. Which procedure handles it, such as <c>Command1_Click</c>
@@ -34,6 +34,13 @@ public sealed class EventDefinition
     /// The event's parameters, in the order a handler declares them.
     /// </summary>
     public IReadOnlyList<EventParameter> Parameters { get; }
+
+    /// <summary>
+    /// Whether RDForms raises the event. <see langword="false"/> marks one that classes declare and nothing raises, such as
+    /// <c>DragDrop</c>: a handler of it never runs. <see langword="true"/> unless the definition says otherwise. The events that only the
+    /// <c>UserControl</c> and <c>PropertyPage</c> roots declare are not marked: they are all <see langword="true"/>.
+    /// </summary>
+    public bool IsRaised { get; init; } = true;
 
     /// <summary>
     /// The event's name.
