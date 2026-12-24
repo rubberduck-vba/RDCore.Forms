@@ -263,6 +263,7 @@ public sealed class ItemClassTests
 
         Assert.AreNotSame(held.Identity, second[0].Identity);
         Assert.AreSame(held.Identity, first[0].Identity);
+        Assert.IsFalse(first.Component.IsSet(P.Tabs), "reading the default tabs sets them, and the form's file would have them");
         first.Add();
         Assert.AreSame(held.Identity, first[0].Identity);
         Assert.AreEqual(strip.Get(P.Tabs)[0], copy.Get(P.Tabs)[0]);
