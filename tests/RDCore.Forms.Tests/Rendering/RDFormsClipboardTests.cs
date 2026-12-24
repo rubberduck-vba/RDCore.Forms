@@ -143,6 +143,9 @@ public sealed class RDFormsClipboardTests
             Assert.AreEqual("read", during, "no other work is done in the middle of the call");
     }
 
+    // the limit is reached here and now, in the middle of the call to the clipboard.
+    private static void Reach(CancellationTokenSource limit) => limit.Cancel();
+
     [TestMethod]
     [Timeout(Bound)]
     [DataRow(false, DisplayName = "serving the call only")]
@@ -155,7 +158,7 @@ public sealed class RDFormsClipboardTests
             var clipboard = FakeClipboard.Create(out var fake);
             fake.Read = () =>
             {
-                limit.Cancel();
+                Reach(limit);
                 return new TaskCompletionSource<IAsyncDataTransfer?>().Task;
             };
             fake.Clear = () => new TaskCompletionSource().Task;
@@ -184,7 +187,7 @@ public sealed class RDFormsClipboardTests
 
             fake.Write = _ =>
             {
-                limit.Cancel();
+                Reach(limit);
                 return WriteLater();
             };
 
@@ -211,7 +214,7 @@ public sealed class RDFormsClipboardTests
             fake.Write = data =>
             {
                 fake.Ours = isStillOurs ? data : null;
-                limit.Cancel();
+                Reach(limit);
                 return new TaskCompletionSource().Task;
             };
 
