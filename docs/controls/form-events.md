@@ -62,6 +62,8 @@ A VB6 form that is not ported hears the events VB6 raises, under VB6's names, fr
 
 The control that has the focus raises its Validate in the call, and the focus moves after the call returns. Where a handler cancels, `SetFocus` is error -2147467259, "Unspecified error", and the focus stays on the control. A second `SetFocus` before the focus has moved finishes the first move, then starts its own, as Excel's does: the control in between takes the focus, raises its Validate and loses the focus.
 
+A form's [`ValidateControls`](methods.md#validatecontrols) raises the same Validate and Validated with the focus staying where it is.
+
 ### Frames
 
 A Frame raises GotFocus as the focus enters it, then the inner control raises its own. As the focus leaves it for a control outside, the field is asked Validate first, then each Frame it is in, the innermost first. `ActiveControl` is the field the focus is in, not the Frame. A move between two controls of the same Frame raises the controls' events only. Where the Frame checks its fields together, its Validate is the place for it:
