@@ -216,7 +216,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// Setting a ProgressBar's <c>Value</c> draws, at once, everything that waits to be drawn on the program's windows: a program that runs
     /// without <c>DoEvents</c> shows how far it is. It handles no key, no click and no Timer. The windows are drawn so, all together, some 30
     /// times a second at most, on the clock <see cref="RDFormsControl.GetTimeProvider"/> gives, so the last <c>Value</c> of a loop can wait
-    /// to be drawn.
+    /// to be drawn. Items added to a TreeView meanwhile show once the program calls <c>DoEvents</c> or ends.
     /// </para>
     /// <para>
     /// A UI thread that handles its events draws that <c>Value</c> as it draws anything else, and needs no call. One that a host holds until

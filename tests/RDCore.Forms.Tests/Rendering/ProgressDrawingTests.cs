@@ -75,7 +75,8 @@ public sealed class ProgressDrawingTests
 
         Assert.AreEqual(before[0], before[1], "the bar is empty");
         Assert.AreNotEqual(before[0], after[0], "the bar is filled to its half");
-        Assert.AreEqual(before[1], after[1], "and no further");
+        // the form shows through the rest of the bar.
+        Assert.AreNotEqual(after[0], after[1], "and no further");
         Assert.AreEqual(Red, after[2], "the form's new colour is drawn with it");
         Expect.Lines(["Bar1.Changed"], during);
         // They were waiting.

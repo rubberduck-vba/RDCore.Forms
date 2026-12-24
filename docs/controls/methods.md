@@ -31,7 +31,7 @@ An argument left out is `null`, and the list ends at the last one given. A `Vari
 |CommonDialog|`ShowOpen`, `ShowSave`, `ShowPrinter`, `FileTitle`: see [CommonDialog](common-dialog.md)|
 |Timer, Menu, Page|None|
 
-Every control, a page and a menu item also have [`Parent`](#parent). An ImageList and a placed UserControl do not.
+Every control, a page and a menu item also have [`Parent`](#parent). A placed UserControl does not.
 
 ## Move
 

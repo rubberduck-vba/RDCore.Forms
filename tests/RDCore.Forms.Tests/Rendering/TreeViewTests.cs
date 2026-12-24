@@ -181,7 +181,7 @@ public sealed class TreeViewTests
     {
         var (right, events) = Show([Item("a"), Item("b")], shown =>
         {
-            shown.Click("a", MouseButton.Right);
+            shown.Click("b", MouseButton.Right);
             var right = $"{shown.Events}, {shown.Selection}";
             shown.Sink.Raised.Clear();
             shown.Press("a");

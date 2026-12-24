@@ -167,8 +167,8 @@ public sealed class FormObjectMemberTests
 
     // TextBox3.Parent.Name, Timer1.Parent.Name and the others, on a form that is not shown.
     [TestMethod]
-    [DataRow(CodeUnit.Pixel, "TextBox1: Form1, TextBox3: Frame1, Page1: MultiPage1, TextBox4: Page1, Timer1: Form1, mnuFile: Form1, mnuOpen: mnuFile")]
-    [DataRow(CodeUnit.VB6, "TextBox1: Form1, TextBox3: Form1, Page1: Form1, TextBox4: Form1, Timer1: Form1, mnuFile: Form1, mnuOpen: Form1")]
+    [DataRow(CodeUnit.Pixel, "TextBox1: Form1, TextBox3: Frame1, Page1: MultiPage1, TextBox4: Page1, Timer1: Form1, ImageList1: Form1, mnuFile: Form1, mnuOpen: mnuFile")]
+    [DataRow(CodeUnit.VB6, "TextBox1: Form1, TextBox3: Form1, Page1: Form1, TextBox4: Form1, Timer1: Form1, ImageList1: Form1, mnuFile: Form1, mnuOpen: Form1")]
     public void Parent_IsWhatHoldsTheControl_AndTheFormInAVB6FormsCode(CodeUnit unit, string expected)
     {
         var parents = UI.Run(() =>
@@ -178,11 +178,12 @@ public sealed class FormObjectMemberTests
             page.SetContainer(Add(root, ComponentClasses.MultiPage, "MultiPage1", 180, 50));
             Add(page, ComponentClasses.TextBox, "TextBox4", 8);
             new ComponentInstance(ComponentClasses.Timer, "Timer1").SetContainer(root);
+            new ComponentInstance(ComponentClasses.ImageList, "ImageList1").SetContainer(root);
             var menu = new ComponentInstance(ComponentClasses.Menu, "mnuFile").Set(P.Caption, "File");
             menu.SetContainer(root);
             new ComponentInstance(ComponentClasses.Menu, "mnuOpen").Set(P.Caption, "Open").SetContainer(menu);
             var window = new RDFormsFormWindow(new FormDefinition(root));
-            return new[] { "TextBox1", "TextBox3", "Page1", "TextBox4", "Timer1", "mnuFile", "mnuOpen" }.Select(name =>
+            return new[] { "TextBox1", "TextBox3", "Page1", "TextBox4", "Timer1", "ImageList1", "mnuFile", "mnuOpen" }.Select(name =>
             {
                 var component = Named(window, name);
                 return $"{name}: {NameOf(window.Invoke(component, Member(component, "Parent"), [], unit))}";

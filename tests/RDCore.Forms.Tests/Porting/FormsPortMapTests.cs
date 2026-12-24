@@ -1209,9 +1209,11 @@ public sealed class FormsPortMapTests
         {
             foreach (var type in map.Types)
             {
-                Assert.AreSame(type, map.TypeOf(type.LegacyName), type.LegacyName);
-                Assert.AreSame(type, map.TypeOf(map.Library + "." + type.LegacyName), type.LegacyName);
-                Assert.AreEqual(map.Library, type.LegacyLibrary);
+                Assert.AreSame(type, map.TypeOf(type.LegacyLibrary + "." + type.LegacyName), type.LegacyName);
+                if (type.LegacyLibrary == map.Library)
+                    Assert.AreSame(type, map.TypeOf(type.LegacyName), type.LegacyName);
+                else
+                    Assert.AreEqual("ProgressBar", type.LegacyName, "the only class of another library");
             }
 
             foreach (var member in map.Members)

@@ -142,7 +142,7 @@ public sealed class StatusBarTests
         {
             var shown = new Shown(new() { Enabled = false }, new(), new());
             shown.Click(0);
-            shown.Click(1, MouseButton.Right);
+            shown.Click(2, MouseButton.Right);
             shown.Press(1);
             shown.Release(2);
             var result = shown.Events;

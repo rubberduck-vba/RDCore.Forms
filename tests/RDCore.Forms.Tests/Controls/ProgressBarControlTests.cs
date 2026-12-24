@@ -41,12 +41,16 @@ public sealed class ProgressBarControlTests
         var (filled, value) = UI.Run(() =>
         {
             var instance = Bar().Set(P.ProgressBarValue, 50d);
-            var bar = Drawn(new RDFormsProgressBar(instance));
+            var control = new RDFormsProgressBar(instance);
+            // a control follows its component while it is on a form.
+            var (window, _) = ControlHost.Show(control);
+            var bar = Drawn(control);
             var filled = new List<double> { bar.Value };
             instance.Set(P.ProgressBarMax, 200d);
             filled.Add(bar.Value);
             instance.Set(P.ProgressBarMin, 50d);
             filled.Add(bar.Value);
+            window.Close();
             return (filled, instance.Get(P.ProgressBarValue));
         });
 
@@ -99,13 +103,16 @@ public sealed class ProgressBarControlTests
     {
         var shown = UI.Run(() =>
         {
-            var instance = Bar().Set(P.Width, 200d).Set(P.Height, 20d);
-            var bar = Drawn(new RDFormsProgressBar(instance));
+            var instance = Bar();
+            var control = new RDFormsProgressBar(instance);
+            var (window, _) = ControlHost.Show((control, new Rect(0, 0, 200, 20)));
+            var bar = Drawn(control);
             var orientations = new List<Orientation> { bar.Orientation };
             instance.Set(P.Height, 300d);
             orientations.Add(bar.Orientation);
             instance.Set(P.Orientation, ControlOrientation.Horizontal);
             orientations.Add(bar.Orientation);
+            window.Close();
             return orientations;
         });
 

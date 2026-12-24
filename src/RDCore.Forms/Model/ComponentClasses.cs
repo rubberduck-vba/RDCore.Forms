@@ -281,7 +281,7 @@ public static class ComponentClasses
     public static readonly ComponentClass ImageList = new("RDForms.ImageList", "ImageList", ComponentKind.Control,
         [P.BackColor, P.ImageWidth, P.ImageHeight, P.MaskColor, P.UseMaskColor, P.ListImages, P.Left, P.Top, P.Tag], [],
         Defaults((P.BackColor, WindowBackground), (P.UseMaskColor, true)), hasExtent: false,
-        methods: [M.ListImages], notAvailableAtRunTime: [P.Left, P.Top]);
+        methods: [M.ListImages, M.Parent], notAvailableAtRunTime: [P.Left, P.Top]);
 
     /// <summary>
     /// <c>RDForms.CommonDialog</c>: the system's dialogs that choose a file to open or to save to. It has a place in the designer and no
