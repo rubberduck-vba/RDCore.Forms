@@ -30,7 +30,8 @@ public static class RDFormsControl
         AvaloniaProperty.RegisterAttached<Control, IComponentEventSink?>("EventSink", typeof(RDFormsControl), inherits: true);
 
     /// <summary>
-    /// The clock a Timer counts its interval on, inherited from the control's ancestors.
+    /// The clock a Timer counts its interval on, and the time between the draws ProgressBars ask for, inherited from the control's
+    /// ancestors.
     /// </summary>
     public static readonly AttachedProperty<TimeProvider?> TimeProviderProperty =
         AvaloniaProperty.RegisterAttached<Control, TimeProvider?>("TimeProvider", typeof(RDFormsControl), inherits: true);

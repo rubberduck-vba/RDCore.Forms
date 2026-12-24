@@ -24,6 +24,7 @@
 |`RDForms.Image`|[`RDFormsImage`](../api/RDCore.Forms.Avalonia.Controls.RDFormsImage.yml)|Click, DblClick, MouseDown, MouseMove, MouseUp|[Containers and pictures](containers.md)|
 |`RDForms.Timer`|[`RDFormsTimer`](../api/RDCore.Forms.Avalonia.Controls.RDFormsTimer.yml)|Timer|[Timers, scroll bars and shapes](timers-scrollbars-shapes.md)|
 |`RDForms.ScrollBar`|[`RDFormsScrollBar`](../api/RDCore.Forms.Avalonia.Controls.RDFormsScrollBar.yml)|Changed, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, Scroll, Validate, Validated|[Timers, scroll bars and shapes](timers-scrollbars-shapes.md)|
+|`RDForms.ProgressBar`|[`RDFormsProgressBar`](../api/RDCore.Forms.Avalonia.Controls.RDFormsProgressBar.yml)|Changed, MouseDown, MouseMove, MouseUp|[Timers, scroll bars and shapes](timers-scrollbars-shapes.md#progressbar)|
 |`RDForms.Shape`|[`RDFormsShape`](../api/RDCore.Forms.Avalonia.Controls.RDFormsShape.yml)|None|[Timers, scroll bars and shapes](timers-scrollbars-shapes.md)|
 |`RDForms.Line`|[`RDFormsLine`](../api/RDCore.Forms.Avalonia.Controls.RDFormsLine.yml)|None|[Timers, scroll bars and shapes](timers-scrollbars-shapes.md)|
 |`RDForms.Data`|[`RDFormsData`](../api/RDCore.Forms.Avalonia.Controls.RDFormsData.yml)|None|[Data control](data.md)|

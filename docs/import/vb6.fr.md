@@ -14,7 +14,13 @@
 
 Une classe de la bibliothèque `VB` de VB6 est lue comme la classe RDForms du même nom : `Begin VB.TextBox Text1` est un `RDForms.TextBox`. Un `HScrollBar` et un `VScrollBar` sont un `RDForms.ScrollBar`, avec une `Orientation` de 1 (horizontale) et de 0 (verticale).
 
+<<<<<<< HEAD
 L'ImageList de MSComctlLib (MSCOMCTL.OCX) est lue comme un `RDForms.ImageList` : `Begin MSComctlLib.ImageList ImageList1`. Son sac `Images` devient ses `ListImages` : l'image de chaque sac `ListImage`, lue dans le fichier compagnon, avec sa `Key` comme `Name` et son `Object.Tag` comme `Tag`. Une `Key` qu'une autre image a déjà, sans égard à la casse, est signalée et conservée sous forme d'`UnmodelledProperty`, et l'image n'a pas de `Name`. Un sac `Images` dont une partie ne peut pas être lue est signalé, et conservé en entier sous forme d'`UnmodelledProperty`; l'ImageList n'a alors aucune image. Les autres classes de MSComctlLib sont conservées sous forme de texte.
+=======
+L'ImageList de MSComctlLib (MSCOMCTL.OCX) est lue comme un `RDForms.ImageList` : `Begin MSComctlLib.ImageList ImageList1`. Son sac `Images` devient ses `ListImages` : l'image de chaque sac `ListImage`, lue dans le fichier compagnon, avec sa `Key` et son `Object.Tag`. Un sac `Images` dont une partie ne peut pas être lue est signalé, et conservé en entier sous forme d'`UnmodelledProperty`; l'ImageList n'a alors aucune image.
+
+Une ProgressBar de MSComctlLib ou de ComctlLib (COMCTL32.OCX) est lue comme un `RDForms.ProgressBar`. Son `Orientation` de 0 (horizontale) vaut 1 dans RDForms, et celle de 1 (verticale) vaut 0. Son `Scrolling` est conservé sous forme d'`UnmodelledProperty` : la barre de RDForms est toujours continue. Les autres classes des deux bibliothèques sont conservées sous forme de texte.
+>>>>>>> feature/rdforms-progressbar
 
 Les UserControls du projet qu'un formulaire place, comme `Begin Project1.Gauge Gauge1`, sont lus comme des composants lorsque `VB6ImportOptions.Classes` contient leurs classes : voir [UserControls](../controls/usercontrols.md). Sans elles, chacun est conservé sous forme de texte.
 

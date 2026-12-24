@@ -58,6 +58,21 @@ public sealed class VB6FormReaderTests
     }
 
     [TestMethod]
+    [DataRow("Label", DisplayName = "a control")]
+    [DataRow("Form", DisplayName = "a root")]
+    public void AClassWithoutItsLibrary_IsKeptAsText(string typeName)
+    {
+        var block = $"Begin {typeName} Thing1 \r\nEnd";
+        var asRoot = VB6FormReader.Read($"VERSION 5.00\r\n{block}\r\n");
+        var inAForm = VB6FormReader.Read(Form($"   Begin {typeName} Thing1 ", "   End")).Form!;
+
+        Assert.IsNull(asRoot.Form);
+        Assert.AreEqual(new UnmodelledComponent(typeName, "Thing1", 0, block), asRoot.UnmodelledRoot);
+        Assert.IsNull(inAForm.Find("Thing1"));
+        Assert.AreEqual(typeName, inAForm.Root.UnmodelledContents.Single().TypeName);
+    }
+
+    [TestMethod]
     public void PropertyAndClassNames_AreReadWithoutRegardToCase()
     {
         var import = VB6FormReader.Read(Form("   begin vb.label Label1 ", "      CAPTION = \"x\"", "   End"));
@@ -495,6 +510,24 @@ public sealed class VB6FormReaderTests
         Assert.IsFalse(import.Form!.Find("Combo1")!.Get(Properties.IntegralHeight));
         Assert.IsTrue(import.Form.Find("Combo2")!.Get(Properties.IntegralHeight));
         Assert.IsEmpty(import.Diagnostics);
+    }
+
+    // Its file has no Orientation where it is horizontal, and 1 where it is vertical, whatever its shape.
+    [TestMethod]
+    [DataRow("MSComctlLib.ProgressBar", null, ControlOrientation.Horizontal)]
+    [DataRow("MSComctlLib.ProgressBar", "0", ControlOrientation.Horizontal)]
+    [DataRow("MSComctlLib.ProgressBar", "1", ControlOrientation.Vertical)]
+    [DataRow("ComctlLib.ProgressBar", null, ControlOrientation.Horizontal)]
+    public void AProgressBar_IsReadWithItsOrientation_AndItsScrollingIsKeptAsText(string typeName, string? stored, ControlOrientation expected)
+    {
+        string[] orientation = stored is null ? [] : [$"      Orientation     =   {stored}"];
+        var import = VB6FormReader.Read(Form([$"   Begin {typeName} Bar1 ", "      Height          =   3000", "      Width           =   300",
+            .. orientation, "      Scrolling       =   1", "   End"]));
+        var bar = import.Form!.Find("Bar1")!;
+
+        Assert.AreSame(ComponentClasses.ProgressBar, bar.Class);
+        Assert.AreEqual(expected, bar.Get(Properties.Orientation));
+        Assert.AreEqual(new UnmodelledProperty("Scrolling", "1"), bar.UnmodelledProperties.Single());
     }
 
     [TestMethod]

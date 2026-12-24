@@ -4,8 +4,9 @@ using static RDCore.Forms.Porting.PortUnit;
 
 namespace RDCore.Forms.Porting;
 
-// The port map of VB6's VB library. RDForms takes VB's members and values first, so most of VB ports unchanged: the class names
-// take the RDForms library, places convert to DIP, and a few members take the RDForms member of their concept.
+// The port map of VB6's VB library, and of the common control of MSCOMCTL.OCX and COMCTL32.OCX that ports. RDForms takes VB's members and
+// values first, so most of VB ports unchanged: the class names take the RDForms library, places convert to DIP, and a few members take the
+// RDForms member of their concept.
 internal static class VB6PortData
 {
     private const string Library = "VB";
@@ -18,16 +19,23 @@ internal static class VB6PortData
         ["CommandButton", "TextBox", "Label", "CheckBox", "OptionButton", "Frame", "ListBox", "ComboBox", "PictureBox", "Image", "Timer",
          "HScrollBar", "VScrollBar", "Shape", "Line", "DriveListBox", "DirListBox", "FileListBox", "Data"];
 
+    // MSCOMCTL.OCX's ProgressBar, then COMCTL32.OCX's, the 5.0 one, and the ProgID of each.
+    private const string ProgressBar = "ProgressBar";
+
+    private static readonly (string Library, string ProgId)[] ProgressBars =
+        [(RDFormsLibraries.MSComctlLib, "MSComctlLib.ProgCtrl.2"), ("ComctlLib", "COMCTL.ProgCtrl.1")];
+
     private static readonly string[] Place = ["Left", "Top", "Width", "Height", "Move"];
 
     public static FormsPortMap Build() => new(Library, LegacyUnit.Twips, Types(), Members(), Events(),
-        progIds: Controls.Select(c => (Library + "." + c, RDFormsClass(c))),
+        progIds: Controls.Select(c => (Library + "." + c, RDFormsClass(c))).Concat(ProgressBars.Select(bar => (bar.ProgId, RDFormsClass(ProgressBar)))),
         handlerObjects: [],
         constants: []);
 
     private static TypePort[] Types() =>
         [.. Roots.Concat(Controls).Append("Menu").Append(Extender).Append("DataObject")
-            .Select(c => new TypePort(Library, c, RDFormsClass(c), TypePortKind.Class, OrientationOf(c)))];
+            .Select(c => new TypePort(Library, c, RDFormsClass(c), TypePortKind.Class, OrientationOf(c))),
+         .. ProgressBars.Select(bar => new TypePort(bar.Library, ProgressBar, RDFormsClass(ProgressBar), TypePortKind.Class))];
 
     // Each class has VB's name but the two scroll bars, which are one RDForms class.
     private static string RDFormsClass(string legacyClass) => "RDForms." + (OrientationOf(legacyClass) is null ? legacyClass : "ScrollBar");
@@ -89,6 +97,14 @@ internal static class VB6PortData
             Member(c, "ListIndex", "SelectedIndex", None),
             Member(c, "ListCount", "ItemCount", None),
         }),
+
+        // A ProgressBar's Orientation is 0 for horizontal and 1 for vertical, the reverse of RDForms' values.
+        Member(ProgressBar, "Orientation", "Orientation", None, new ValuePort(
+            new Dictionary<object, object> { [0] = 1, [1] = 0 },
+            new Dictionary<string, string> { ["ccOrientationHorizontal"] = "1", ["ccOrientationVertical"] = "0" })),
+
+        // RDForms' bar is always smooth: it has no Scrolling.
+        Member(ProgressBar, "Scrolling", "Scrolling", None),
     ];
 
     // The events whose X and Y are in the container's scale, DblClick, whose RDForms handler takes Cancel, as an MSForms one does, and
@@ -119,6 +135,9 @@ internal static class VB6PortData
         .. Raised("OptionButton", "Click", "Changed", EventCondition.ValueIsTrue),
         .. Raised("ListBox", "Click", "Click", EventCondition.Always),
         .. Raised("FileListBox", "Click", "Click", EventCondition.Always),
+
+        // RDForms' ProgressBar has no Click.
+        new(ProgressBar, "Click", "Click", [], CoordinatesInLegacyUnit: false, Note: null, EventCondition.Always, LegacyEventOrder.Of("Click")),
     ];
 
     // The handler of a legacy event of a class, where the library's description declares the class to raise it.

@@ -77,6 +77,8 @@ public static class RDFormsControls
             return new RDFormsTimer(instance);
         if (ReferenceEquals(type, ComponentClasses.ScrollBar))
             return new RDFormsScrollBar(instance);
+        if (ReferenceEquals(type, ComponentClasses.ProgressBar))
+            return new RDFormsProgressBar(instance);
         if (ReferenceEquals(type, ComponentClasses.Shape))
             return new RDFormsShape(instance);
         if (ReferenceEquals(type, ComponentClasses.Line))

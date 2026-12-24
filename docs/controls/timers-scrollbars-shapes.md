@@ -1,6 +1,6 @@
 # Timers, scroll bars and shapes
 
-A Timer raises an event at an interval, a scroll bar and a SpinButton set a value, and a Shape and a Line draw figures. The Line's drawing and the scroll bar's focus, drag and keys were measured with VB6.
+A Timer raises an event at an interval, a scroll bar and a SpinButton set a value, a ProgressBar shows one, and a Shape and a Line draw figures. The Line's drawing and the scroll bar's focus, drag and keys were measured with VB6.
 
 ## Timer
 
@@ -11,7 +11,7 @@ A Timer raises an event at an interval, a scroll bar and a SpinButton set a valu
 - A tick lands on the system timer's tick, as a VB6 Timer's does: on Windows, about every 15.6 milliseconds.
 - A tick is raised on the UI thread after input and rendering. A tick that comes while the one before it waits to be raised is dropped, so an event that takes longer than the interval is raised again once it returns, never several times in a row.
 
-The interval is counted on the system's clock. [`RDFormsControl.SetTimeProvider`](../api/RDCore.Forms.Avalonia.Controls.RDFormsControl.yml) sets another `TimeProvider` on a window, for the Timers on it.
+The interval is counted on the system's clock. [`RDFormsControl.SetTimeProvider`](../api/RDCore.Forms.Avalonia.Controls.RDFormsControl.yml) sets another `TimeProvider` on a window, for the Timers and the [ProgressBars](#progressbar) on it.
 
 ## ScrollBar
 
@@ -27,6 +27,35 @@ The interval is counted on the system's clock. [`RDFormsControl.SetTimeProvider`
 - It raises KeyDown, KeyPress and KeyUp, the form's first where its `KeyPreview` is True. KeyDown comes before the key moves it, and KeyUp after. A `KeyCode` of 0 left by the form's KeyDown or its own cancels the key: the bar does not move, and KeyUp is still raised.
 
 RDForms' own, not measured with VB6: a thumb released where it started raises no Changed.
+
+## ProgressBar
+
+[`RDFormsProgressBar`](../api/RDCore.Forms.Avalonia.Controls.RDFormsProgressBar.yml) shows how far a program is. It fills as its `Value` goes from `Min` to `Max`.
+
+```vb
+Dim i As Long
+ProgressBar1.Max = 100000
+For i = 1 To 100000
+    ' The work goes here.
+    ProgressBar1.Value = i
+Next
+```
+
+A form draws nothing while a program computes, until `DoEvents` or the end of the program. The ProgressBar is the exception: setting its `Value` draws everything that waits to be drawn on the program's forms, such as a Label's new `Caption`. It handles no key, no click and no Timer. The forms are drawn so, all together, some 30 times a second at most, so a loop can set every `Value`.
+
+|Property|Default|Meaning|
+|---|---|---|
+|`Value`|0|A Double from `Min` to `Max`. Any other value is error 380. It is the default member.|
+|`Min`, `Max`|0 and 100|Doubles. Setting one does not change `Value`: a bar whose `Value` is then outside them is empty or full. With a `Min` greater than `Max`, the bar fills as `Value` goes down. With both the same, it is empty.|
+|`Orientation`|Auto|As a ScrollBar's. A horizontal bar fills from the left, and a vertical one from the bottom.|
+|`Align`|None|Docks the bar to an edge of its form, as [an aligned PictureBox](containers.md#an-aligned-picturebox).|
+|`BorderStyle`, `Appearance`|None, 3-D|A single border is a sunken edge when 3-D, and one pixel wide when flat.|
+
+It raises Changed when its `Value` changes. It has no Click, and does not take the focus.
+
+A .NET host that keeps the UI thread waiting while a program runs calls [`RDFormsFormWindow.DrawProgress`](../api/RDCore.Forms.Avalonia.Rendering.RDFormsFormWindow.yml), and calls it again after the time it returns. Otherwise the last `Value` of a loop can stay undrawn until the UI thread handles its events again.
+
+RDForms' own, not measured with VB6: what a `Min` or a `Max` past `Value` does.
 
 ## SpinButton
 

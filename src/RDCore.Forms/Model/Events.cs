@@ -87,8 +87,8 @@ public static class Events
 
     /// <summary>
     /// A control's value has changed, and the control's properties show it, whoever changed it: the user, code, a handler or an option
-    /// group. A TextBox's or ComboBox's value is its text; a CheckBox's, an OptionButton's, a ToggleButton's, a SpinButton's or a scroll
-    /// bar's, its <c>Value</c>; a list's or a tab control's, its selection; a DirListBox's, its <c>Path</c>; a DriveListBox's, its
+    /// group. A TextBox's or ComboBox's value is its text; a CheckBox's, an OptionButton's, a ToggleButton's, a SpinButton's, a ProgressBar's or a
+    /// scroll bar's, its <c>Value</c>; a list's or a tab control's, its selection; a DirListBox's, its <c>Path</c>; a DriveListBox's, its
     /// <c>Drive</c>. Raised once per change, and not where the value is set to the one it has. A scroll bar raises it as the thumb is
     /// released, and <see cref="Scroll"/> as it is dragged. It takes no <c>Cancel</c>: <see cref="Validate"/> asks whether the focus may
     /// leave.

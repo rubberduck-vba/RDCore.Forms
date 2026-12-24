@@ -68,7 +68,7 @@ public sealed class ComponentInstance
     // does not hear it (FormsPortMap.LegacyNameOf). RDCore.Forms.Avalonia's controls set it for each event they raise.
     internal bool ClickByRemoval { get; set; }
 
-    // Whether a component that has an Orientation, a ScrollBar or a SpinButton, is horizontal: by its Orientation and, where it is Auto, by its shape.
+    // Whether a component that has an Orientation, such as a ScrollBar, is horizontal: by its Orientation and, where it is Auto, by its shape.
     internal bool IsHorizontal => Get(Properties.Orientation) switch
     {
         ControlOrientation.Horizontal => true,

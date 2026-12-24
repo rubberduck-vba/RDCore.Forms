@@ -756,7 +756,7 @@ public enum NegotiatePosition
 }
 
 /// <summary>
-/// Whether a ScrollBar or a SpinButton is vertical or horizontal: its <c>Orientation</c>.
+/// Whether a ScrollBar, a ProgressBar or a SpinButton is vertical or horizontal: its <c>Orientation</c>.
 /// </summary>
 public enum ControlOrientation
 {
@@ -765,11 +765,11 @@ public enum ControlOrientation
     /// </summary>
     Auto = -1,
     /// <summary>
-    /// Vertical: a scroll bar's ends, or a SpinButton's arrows, are one above the other.
+    /// Vertical: a scroll bar's or a ProgressBar's ends, or a SpinButton's arrows, are one above the other.
     /// </summary>
     Vertical = 0,
     /// <summary>
-    /// Horizontal: a scroll bar's ends, or a SpinButton's arrows, are side by side.
+    /// Horizontal: a scroll bar's or a ProgressBar's ends, or a SpinButton's arrows, are side by side.
     /// </summary>
     Horizontal = 1,
 }

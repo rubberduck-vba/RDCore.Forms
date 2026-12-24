@@ -200,6 +200,32 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     public RDFormsProgram Program { get; init; } = RDFormsProgram.Default;
 
     /// <summary>
+    /// Draws the last <c>Value</c> of the program's ProgressBars that is not drawn yet, once it is due. A host that keeps the UI thread
+    /// waiting while a program runs calls it, and calls it again after the time it gives.
+    /// </summary>
+    /// <returns>
+    /// How long until the next draw is due, which is zero where one is due now; <see langword="null"/> where nothing waits to be drawn.
+    /// </returns>
+    /// <exception cref="InvalidOperationException">The caller is not on the UI thread.</exception>
+    /// <remarks>
+    /// <para>
+    /// Setting a ProgressBar's <c>Value</c> draws, at once, everything that waits to be drawn on the program's windows: a program that runs
+    /// without <c>DoEvents</c> shows how far it is. It handles no key, no click and no Timer. The windows are drawn so, all together, some 30
+    /// times a second at most, on the clock <see cref="RDFormsControl.GetTimeProvider"/> gives, so the last <c>Value</c> of a loop can wait
+    /// to be drawn.
+    /// </para>
+    /// <para>
+    /// A UI thread that handles its events draws that <c>Value</c> as it draws anything else, and needs no call. One that a host holds until
+    /// the program ends, or until it calls the UI thread again, draws it here.
+    /// </para>
+    /// </remarks>
+    public static TimeSpan? DrawProgress()
+    {
+        Dispatcher.UIThread.VerifyAccess();
+        return ProgressDrawing.DrawDue();
+    }
+
+    /// <summary>
     /// The scroll viewer the client area is in: its size is the form's <c>Width</c> and <c>Height</c>, and its offset the form's
     /// <c>ScrollLeft</c> and <c>ScrollTop</c>.
     /// </summary>
@@ -1114,6 +1140,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             component.PropertyChanged -= OnControlChanged;
         Aligned.FollowsTheForm = true;
         MenuHosts.Unregister(this);
+        ProgressDrawing.Forget(this);
         if (ReferenceEquals(Program.Active, this))
             Program.Active = null;
         Program.IsClosed(this);

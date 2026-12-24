@@ -21,7 +21,7 @@ An argument left out is `null`, and the list ends at the last one given. A `Vari
 |UserControl, PropertyPage|`Refresh`|
 |A control that can take the focus|`Move`, `Refresh`, `SetFocus`, `ZOrder`|
 |PictureBox|`Move`, `Refresh`, `SetFocus`, `ZOrder`, `TextWidth`, `TextHeight`, `ScaleX`, `ScaleY`|
-|Label, Frame, Image, Shape|`Move`, `Refresh`, `ZOrder`|
+|Label, Frame, Image, ProgressBar, Shape|`Move`, `Refresh`, `ZOrder`|
 |Line|`Refresh`, `ZOrder`|
 |Data|`Move`, `Refresh`, `ZOrder`, `UpdateRecord`, `UpdateControls`: see [Data control](data.md#members-a-running-program-uses)|
 |ListBox, ComboBox|`Move`, `Refresh`, `SetFocus`, `ZOrder`, and the list members: see [Lists](lists.md#a-programs-calls)|
