@@ -527,7 +527,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <para>
     /// A TreeView's members are as <see cref="RDFormsTreeView"/> and <see cref="TreeItems"/> have them. <c>Items</c>, <c>SelectedItem</c> and what
     /// <c>FindItem</c> returns are objects (<see cref="FormValue.FromObject"/>): its <see cref="TreeItems"/>, and a <see cref="TreeItem"/>. Assigned,
-    /// <c>SelectedItem</c> takes <c>Nothing</c> to select none, and is error 13 for a value that is no item, and 380 for an item the tree does not have.
+    /// <c>SelectedItem</c> takes <c>Nothing</c> to select none, and is error 13 for anything but an item, and 380 for an item the tree does not have.
     /// </para>
     /// <para>
     /// A DriveListBox's, a DirListBox's and a FileListBox's members are as <see cref="RDFormsDriveListBox"/>, <see cref="RDFormsDirListBox"/> and

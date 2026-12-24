@@ -22,7 +22,7 @@ End Sub
 |---|---|
 |`Items`|The items that are under no other, in their order: see [Items](#items). Read-only (383).|
 |`FindItem(Name)`|The item of a name, wherever it is in the tree, without regard to case. No such item is error 381.|
-|`SelectedItem`|The selected item, or `Nothing`. `Set` to an item, it expands the items above it and scrolls to it. An item the tree does not have is error 380, and a value that is no item is error 13. `Nothing` selects none.|
+|`SelectedItem`|The selected item, or `Nothing`. `Set` to an item, it expands the items above it and scrolls to it. An item the tree does not have is error 380, and anything but an item is error 13. `Nothing` selects none.|
 |`SelectedValue`|The selected item's `Value`, or `Null` where none is selected. Set, it selects the first item of the whole tree that has the value, as [a list's](lists.md#the-bound-value) does. A value no item has is error 380.|
 |`PathSeparator`|What `FullPath` puts between two texts: `\` by default.|
 
