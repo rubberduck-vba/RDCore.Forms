@@ -88,6 +88,7 @@ A VB6 form that is not ported keeps VB6's names. RDForms' own names, which the r
 |A form's, a PictureBox's and a UserControl's `DrawWidth`|`LineWidth`.|
 |A ListBox's and a ComboBox's `ItemData`|Each item's `Value`, a Long: 0 included, where one item of the list has another number. Where every number is 0, an item's `Value` is its text.|
 |A ListBox's `Columns`|None: RDForms' ListBox has no such number, and the reader keeps it as an `UnmodelledProperty`.|
+|The `ListIndex` and `ListCount` of a ListBox, a ComboBox, a DriveListBox, a DirListBox and a FileListBox|`SelectedIndex` and `ItemCount`, both Longs.|
 |A ListBox's and a FileListBox's `MultiSelect`|`SelectionMode`: Single, Multiple and Extended are 0, 1 and 2.|
 
 ## Differences from VB6

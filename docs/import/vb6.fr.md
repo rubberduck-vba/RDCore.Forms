@@ -88,6 +88,7 @@ Un formulaire VB6 qui n'est pas porté garde les noms de VB6. Les noms propres �
 |Le `DrawWidth` d'une Form, d'une PictureBox et d'un UserControl|`LineWidth`.|
 |L'`ItemData` d'une ListBox et d'une ComboBox|Le `Value` de chaque élément, un Long : 0 compris, lorsqu'un élément de la liste a un autre nombre. Lorsque tous les nombres sont 0, le `Value` d'un élément est son texte.|
 |Le `Columns` d'une ListBox|Aucun : la ListBox de RDForms n'a pas ce nombre, et le lecteur le conserve sous forme d'`UnmodelledProperty`.|
+|Le `ListIndex` et le `ListCount` d'une ListBox, d'une ComboBox, d'une DriveListBox, d'une DirListBox et d'une FileListBox|`SelectedIndex` et `ItemCount`, deux Longs.|
 |Le `MultiSelect` d'une ListBox et d'une FileListBox|`SelectionMode` : Single, Multiple et Extended valent 0, 1 et 2.|
 
 ## Différences avec VB6
