@@ -129,7 +129,7 @@ End Sub
 |A handler calls `SetFocus`|The focus goes to that control after the call.|
 |No `ActiveControl`, or a call from a Validate handler|Nothing.|
 
-Error 380 follows VB6's documentation. The other rules were not measured with VB6.
+The rules of this section, error 380 included, were not measured with VB6.
 
 ## Refresh
 
