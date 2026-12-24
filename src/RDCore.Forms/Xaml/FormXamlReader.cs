@@ -393,15 +393,14 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
         instance.Set(P.Items, ListItem.WithItemData(items, data));
     }
 
-    // One StatusBarItem for each item, with the members it has. An item with another item's name is kept as text, and a value that is not
-    // one is reported and left at its default.
+    // One StatusBarItem for each item, with the members it has. A value that is not one, or a name another item has, is reported and
+    // left at its default.
     private void ReadStatusBarItems(XElement element, ComponentInstance instance)
     {
         var items = new List<StatusBarItem>();
         foreach (var written in element.Elements())
         {
-            var name = (string?)written.Attribute("Name") ?? "";
-            if (written.Name != Ns + "StatusBarItem" || name.Length > 0 && items.Any(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase)))
+            if (written.Name != Ns + "StatusBarItem")
             {
                 Unmodelled(written, instance);
                 continue;
@@ -411,7 +410,7 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
                 Member(written, member, byDefault, $"Items({items.Count})", instance, isValid);
             items.Add(new StatusBarItem
             {
-                Name = name,
+                Name = Value("Name", "", name => name.Length == 0 || !items.Any(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase))),
                 Caption = Value("Caption", ""),
                 ToolTipText = Value("ToolTipText", ""),
                 Tag = Value("Tag", ""),

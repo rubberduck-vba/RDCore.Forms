@@ -24,15 +24,15 @@ public sealed class StatusBarXamlTests
     }
 
     [TestMethod]
-    public void AValueThatIsNotOne_OrAnotherItemsName_IsReported_AndKeptAsText()
+    public void AValueThatIsNotOne_OrAnotherItemsName_IsReported_AndItsItemStays()
     {
         var read = FormXaml.Read($"<Form xmlns=\"{FormXaml.Namespace}\" FormatVersion=\"1\" Name=\"Form1\"><StatusBar Name=\"Status1\"><StatusBar.Items>"
             + "<StatusBarItem Name=\"a\" Width=\"-1\" Alignment=\"9\" Spring=\"x\" /><StatusBarItem Name=\"A\" /><StatusBarItem Caption=\"b\" Width=\"0\" />"
             + "</StatusBar.Items></StatusBar></Form>");
 
         var bar = read.Form!.Root.Contents.Single();
-        CollectionAssert.AreEqual(new[] { new StatusBarItem { Name = "a" }, new StatusBarItem { Caption = "b", Width = 0 } }, bar.Get(P.StatusBarItems).ToArray());
-        CollectionAssert.AreEqual(new[] { K.InvalidValue, K.InvalidValue, K.InvalidValue, K.UnmodelledElement }, read.Diagnostics.Select(d => d.Kind).ToArray());
-        CollectionAssert.AreEquivalent(new[] { "Items(0).Width", "Items(0).Alignment", "Items(0).Spring" }, bar.UnmodelledProperties.Select(p => p.Name).ToArray());
+        CollectionAssert.AreEqual(new[] { new StatusBarItem { Name = "a" }, new StatusBarItem(), new StatusBarItem { Caption = "b", Width = 0 } }, bar.Get(P.StatusBarItems).ToArray());
+        CollectionAssert.AreEqual(new[] { K.InvalidValue, K.InvalidValue, K.InvalidValue, K.InvalidValue }, read.Diagnostics.Select(d => d.Kind).ToArray());
+        CollectionAssert.AreEquivalent(new[] { "Items(0).Width", "Items(0).Alignment", "Items(0).Spring", "Items(1).Name" }, bar.UnmodelledProperties.Select(p => p.Name).ToArray());
     }
 }
