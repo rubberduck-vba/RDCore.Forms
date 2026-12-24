@@ -26,6 +26,7 @@ An argument left out is `null`, and the list ends at the last one given. A `Vari
 |Data|`Move`, `Refresh`, `ZOrder`, `UpdateRecord`, `UpdateControls`: see [Data control](data.md#members-a-running-program-uses)|
 |ListBox, ComboBox|`Move`, `Refresh`, `SetFocus`, `ZOrder`, and the list members: see [Lists](lists.md#a-programs-calls)|
 |StatusBar|`Move`, `Refresh`, `ZOrder`, `Items`: see [StatusBar](status-bar.md#items)|
+|TreeView|`Move`, `Refresh`, `SetFocus`, `ZOrder`, `Items`, `FindItem`, `SelectedItem`, `SelectedValue`: see [TreeView](tree-view.md#the-tree)|
 |Timer, Menu, Page|None|
 
 Every control, a page and a menu item also have [`Parent`](#parent). An ImageList and a placed UserControl do not.
