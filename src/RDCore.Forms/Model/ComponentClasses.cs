@@ -17,7 +17,8 @@ namespace RDCore.Forms.Model;
 /// <c>Top</c> for a component with a place, <c>Width</c> and <c>Height</c> for one with a size, <c>Visible</c> and RD-VBA's
 /// <see cref="Properties.Opacity"/> for a control a running program shows, and <c>Tag</c>. A property a designer file sets that a class does
 /// not list is kept as an <see cref="UnmodelledProperty"/>. Its methods are among <see cref="Methods"/>: a control's are <c>Move</c>, <c>Refresh</c> and
-/// <c>ZOrder</c>, and <c>SetFocus</c> where it can take the focus.
+/// <c>ZOrder</c>, and <c>SetFocus</c> where it can take the focus. Every control but an <see cref="ImageList"/>, and a menu item, has a
+/// <c>Parent</c>.
 /// </remarks>
 public static class ComponentClasses
 {
@@ -66,7 +67,7 @@ public static class ComponentClasses
          P.FillStyle, P.ContextMenu, .. ScrollingProperties],
         [.. KeyAndMouse, Initialize, Load, Resize, Activate, Deactivate, GotFocus, LostFocus, Paint, QueryUnload, Unload, Terminate, ViewScroll,
          ContainerBeforeDragOver, ContainerBeforeDropOrPaste, Error],
-        [M.Move, M.Refresh, M.SetFocus, .. ScaleMethods]);
+        [M.Move, M.Refresh, M.ZOrder, M.ActiveControl, M.Count, M.ValidateControls, M.SetFocus, .. ScaleMethods]);
 
     /// <summary>
     /// <c>RDForms.MDIForm</c>: an MDI form's designer root. Its background defaults to the application workspace's colour. It has no font,
@@ -268,7 +269,7 @@ public static class ComponentClasses
     /// </summary>
     public static readonly ComponentClass Timer = new("RDForms.Timer", "Timer", ComponentKind.Control,
         [P.Enabled, P.Interval, P.Left, P.Top, P.Tag], [Events.Timer], hasExtent: false, notAvailableAtRunTime: [P.Left, P.Top],
-        defaultMember: DefaultMembers["RDForms.Timer"], hasContainer: false);
+        methods: [M.Parent], defaultMember: DefaultMembers["RDForms.Timer"], hasContainer: false);
 
     /// <summary>
     /// <c>RDForms.ImageList</c>, MSComctlLib's: the pictures other controls show, in <c>ListImages</c>. It has a place in the designer
@@ -315,7 +316,7 @@ public static class ComponentClasses
     /// </summary>
     public static readonly ComponentClass Line = new("RDForms.Line", "Line", ComponentKind.Control,
         [P.BorderColor, P.LineStyle, P.LineWidth, P.DrawMode, P.X1, P.X2, P.Y1, P.Y2, P.Visible, P.Opacity, P.Tag], [],
-        Defaults((P.BorderColor, WindowForeground)), isWindowless: true, methods: [M.Refresh, M.ZOrder],
+        Defaults((P.BorderColor, WindowForeground)), isWindowless: true, methods: [M.Refresh, M.ZOrder, M.Parent],
         defaultMember: DefaultMembers["RDForms.Line"]);
 
     /// <summary>
@@ -339,7 +340,7 @@ public static class ComponentClasses
     /// </summary>
     public static readonly ComponentClass Menu = new("RDForms.Menu", "mnu", ComponentKind.Menu,
         [P.Caption, P.Enabled, P.Checked, P.WindowList, P.Visible, P.Shortcut, P.HelpContextID, P.NegotiatePosition, P.CheckOnClick, P.Picture,
-         P.Tag], [Click], hasExtent: false,
+         P.Tag], [Click], hasExtent: false, methods: [M.Parent],
         defaultMember: DefaultMembers["RDForms.Menu"]);
 
     /// <summary>
@@ -381,7 +382,8 @@ public static class ComponentClasses
     /// no place or size of its own, and it holds the controls shown while it is selected. Its MultiPage raises the events about it.
     /// </summary>
     public static readonly ComponentClass Page = new("RDForms.Page", "Page", ComponentKind.Control,
-        [P.Caption, P.ToolTipText, P.Picture, P.PicturePosition, P.Enabled, P.Visible, P.Opacity, P.Tag], [], isContainer: true, hasExtent: false);
+        [P.Caption, P.ToolTipText, P.Picture, P.PicturePosition, P.Enabled, P.Visible, P.Opacity, P.Tag], [], isContainer: true, hasExtent: false,
+        methods: [M.Parent]);
 
     /// <summary>
     /// <c>RDForms.TabStrip</c>: a row of tabs, one selected, which holds no controls: a program shows what the selected tab stands for.
@@ -449,7 +451,7 @@ public static class ComponentClasses
              .. events.Contains(MouseUp) ? [P.ContextMenu] : Array.Empty<PropertyDefinition>()],
             events, defaults, isContainer, isWindowless,
             methods: [M.Move, M.Refresh, .. events.Contains(LostFocus) ? [M.SetFocus] : Array.Empty<MethodDefinition>(),
-                      M.ZOrder, .. events.Contains(Validated) ? [M.Modified] : Array.Empty<MethodDefinition>(), .. methods ?? []],
+                      M.ZOrder, M.Parent, .. events.Contains(Validated) ? [M.Modified] : Array.Empty<MethodDefinition>(), .. methods ?? []],
             defaultMember: DefaultMembers.GetValueOrDefault(typeName), writableAtRunTimeOnAnRDFormsForm: writableOnAnRDFormsForm);
 
     private static Dictionary<PropertyDefinition, object?> Defaults(params (PropertyDefinition Property, object? Value)[] defaults) =>

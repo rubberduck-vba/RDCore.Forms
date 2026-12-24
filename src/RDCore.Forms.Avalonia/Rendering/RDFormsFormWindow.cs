@@ -382,13 +382,25 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
 
     /// <summary>
     /// The component whose control has the focus on the form, or had it last: VB's <c>ActiveControl</c>. <see langword="null"/> where
-    /// none of the form's controls has had the focus.
+    /// none of the form's controls has had the focus, or the one that had it is no longer on the form.
     /// </summary>
     /// <remarks>
     /// A <c>SetFocus</c> call names its control here at once, before the focus moves. For a control inside a Frame it is the control, not
-    /// the Frame that holds it: a Frame's <c>Validate</c> handler reads the field the focus is leaving.
+    /// the Frame that holds it: a Frame's <c>Validate</c> handler reads the field the focus is leaving. For a control of a placed
+    /// UserControl, it is the UserControl.
     /// </remarks>
-    public ComponentInstance? ActiveControl => Holder is { } control ? RDFormsControl.GetInstance(control) : null;
+    public ComponentInstance? ActiveControl => ActiveOnTheForm() is { } control ? RDFormsControl.GetInstance(control) : null;
+
+    // The form's own control that Holder is, or is in. A control taken out of the form is in none.
+    private Control? ActiveOnTheForm()
+    {
+        for (Visual? visual = Holder; visual is not null; visual = visual.GetVisualParent())
+        {
+            if (visual is Control control && RDFormsControl.GetInstance(control) is { } instance && ReferenceEquals(View.ControlOf(instance), control))
+                return control;
+        }
+        return null;
+    }
 
     // The control that has the focus on the form, or that a move its handlers allowed is giving it to.
     private Control? Holder => move is { Stage: not MoveStage.Asking } moving ? moving.To : activeControl;
@@ -421,6 +433,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// and <c>ScaleY</c>;</description></item>
     /// <item><description>13 for a value that is not a number, 94 for Null where <c>Move</c> takes a number, and 6 for a number out of range;</description></item>
     /// <item><description>5 for a value the method refuses, and for <c>SetFocus</c> where nothing can take the focus;</description></item>
+    /// <item><description>380 for a <c>ValidateControls</c> that a handler cancels;</description></item>
     /// <item><description>438 for a method of the class that the window does not run.</description></item>
     /// </list>
     /// </exception>
@@ -448,6 +461,23 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <c>ZOrder</c> brings a control to the front of its plane in its container, for a <c>Position</c> of 0 or none, and sends it to the
     /// back for 1. A windowless control stays under every windowed one, and a container takes its controls with it. The position is an
     /// Integer, rounded half to even: another number is error 5, and a string that is not a number, or Null, is error 13.
+    /// </para>
+    /// <para>
+    /// The root's <c>ZOrder</c> takes the same positions, and moves the window in front of the program's other shown forms or behind them. It
+    /// activates no form and raises nothing, and does nothing to a form that is not shown.
+    /// </para>
+    /// <para>
+    /// <c>ActiveControl</c> and <c>Parent</c> are objects (<see cref="FormValue.FromObject"/>): a <see cref="ComponentInstance"/>, or
+    /// <c>Nothing</c> where <see cref="ActiveControl"/> is <see langword="null"/>. <c>Parent</c> is what holds the component directly, its
+    /// <see cref="ComponentInstance.Container"/>; in <see cref="CodeUnit.VB6"/>, the unit of a VB6 form's code, it is the root, whatever holds
+    /// the component. A component the window does not show, such as a Timer or a menu item, has it too. <c>Count</c> is the number of
+    /// components in <see cref="FormDefinition.Controls"/>, an Integer.
+    /// </para>
+    /// <para>
+    /// <c>ValidateControls</c> asks <see cref="ActiveControl"/>, then each Frame it is in, as if the focus left the form: each raises its
+    /// Validate, whatever the control's <c>CausesValidation</c>, and a control whose value changed then raises its Validated. A handler that
+    /// sets <c>Cancel</c> to True makes it error 380. The focus stays, unless a handler calls <c>SetFocus</c>. It does nothing where there is no
+    /// <see cref="ActiveControl"/>, and in a call from a Validate handler.
     /// </para>
     /// <para>
     /// <c>Refresh</c> draws the component and its contents again. On the root or a PictureBox whose <c>AutoRedraw</c> is False, it raises
@@ -504,6 +534,13 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         ArgumentNullException.ThrowIfNull(method);
         ArgumentNullException.ThrowIfNull(arguments);
         Dispatcher.UIThread.VerifyAccess();
+        if (IsAnsweredByTheForm(component, method))
+        {
+            MethodArguments.Of(method, arguments);
+            return ReferenceEquals(method, Methods.Count) ? Integer(View.Form.Controls.Count)
+                : FormValue.FromObject(ReferenceEquals(method, Methods.ActiveControl) ? ActiveControl
+                    : unit == CodeUnit.VB6 ? Root : component.Container);
+        }
         var control = ReferenceEquals(component, Root) ? View : View.ControlOf(component)
             ?? throw new ArgumentException($"'{component.Name}' is not shown on the form.", nameof(component));
         if (!ReferenceEquals(component.Class.Method(method.Name), method))
@@ -514,7 +551,15 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         else if (ReferenceEquals(method, Methods.SetFocus))
             SetFocus(control);
         else if (ReferenceEquals(method, Methods.ZOrder))
-            View.ZOrder(control, toFront: given[0] is not { } position || ToFront(position));
+        {
+            var toFront = given[0] is not { } position || ToFront(position);
+            if (!ReferenceEquals(control, View))
+                View.ZOrder(control, toFront);
+            else if (IsVisible)
+                Program.ZOrder(this, toFront);
+        }
+        else if (ReferenceEquals(method, Methods.ValidateControls))
+            ValidateControls();
         else if (ReferenceEquals(method, Methods.Refresh))
             Refresh(component, control);
         else if (ReferenceEquals(method, Methods.UpdateRecord) && control is RDFormsData updated)
@@ -536,11 +581,23 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         return FormValue.Empty;
     }
 
+    // Whether the form itself answers a property of a component of it, one with no control among them: a Timer's Parent. All three are read-only.
+    private bool IsAnsweredByTheForm(ComponentInstance component, MethodDefinition method)
+    {
+        if (!(ReferenceEquals(method, Methods.Parent) || ReferenceEquals(method, Methods.ActiveControl) || ReferenceEquals(method, Methods.Count))
+            || !ReferenceEquals(component.Class.Method(method.Name), method))
+            return false;
+        var outermost = component;
+        while (outermost.Container is { } container)
+            outermost = container;
+        return ReferenceEquals(outermost, Root);
+    }
+
     /// <summary>
-    /// Assigns one of the properties that the window answers for a control of the form, as a program's code assigns it. Call it on the
-    /// UI thread.
+    /// Assigns one of the properties that the window answers for the root or a control of the form, as a program's code assigns it. Call it
+    /// on the UI thread.
     /// </summary>
-    /// <param name="component">A component the form shows.</param>
+    /// <param name="component">The root, or a component the form shows.</param>
     /// <param name="property">
     /// The property: one of <paramref name="component"/>'s class's <see cref="ComponentClass.Methods"/> that
     /// <see cref="MethodDefinition.IsProperty"/>.
@@ -561,7 +618,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <exception cref="FormErrorException">
     /// The assignment is refused with VB's error, and changes nothing: the errors of <see cref="Invoke"/> for the arguments and for the
     /// value, then 383 for a read-only property, and those of the list members, a DataGrid's and a file system list's
-    /// (see <see cref="Invoke"/>). <c>Items</c> and <c>SelectedItem</c> are 383 whatever the value.
+    /// (see <see cref="Invoke"/>). <c>Items</c>, <c>SelectedItem</c>, <c>ActiveControl</c> and <c>Parent</c> are 383 whatever the value.
     /// </exception>
     public void Assign(ComponentInstance component, MethodDefinition property, IReadOnlyList<FormValue?> arguments, FormValue value)
     {
@@ -569,6 +626,13 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         ArgumentNullException.ThrowIfNull(property);
         ArgumentNullException.ThrowIfNull(arguments);
         Dispatcher.UIThread.VerifyAccess();
+        if (IsAnsweredByTheForm(component, property))
+        {
+            MethodArguments.Of(property, arguments);
+            if (ReferenceEquals(property, Methods.Count))
+                MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull);
+            throw new FormErrorException(FormError.PropertyIsReadOnly(property.Name));
+        }
         var control = View.ControlOf(component) ?? throw new ArgumentException($"'{component.Name}' is not shown on the form.", nameof(component));
         if (!property.IsProperty || !ReferenceEquals(component.Class.Method(property.Name), property))
             throw new ArgumentException($"{component.Class.TypeName} has no property {property.Name} that its window answers.", nameof(property));
@@ -848,6 +912,30 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         }
     }
 
+    // Asks the active control as if the focus left the form. The focus stays where it is, or goes where a handler sends it.
+    private void ValidateControls()
+    {
+        // As before a second SetFocus, a move its handlers allowed ends first.
+        if (move is { Stage: MoveStage.Asked } asked)
+            Arrive(asked);
+        // Called from a handler being asked, it would ask that handler again.
+        if (closed || move is { Stage: MoveStage.Asking } || ActiveOnTheForm() is not { } from)
+            return;
+        var asking = new FocusMove(from, from);
+        switch (Ask(asking))
+        {
+            case MoveAnswer.Refused:
+                move = null;
+                throw new FormErrorException(FormError.InvalidPropertyValue);
+            case MoveAnswer.Allowed when !ReferenceEquals(asking.To, from):
+                Dispatcher.UIThread.Post(() => Arrive(asking));
+                break;
+            case MoveAnswer.Allowed:
+                move = null;
+                break;
+        }
+    }
+
     private static bool CanTakeTheFocus(Control control) =>
         control is { Focusable: true, IsEffectivelyEnabled: true, IsEffectivelyVisible: true };
 
@@ -930,6 +1018,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         frameKnown = FrameSize is not null;
         Settle();
         FollowPosition();
+        Program.IsInFront(this);
         if (opened)
             return;
         opened = true;
@@ -981,6 +1070,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         MenuHosts.Unregister(this);
         if (ReferenceEquals(Program.Active, this))
             Program.Active = null;
+        Program.IsClosed(this);
         focused = null;
         rootFocused = false;
         enteredFrames = [];
@@ -1185,6 +1275,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
 
     private void OnWindowActivated()
     {
+        Program.IsInFront(this);
         if (opened)
             TakeActivation();
         else
@@ -1358,13 +1449,14 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     }
 
     // The next control to raise Validate as the focus leaves one for where its move goes now: the control, then, where it is inside
-    // Frames the focus leaves, those Frames, the innermost first.
+    // Frames the focus leaves, those Frames, the innermost first. A move to the control it leaves is ValidateControls', which asks every one.
     private Control? NextToValidate(FocusMove moving, Control from)
     {
-        if (RDFormsControl.GetInstance(from) is not { } instance
-            || RDFormsControl.GetInstance(moving.To) is not { } next || !next.Class.Has(P.CausesValidation) || !next.Get(P.CausesValidation))
+        var leavesNone = ReferenceEquals(moving.To, from);
+        if (RDFormsControl.GetInstance(from) is not { } instance || RDFormsControl.GetInstance(moving.To) is not { } next
+            || !leavesNone && (!next.Class.Has(P.CausesValidation) || !next.Get(P.CausesValidation)))
             return null;
-        var entering = FramesOf(next);
+        List<ComponentInstance> entering = leavesNone ? [] : FramesOf(next);
         var left = FramesOf(instance).Where(frame => !entering.Contains(frame)).Reverse().ToList();
         return new[] { from }.Concat(left.Select(frame => View.ControlOf(frame)!))
             .FirstOrDefault(exiting => !moving.Validated.Contains(exiting)

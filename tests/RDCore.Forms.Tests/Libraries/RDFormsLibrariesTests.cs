@@ -517,6 +517,27 @@ public sealed class RDFormsLibrariesTests
         }
     }
 
+    // Me.ActiveControl and Text1.Parent, in a VB6 form's code and an RDForms form's: a member the window answers is declared as it answers it.
+    [TestMethod]
+    [DataRow("Form", "ActiveControl")]
+    [DataRow("Form", "Count")]
+    [DataRow("Form", "ValidateControls")]
+    [DataRow("Form", "ZOrder")]
+    [DataRow("TextBox", "Parent")]
+    [DataRow("Timer", "Parent")]
+    [DataRow("Menu", "Parent")]
+    public void AFormsOwnMember_IsDeclaredAsTheWindowAnswersIt(string name, string member)
+    {
+        var method = ComponentClasses.ByTypeName($"RDForms.{name}")!.Method(member);
+        Assert.IsNotNull(method);
+        foreach (var declared in new[] { VB().Classes.Single(candidate => candidate.Name == name), Own(name) })
+        {
+            var described = declared.Members.Single(candidate => candidate.Name == member);
+            Assert.AreEqual(method.IsProperty ? MemberKind.PropertyGet : MemberKind.Method, described.Kind);
+            Assert.AreEqual(method.Parameters.Count, described.Parameters.Length);
+        }
+    }
+
     private static bool Has(ClassDescription declared, string member) => declared.Members.Any(candidate => candidate.Name == member);
 
     // The checked state is one shape in RDForms: a CheckBox's Value is a Variant, True, False or Null, as a ToggleButton's, not VB's Integer; and a

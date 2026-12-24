@@ -18,9 +18,37 @@ public static class Methods
         new MethodParameter("Width", "Variant", IsOptional: true), new MethodParameter("Height", "Variant", IsOptional: true));
 
     /// <summary>
-    /// <c>ZOrder [Position]</c>: brings a control to the front of its plane, or sends it to the back.
+    /// <c>ZOrder [Position]</c>: brings a control to the front of its plane, or a form in front of the program's others, or sends it to the
+    /// back.
     /// </summary>
     public static readonly MethodDefinition ZOrder = new("ZOrder", new MethodParameter("Position", "Variant", IsOptional: true));
+
+    /// <summary>
+    /// <c>Parent</c>, a read-only property: what holds a control, a page or a menu item directly, such as a form or a Frame. In a VB6 form's
+    /// code it is the form, whatever holds the control. The window gives it as an object (<see cref="FormValue.FromObject"/>): a
+    /// <see cref="ComponentInstance"/>.
+    /// </summary>
+    public static readonly MethodDefinition Parent = new("Parent") { Value = new MethodParameter("Parent", "Object"), IsReadOnly = true };
+
+    /// <summary>
+    /// <c>ActiveControl</c>, a read-only property: the control of a form that has the focus, or had it last, or <c>Nothing</c>. The window
+    /// gives it as an object (<see cref="FormValue.FromObject"/>): a <see cref="ComponentInstance"/>.
+    /// </summary>
+    public static readonly MethodDefinition ActiveControl = new("ActiveControl")
+    {
+        Value = new MethodParameter("ActiveControl", "Control"),
+        IsReadOnly = true,
+    };
+
+    /// <summary>
+    /// <c>Count</c>, a read-only property: the number of controls and menu items of a form, as its <c>Controls</c> collection counts them.
+    /// </summary>
+    public static readonly MethodDefinition Count = new("Count") { Value = new MethodParameter("Count", "Integer"), IsReadOnly = true };
+
+    /// <summary>
+    /// <c>ValidateControls</c>: raises the Validate of a form's <c>ActiveControl</c> as if the focus left the form.
+    /// </summary>
+    public static readonly MethodDefinition ValidateControls = new("ValidateControls");
 
     /// <summary>
     /// <c>Refresh</c>: draws a component and its contents again.
