@@ -35,10 +35,11 @@ namespace RDCore.Forms.Avalonia.Rendering;
 /// no key event, the root's included: a button that is hidden or disabled takes no key, and a combo's open list keeps both keys. The button Enter clicks has
 /// the default look, and no other (see <see cref="RDFormsCommandButton"/>). While it is open, the window is its root's
 /// <see cref="IMenuHost"/>, registered with <see cref="MenuHosts"/>, and a right release over a component whose <c>ContextMenu</c> names
-/// one of the form's menus pops it up at the pointer, after the component's MouseUp, and its Click where it raises one. The window follows the root's <c>Caption</c>,
-/// <c>Icon</c>, <c>MaxButton</c>, <c>MinButton</c> and <c>ShowInTaskbar</c>. Its <c>StartUpPosition</c> chooses where it starts: CenterOwner and CenterScreen centre
-/// it, and Manual and Windows Default leave its place to the window system, whatever <c>Left</c> and <c>Top</c> the root was made with.
-/// Setting one of the two afterwards moves the window, shown or not, and a window that moves sets them.
+/// one of the form's menus pops it up at the pointer, after the component's MouseUp, and its Click where it raises one. The window
+/// follows the root's <c>Caption</c>, <c>Icon</c>, <c>MaxButton</c>, <c>MinButton</c> and <c>ShowInTaskbar</c>. Its
+/// <c>StartUpPosition</c> chooses where it starts: CenterOwner and CenterScreen centre it, and Manual and Windows Default leave its
+/// place to the window system, whatever <c>Left</c> and <c>Top</c> the root was made with. Setting one of the two afterwards moves the
+/// window, shown or not, and a window that moves sets them.
 /// </para>
 /// <para>
 /// The controls and the root raise their events to the sink set on the window with <see cref="RDFormsControl.SetEventSink"/>. A window
