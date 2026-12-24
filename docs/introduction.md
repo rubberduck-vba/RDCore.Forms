@@ -15,6 +15,8 @@ The RDCore.Forms package holds two assemblies:
 > [!NOTE]
 > **Not implemented.** Some of Visual Basic 6.0's intrinsic classes have no control in `RDCore.Forms.Avalonia`, and a form's window shows none of them: see [Controls](controls/index.md).
 
+RDForms has its own versions of common controls that shipped with Visual Basic 6.0: ImageList and [CommonDialog](controls/common-dialog.md). It never loads an `.ocx`. `rdc port` warns about each control of a form that it does not port, a Visual Basic 6.0 CommonDialog included.
+
 ## How RDCore uses it
 
 The RDCore language server reads a form into the model and analyses it, without loading Avalonia. The RDCore runtime runs the code behind a form; RDCore.Forms shows the form and raises its controls' events to that code.
