@@ -601,7 +601,7 @@ public sealed class RDFormsLibraries : ILibrarySource
     {
         var parameters = method.Parameters.Select(parameter => Parameter(parameter.Name, parameter.TypeName, optional: parameter.IsOptional)).ToImmutableArray();
         if (method.Value is not { } value)
-            return [new MemberDescription { Name = method.Name, Kind = MemberKind.Method, Parameters = parameters }];
+            return [new MemberDescription { Name = method.Name, Kind = MemberKind.Method, Type = method.ReturnType, Parameters = parameters }];
 
         if (SharedAccessors(value.TypeName, exported) is { } shared)
             return shared.Where(accessor => !method.IsReadOnly || accessor.Kind == MemberKind.PropertyGet).Select(accessor => accessor with

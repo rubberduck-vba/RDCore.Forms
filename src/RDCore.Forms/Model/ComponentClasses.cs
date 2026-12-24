@@ -283,6 +283,15 @@ public static class ComponentClasses
         notAvailableAtRunTime: [P.Left, P.Top]);
 
     /// <summary>
+    /// <c>RDForms.CommonDialog</c>: the system's dialogs that choose a file to open or to save to. It has a place in the designer and no
+    /// size, and a running program does not show it and can neither read nor set its <c>Left</c> and <c>Top</c>. It has no default member.
+    /// </summary>
+    public static readonly ComponentClass CommonDialog = new("RDForms.CommonDialog", "CommonDialog", ComponentKind.Control,
+        [P.Filter, P.FilterIndex, P.FileName, P.InitDir, P.DefaultExt, P.Caption, P.OverwritePrompt, P.CancelError, P.Left, P.Top, P.Tag], [],
+        hasExtent: false, notAvailableAtRunTime: [P.Left, P.Top],
+        methods: [M.ShowOpen, M.ShowSave, M.ShowPrinter, M.FileTitle, M.Parent]);
+
+    /// <summary>
     /// <c>RDForms.DataGrid</c>: a table of texts, with a row for each row of the array a program assigns to its <c>ItemsSource</c>, laid out
     /// in its <c>Columns</c>. Its window answers <c>ItemsSource</c>, <c>SelectedIndex</c> and <c>ItemCount</c>. Its border is a single line, its
     /// background the window colour and its text the window's text colour. It has no default member.
@@ -402,7 +411,7 @@ public static class ComponentClasses
     public static IReadOnlyList<ComponentClass> All { get; } =
         [Form, MDIForm, UserControl, PropertyPage, CommandButton, TextBox, Label, CheckBox, OptionButton, Frame, ListBox, ComboBox, PictureBox, Image,
          Timer, ScrollBar, Shape, Line, Menu, DriveListBox, DirListBox, FileListBox, Data, ToggleButton, SpinButton, MultiPage, Page, TabStrip,
-         ImageList, DataGrid];
+         ImageList, CommonDialog, DataGrid];
 
     private static readonly Dictionary<string, ComponentClass> byTypeName =
         All.ToDictionary(c => c.TypeName, StringComparer.OrdinalIgnoreCase);

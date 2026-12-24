@@ -60,6 +60,12 @@ public sealed class MethodDefinition
     public MethodParameter? Value { get; init; }
 
     /// <summary>
+    /// The type a method returns, as VB names it, such as <c>Boolean</c>. <see langword="null"/> for a method that returns none, for one
+    /// whose type VB's own library declares, such as <c>TextWidth</c>, and for a property, whose type is its <see cref="Value"/>'s.
+    /// </summary>
+    public string? ReturnType { get; init; }
+
+    /// <summary>
     /// Whether the definition is a property's: whether it has a <see cref="Value"/>.
     /// </summary>
     public bool IsProperty => Value is not null;

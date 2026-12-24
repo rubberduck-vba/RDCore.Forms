@@ -10,6 +10,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using RDCore.Forms.Avalonia.Controls;
+using RDCore.Forms.Avalonia.Dialogs;
 using RDCore.Forms.Drawing;
 using RDCore.Forms.Menus;
 using RDCore.Forms.Model;
@@ -423,7 +424,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <returns>The method's result, <see cref="FormValue.Empty"/> for a method that returns none; or the property's value.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="component"/>, <paramref name="method"/> or <paramref name="arguments"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">
-    /// <paramref name="component"/> is neither the root nor shown on the form, or <paramref name="method"/> is not a method of its class.
+    /// <paramref name="component"/> is neither the root nor shown on the form, or <paramref name="method"/> is not a method of its class. A
+    /// CommonDialog's methods that show a dialog are <see cref="ShowCommonDialogAsync"/>'s.
     /// </exception>
     /// <exception cref="InvalidOperationException">The call is not on the UI thread.</exception>
     /// <exception cref="FormErrorException">
@@ -471,7 +473,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <c>Nothing</c> where <see cref="ActiveControl"/> is <see langword="null"/>. <c>Parent</c> is what holds the component directly, its
     /// <see cref="ComponentInstance.Container"/>; in <see cref="CodeUnit.VB6"/>, the unit of a VB6 form's code, it is the root, whatever holds
     /// the component. A component the window does not show, such as a Timer or a menu item, has it too. <c>Count</c> is the number of
-    /// components in <see cref="FormDefinition.Controls"/>, an Integer.
+    /// components in <see cref="FormDefinition.Controls"/>, an Integer. A CommonDialog's <c>FileTitle</c> is a String, the name in its
+    /// <c>FileName</c>.
     /// </para>
     /// <para>
     /// <c>ValidateControls</c> asks <see cref="ActiveControl"/>, then each Frame it is in, as if the focus left the form: each raises its
@@ -538,6 +541,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         {
             MethodArguments.Of(method, arguments);
             return ReferenceEquals(method, Methods.Count) ? Integer(View.Form.Controls.Count)
+                : ReferenceEquals(method, Methods.FileTitle) ? FormValue.FromString(Path.GetFileName(component.Get(P.FileName)))
                 : FormValue.FromObject(ReferenceEquals(method, Methods.ActiveControl) ? ActiveControl
                     : unit == CodeUnit.VB6 ? Root : component.Container);
         }
@@ -581,17 +585,75 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         return FormValue.Empty;
     }
 
-    // Whether the form itself answers a property of a component of it, one with no control among them: a Timer's Parent. All three are read-only.
-    private bool IsAnsweredByTheForm(ComponentInstance component, MethodDefinition method)
+    // Whether the form itself answers a property of a component of it, one with no control among them: a Timer's Parent. All are read-only.
+    private bool IsAnsweredByTheForm(ComponentInstance component, MethodDefinition method) =>
+        (ReferenceEquals(method, Methods.Parent) || ReferenceEquals(method, Methods.ActiveControl) || ReferenceEquals(method, Methods.Count)
+            || ReferenceEquals(method, Methods.FileTitle))
+        && ReferenceEquals(component.Class.Method(method.Name), method) && IsOfTheForm(component);
+
+    private bool IsOfTheForm(ComponentInstance component)
     {
-        if (!(ReferenceEquals(method, Methods.Parent) || ReferenceEquals(method, Methods.ActiveControl) || ReferenceEquals(method, Methods.Count))
-            || !ReferenceEquals(component.Class.Method(method.Name), method))
-            return false;
         var outermost = component;
         while (outermost.Container is { } container)
             outermost = container;
         return ReferenceEquals(outermost, Root);
     }
+
+    /// <summary>
+    /// Runs one of the methods of a CommonDialog of the form that show a dialog, as a program's code calls it: <c>ShowOpen</c>,
+    /// <c>ShowSave</c> or <c>ShowPrinter</c>. Call it on the UI thread, which stays free while the dialog is open.
+    /// </summary>
+    /// <param name="dialog">The CommonDialog, a component of the form.</param>
+    /// <param name="method">The method: <see cref="Methods.ShowOpen"/>, <see cref="Methods.ShowSave"/> or <see cref="Methods.ShowPrinter"/>.</param>
+    /// <param name="arguments">The call's arguments, as <see cref="Invoke"/> takes them. None of these methods has a parameter.</param>
+    /// <returns>
+    /// A task that completes when the user closes the dialog: <see langword="true"/> once the CommonDialog's <c>FileName</c> is the file
+    /// chosen, or <see langword="false"/> where the user cancelled, which changes nothing.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="dialog"/>, <paramref name="method"/> or <paramref name="arguments"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="dialog"/> is not a CommonDialog of the form, or <paramref name="method"/> is not one of the three.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">The call is not on the UI thread.</exception>
+    /// <exception cref="FormErrorException">
+    /// The task fails with VB's error, and the CommonDialog keeps its values:
+    /// <list type="bullet">
+    /// <item><description>32755 for a dialog the user cancelled, where <c>CancelError</c> is True;</description></item>
+    /// <item><description>76 for a file with no local path, such as one of a phone or of a cloud service;</description></item>
+    /// <item><description>445 where the system has no such dialog;</description></item>
+    /// <item><description>450 for an argument, and 482 for <c>ShowPrinter</c>.</description></item>
+    /// </list>
+    /// </exception>
+    /// <remarks>
+    /// <para>
+    /// The dialog is the system's, over this window. It starts with the type of file at <c>FilterIndex</c>, in the folder of <c>FileName</c>, or
+    /// in <c>InitDir</c> where that has none. A folder that is not a full path, or that does not exist, is ignored.
+    /// </para>
+    /// <para>
+    /// After a <c>ShowSave</c>, <c>FilterIndex</c> is the position of the type the user chose, where the system tells it. A <c>ShowOpen</c> does
+    /// not change it.
+    /// </para>
+    /// <para>
+    /// The caller waits for the task, and disables the program's other forms while the dialog is open. The dialog cannot be closed from code.
+    /// </para>
+    /// </remarks>
+    public Task<bool> ShowCommonDialogAsync(ComponentInstance dialog, MethodDefinition method, IReadOnlyList<FormValue?> arguments)
+    {
+        ArgumentNullException.ThrowIfNull(dialog);
+        ArgumentNullException.ThrowIfNull(method);
+        ArgumentNullException.ThrowIfNull(arguments);
+        Dispatcher.UIThread.VerifyAccess();
+        if (!ReferenceEquals(dialog.Class, ComponentClasses.CommonDialog) || !IsOfTheForm(dialog))
+            throw new ArgumentException($"'{dialog.Name}' is not a CommonDialog of the form.", nameof(dialog));
+        if (!(ReferenceEquals(method, Methods.ShowOpen) || ReferenceEquals(method, Methods.ShowSave) || ReferenceEquals(method, Methods.ShowPrinter)))
+            throw new ArgumentException($"{method.Name} shows no dialog.", nameof(method));
+        return CommonDialogs.ShowAsync(dialog, method, arguments, PickFile ?? (request => CommonDialogs.PickAsync(StorageProvider, request)));
+    }
+
+    // Stands for the system's file dialog in the tests.
+    internal Func<FileRequest, Task<FileAnswer?>>? PickFile { get; set; }
 
     /// <summary>
     /// Assigns one of the properties that the window answers for the root or a control of the form, as a program's code assigns it. Call it
@@ -618,7 +680,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <exception cref="FormErrorException">
     /// The assignment is refused with VB's error, and changes nothing: the errors of <see cref="Invoke"/> for the arguments and for the
     /// value, then 383 for a read-only property, and those of the list members, a DataGrid's and a file system list's
-    /// (see <see cref="Invoke"/>). <c>Items</c>, <c>SelectedItem</c>, <c>ActiveControl</c> and <c>Parent</c> are 383 whatever the value.
+    /// (see <see cref="Invoke"/>). <c>Items</c>, <c>SelectedItem</c>, <c>ActiveControl</c>, <c>Parent</c> and <c>FileTitle</c> are 383 whatever the
+    /// value.
     /// </exception>
     public void Assign(ComponentInstance component, MethodDefinition property, IReadOnlyList<FormValue?> arguments, FormValue value)
     {
