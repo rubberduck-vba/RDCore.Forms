@@ -133,27 +133,25 @@ public sealed class RDFormsLibraries : ILibrarySource
             .Select(name => $"{declared.Name}.{name}"));
 
     // Whether a class of a legacy library (VB, MSForms or MSComctlLib) declares an event, as its type library does, before RDForms' additions.
-    internal static bool DeclaresEvent(string library, string className, string eventName)
-    {
-        var exported = string.Equals(library, VB, StringComparison.OrdinalIgnoreCase) ? Instance.exportedVB.Value
-            : string.Equals(library, MSForms, StringComparison.OrdinalIgnoreCase) ? Instance.msforms.Value
-            : string.Equals(library, MSComctlLib, StringComparison.OrdinalIgnoreCase) ? Instance.commonControls.Value
-            : null;
-        return exported is not null && ClassOf(exported, className) is { } declared
+    internal static bool DeclaresEvent(string library, string className, string eventName) =>
+        LegacyClass(library, className) is { } declared
             && declared.Events.Any(raised => string.Equals(raised.Name, eventName, StringComparison.OrdinalIgnoreCase));
-    }
 
     // Whether a class of a legacy library (VB, MSComctlLib or MSForms) has a property that is not hidden, as its type library declares
     // it, before RDForms' additions.
-    internal static bool DeclaresProperty(string library, string className, string propertyName)
-    {
-        var exported = string.Equals(library, VB, StringComparison.OrdinalIgnoreCase) ? Instance.exportedVB.Value
-            : string.Equals(library, MSComctlLib, StringComparison.OrdinalIgnoreCase) ? Instance.commonControls.Value
-            : string.Equals(library, MSForms, StringComparison.OrdinalIgnoreCase) ? Instance.msforms.Value
-            : null;
-        return exported is not null && ClassOf(exported, className) is { } declared
+    internal static bool DeclaresProperty(string library, string className, string propertyName) =>
+        LegacyClass(library, className) is { } declared
             && declared.Members.Any(member => member.Kind is MemberKind.PropertyGet or MemberKind.PropertyLet or MemberKind.PropertySet
                 && !member.IsHidden && string.Equals(member.Name, propertyName, StringComparison.OrdinalIgnoreCase));
+
+    // A class of a legacy library as its type library declares it, or null for another library's or one the library does not have.
+    private static ClassDescription? LegacyClass(string library, string className)
+    {
+        var exported = string.Equals(library, VB, StringComparison.OrdinalIgnoreCase) ? Instance.exportedVB.Value
+            : string.Equals(library, MSForms, StringComparison.OrdinalIgnoreCase) ? Instance.msforms.Value
+            : string.Equals(library, MSComctlLib, StringComparison.OrdinalIgnoreCase) ? Instance.commonControls.Value
+            : null;
+        return exported is null ? null : ClassOf(exported, className);
     }
 
     // A library's description as rdc export-library wrote it, from the embedded <name>.json.
