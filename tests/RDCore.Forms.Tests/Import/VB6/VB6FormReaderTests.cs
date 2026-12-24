@@ -553,7 +553,7 @@ public sealed class VB6FormReaderTests
     // A form's lines start at line 6.
     [TestMethod]
     [DataRow(null, "ControlBox      =   0   'False", "Form1", "ControlBox", "0", 6, DisplayName = "a form's ControlBox")]
-    [DataRow("VB.CheckBox Check1", "Alignment       =   1  'Right Justify", "Check1", "Alignment", "1", 7, DisplayName = "a CheckBox's Alignment")]
+    [DataRow("VB.ListBox List1", "Columns         =   2", "List1", "Columns", "2", 7, DisplayName = "a ListBox's Columns")]
     [DataRow("VB.CommandButton cmd", "HelpContextID   =   5\nIndex           =   2", "cmd(2)", "HelpContextID", "5", 7,
         DisplayName = "a control array element's HelpContextID")]
     [DataRow("VB.Label Label1", "LinkItem        =   \"R1'C1\"", "Label1", "LinkItem", "\"R1'C1\"", 7, DisplayName = "a quoted value is whole")]

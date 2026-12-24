@@ -606,7 +606,7 @@ public sealed class MSFormsFormReaderTests
         Assert.AreEqual("2", Find(import, name).UnmodelledProperties.Single(p => p.Name == "MatchEntry").Text);
     }
 
-    // Go is a CommandButton, Picture1 an Image, Entry a TextBox, Page1 a Page, Option1 an OptionButton, Scroller a ScrollBar.
+    // Go is a CommandButton, Picture1 an Image, Entry a TextBox, Page1 a Page, Switch a ToggleButton, Scroller a ScrollBar.
     [TestMethod]
     [DataRow("Go", "ForeColor", 0x80000012u, true, false, DisplayName = "a CommandButton's ForeColor by default")]
     [DataRow("Go", "ForeColor", 0x000000FFu, true, true, DisplayName = "a CommandButton's red ForeColor")]
@@ -622,8 +622,8 @@ public sealed class MSFormsFormReaderTests
     [DataRow("Scroller", "BackColor", 0x8000000Fu, false, false, DisplayName = "a name with no known default, not stored")]
     [DataRow("Entry", "SelectionMargin", true, true, false, DisplayName = "a TextBox's SelectionMargin by default")]
     [DataRow("Entry", "SelectionMargin", false, true, true, DisplayName = "a TextBox with no SelectionMargin")]
-    [DataRow("Option1", "Alignment", 1, true, false, DisplayName = "an OptionButton's Alignment by default")]
-    [DataRow("Option1", "Alignment", 0, true, true, DisplayName = "an OptionButton's caption on the left")]
+    [DataRow("Switch", "Alignment", 1, true, false, DisplayName = "a ToggleButton's Alignment by default")]
+    [DataRow("Switch", "Alignment", 0, true, true, DisplayName = "a ToggleButton's caption on the left")]
     [DataRow("Go", "Nonsense", 1, true, false, DisplayName = "a name MSForms does not declare")]
     public void APropertyRDFormsDoesNotHave_IsReported_WhereItsValueIsNotTheDesignersDefault(string name, string property, object value,
         bool isStored, bool reported)
