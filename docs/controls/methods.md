@@ -16,7 +16,7 @@ An argument left out is `null`, and the list ends at the last one given. A `Vari
 
 |Class|Methods|
 |---|---|
-|Form|`Move`, `Refresh`, `SetFocus`, `TextWidth`, `TextHeight`, `ScaleX`, `ScaleY`|
+|Form|`Move`, `Refresh`, `SetFocus`, `ZOrder`, `ValidateControls`, `ActiveControl`, `Count`, `TextWidth`, `TextHeight`, `ScaleX`, `ScaleY`|
 |MDIForm|`Move`, `SetFocus`|
 |UserControl, PropertyPage|`Refresh`|
 |A control that can take the focus|`Move`, `Refresh`, `SetFocus`, `ZOrder`|
@@ -25,7 +25,9 @@ An argument left out is `null`, and the list ends at the last one given. A `Vari
 |Line|`Refresh`, `ZOrder`|
 |Data|`Move`, `Refresh`, `ZOrder`, `UpdateRecord`, `UpdateControls`: see [Data control](data.md#members-a-running-program-uses)|
 |ListBox, ComboBox|`Move`, `Refresh`, `SetFocus`, `ZOrder`, and the list members: see [Lists](lists.md#a-programs-calls)|
-|Timer, Menu|None|
+|Timer, Menu, Page|None|
+
+Every control, a page and a menu item also have [`Parent`](#parent). An ImageList and a placed UserControl do not.
 
 ## Move
 
@@ -67,6 +69,67 @@ The events of the move are as the [Form events](form-events.md#leaving-a-control
 |Another number, such as 2, -1 or 1.5|Error 5.|
 |A string that is not a number, or Null|Error 13.|
 |Past an Integer, such as 32768|Error 6.|
+
+A form's `ZOrder` takes the same positions, and moves the form among the program's own:
+
+|`Position`|Behaviour|
+|---|---|
+|0, or none|In front of the program's other forms.|
+|1|Behind the program's other forms that are shown, which keep their order. The form does not go behind another application's windows.|
+
+It activates no form, raises no event, and does nothing to a form that is not shown. The order of the forms was not measured with VB6. A window system that lets no program order its windows, such as Wayland, can ignore it.
+
+No `ZOrder` changes a `TabIndex`, or the order of the `Controls` collection.
+
+## ActiveControl
+
+A form's `ActiveControl` is the control that has the focus on it, or that had it last. It is read-only (383).
+
+|Situation|Value|
+|---|---|
+|No control of the form has had the focus, as in `Form_Load`|`Nothing`|
+|After a `SetFocus`|The control it names, at once.|
+|In a Validate handler|The control the focus is leaving.|
+|The focus is in a Frame, a PictureBox or a page|The control inside it.|
+|The focus is in a placed UserControl|The UserControl.|
+|The form is hidden, or another form is active|The control that had the focus last.|
+|That control was removed, and no other took the focus|`Nothing`|
+
+What it is before a form is shown, and once the control is removed, was not measured with VB6.
+
+## Parent
+
+`Parent` is what holds a control. It is read-only (383): `Set Control.Container` [moves a control](index.md#a-controls-container-at-run-time).
+
+|Code of|`Parent`|
+|---|---|
+|An RDForms form|What holds the control directly, as in a UserForm: the form, a Frame, a PictureBox or a page. A page's is its MultiPage, and a submenu's item's is its menu.|
+|A VB6 form that is not ported|The form, whatever holds the control.|
+
+## Count
+
+A form's `Count` is `Controls.Count`: its controls, those in a container included, and its menu items. It is an Integer, and read-only (383).
+
+## ValidateControls
+
+A form's `ValidateControls` checks the field the user is in where the focus does not leave it, such as before the form closes. It asks the `ActiveControl`, then each Frame it is in, the innermost first: each raises its Validate. A control whose value changed then raises its Validated. The focus stays.
+
+```vb
+Private Sub Form_QueryUnload(Cancel As Integer, UnloadMode As Integer)
+    On Error Resume Next
+    Me.ValidateControls
+    If Err.Number = 380 Then Cancel = True
+End Sub
+```
+
+|Situation|Behaviour|
+|---|---|
+|A handler sets `Cancel` to True|Error 380, "Invalid property value".|
+|The control's own `CausesValidation` is False|It is asked: the property is about the control the focus goes to.|
+|A handler calls `SetFocus`|The focus goes to that control after the call.|
+|No `ActiveControl`, or a call from a Validate handler|Nothing.|
+
+Error 380 follows VB6's documentation. The other rules were not measured with VB6.
 
 ## Refresh
 
