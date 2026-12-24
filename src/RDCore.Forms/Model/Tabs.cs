@@ -54,30 +54,20 @@ public sealed class Tabs : ItemCollection<Tab>
         return tab;
     }
 
-    /// <summary>
-    /// Removes the tab at an index, as the TabStrip's <c>Tabs.Remove</c> does.
-    /// </summary>
-    /// <param name="index">The tab's index.</param>
-    /// <exception cref="FormErrorException">No tab has the index: 5, Invalid procedure call or argument.</exception>
-    public void Remove(int index)
+    /// <inheritdoc/>
+    public override ComponentItem Add(string? name, FormValue? shown, int? index) => Add(name, MethodArguments.StringOrNone(shown), index);
+
+    /// <inheritdoc/>
+    public override void Remove(int index)
     {
-        RemoveAt(index);
+        base.Remove(index);
         SelectedIndexes.Removed(Component, index, Count);
     }
 
-    /// <summary>
-    /// Removes the tab of a name, compared without regard to case, as <see cref="Remove(int)"/> removes one at an index.
-    /// </summary>
-    /// <param name="name">The tab's name.</param>
-    /// <exception cref="FormErrorException">No tab has the name: 5, Invalid procedure call or argument.</exception>
-    public void Remove(string name) => Remove(IndexOf(name));
-
-    /// <summary>
-    /// Removes every tab, as the TabStrip's <c>Tabs.Clear</c> does; the TabStrip then has none selected.
-    /// </summary>
-    public void Clear()
+    /// <inheritdoc/>
+    public override void Clear()
     {
-        Component.Set(Properties.Tabs, []);
+        base.Clear();
         Component.Set(Properties.SelectedIndex, -1);
     }
 

@@ -1,9 +1,9 @@
 ﻿using System.Globalization;
-using RDCore.Forms.Model;
 
-namespace RDCore.Forms.Avalonia.Rendering;
+namespace RDCore.Forms.Model;
 
-// The arguments of a method call, checked as VB6 checks them and coerced as a VB6 control coerces a Variant it is given.
+// The arguments of a method call, checked as VB6 checks them and coerced as a VB6 control coerces a Variant it is given, and the values a program
+// gives an item's members.
 internal static class MethodArguments
 {
     // One argument per parameter, null where one is left out. Too many is 450 and a required one left out 449. One left out before one
@@ -40,6 +40,9 @@ internal static class MethodArguments
         return (float)number;
     }
 
+    // A Double: a value with no number is 13, and Null 94.
+    internal static double Double(FormValue value) => Number(value, FormError.InvalidUseOfNull);
+
     // An Integer, rounded half to even: a value with no number 13, Null what the caller says, and one past an Integer's range 6.
     internal static short Integer(FormValue value, FormError ofNull)
     {
@@ -73,6 +76,17 @@ internal static class MethodArguments
         FormValueKind.String => value.AsString(),
         FormValueKind.Empty => "",
         FormValueKind.Null => throw new FormErrorException(FormError.InvalidUseOfNull),
+        _ => throw new FormErrorException(FormError.TypeMismatch),
+    };
+
+    // A String that a program may leave out.
+    internal static string? StringOrNone(FormValue? value) => value is { } given ? String(given) : null;
+
+    // An item's picture: the bytes of a picture's file, or Nothing for none. Anything else is 13.
+    internal static byte[]? Picture(FormValue value) => value switch
+    {
+        { Kind: FormValueKind.Object, ClrValue: null } => null,
+        { Kind: FormValueKind.Object, ClrValue: byte[] picture } => picture,
         _ => throw new FormErrorException(FormError.TypeMismatch),
     };
 

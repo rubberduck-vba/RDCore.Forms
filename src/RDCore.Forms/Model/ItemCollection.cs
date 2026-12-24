@@ -4,41 +4,34 @@ using System.Collections.Immutable;
 namespace RDCore.Forms.Model;
 
 /// <summary>
-/// The items a component holds as data, in their order, as a program reaches them: by index from 0, or by name without regard to case. They
-/// are one of the component's properties, which every change sets anew, so that its view and its <c>PropertyChanged</c> follow.
+/// The items a component holds as data, whatever their class: a list's items, a TabStrip's tabs, a StatusBar's items, an ImageList's pictures,
+/// or those of a TreeView that are together under one of its items or under none. A host serves every one of them to a program through this,
+/// with the members that their <see cref="Class"/> describes.
 /// </summary>
-/// <typeparam name="T">The class of an item.</typeparam>
-public abstract class ItemCollection<T> : IReadOnlyList<T> where T : ComponentItem
+public abstract class ItemCollection
 {
-    private readonly PropertyDefinition<IReadOnlyList<T>> property;
-    private readonly FormError notFound;
-
-    // The items of one property of a component. notFound is the error of an index or a name no item has.
-    private protected ItemCollection(ComponentInstance component, PropertyDefinition<IReadOnlyList<T>> property, FormError notFound)
-    {
-        Component = component;
-        this.property = property;
-        this.notFound = notFound;
-    }
+    private protected ItemCollection(ComponentInstance component) => Component = component;
 
     /// <summary>
     /// The component whose items these are.
     /// </summary>
     public ComponentInstance Component { get; }
 
-    // The items as they are now.
-    private protected virtual IReadOnlyList<T> All => Component.Get(property);
+    /// <summary>
+    /// What a program calls these and their items, and the members an item has.
+    /// </summary>
+    public abstract ItemClass Class { get; }
 
-    // Makes others the items: with one added, with one in the place of the one it replaces, or without the one removed.
-    private protected virtual void Store(IReadOnlyList<T> items, T? added, T? removed) => Component.Set(property, items);
-
-    // The items, as what gives them again with one changed: a tree's share all but the change with the ones before, and an array is copied.
-    private IImmutableList<T> Kept => All as IImmutableList<T> ?? ImmutableArray.CreateRange(All);
+    /// <summary>
+    /// What makes the collection itself, compared by reference: two of the same items have the same one, whatever changed between them. A program's
+    /// <c>Items Is Items</c> compares it.
+    /// </summary>
+    public virtual object Identity => Component;
 
     /// <summary>
     /// How many items there are.
     /// </summary>
-    public int Count => All.Count;
+    public abstract int Count { get; }
 
     /// <summary>
     /// The item at an index, from 0.
@@ -46,7 +39,7 @@ public abstract class ItemCollection<T> : IReadOnlyList<T> where T : ComponentIt
     /// <param name="index">The item's index.</param>
     /// <returns>The item.</returns>
     /// <exception cref="FormErrorException">No item has the index: 381, Invalid property array index, or 5 for <see cref="Tabs"/>.</exception>
-    public T this[int index] => index >= 0 && index < Count ? All[index] : throw new FormErrorException(notFound);
+    public ComponentItem this[int index] => ItemAt(index);
 
     /// <summary>
     /// The item of a name, compared without regard to case.
@@ -55,7 +48,138 @@ public abstract class ItemCollection<T> : IReadOnlyList<T> where T : ComponentIt
     /// <returns>The item.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="name"/> is <see langword="null"/>.</exception>
     /// <exception cref="FormErrorException">No item has the name: 381, Invalid property array index, or 5 for <see cref="Tabs"/>.</exception>
-    public T this[string name] => this[IndexOf(name)];
+    public ComponentItem this[string name] => ItemNamed(name);
+
+    /// <summary>
+    /// Adds an item, as a program's <c>Add</c> does.
+    /// </summary>
+    /// <param name="name">The item's name; <see langword="null"/> for the one its class gives an item with none.</param>
+    /// <param name="shown">
+    /// What the item shows, of the type of the class's <see cref="ItemClass.Shown"/>; <see langword="null"/> where the program gives none.
+    /// </param>
+    /// <param name="index">Where among the items to add it, from 0; <see langword="null"/> adds it last.</param>
+    /// <returns>The item added.</returns>
+    /// <exception cref="FormErrorException">
+    /// No item can be added at the index: 381, Invalid property array index, or 5 for <see cref="Tabs"/>. Another item has the name, compared
+    /// without regard to case: 5, Invalid procedure call or argument. <paramref name="shown"/> is of another type: 13, Type mismatch, or 94 for
+    /// <c>Null</c>. It is a picture that is refused, or an <see cref="ListImages"/>'s item is given none: 481, Invalid picture. The items are a
+    /// list's (<see cref="ListItems"/>): 438, Object doesn't support this property or method. Nothing changes.
+    /// </exception>
+    public abstract ComponentItem Add(string? name, FormValue? shown, int? index);
+
+    /// <summary>
+    /// Removes the item at an index, with all those under it, as a program's <c>Remove</c> does.
+    /// </summary>
+    /// <param name="index">The item's index.</param>
+    /// <exception cref="FormErrorException">
+    /// No item has the index: 381, Invalid property array index, or 5 for <see cref="Tabs"/>. The items are a list's (<see cref="ListItems"/>):
+    /// 438, Object doesn't support this property or method.
+    /// </exception>
+    public abstract void Remove(int index);
+
+    /// <summary>
+    /// Removes the item of a name, compared without regard to case, as <see cref="Remove(int)"/> removes one at an index.
+    /// </summary>
+    /// <param name="name">The item's name.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="name"/> is <see langword="null"/>.</exception>
+    /// <exception cref="FormErrorException">No item has the name: 381, or 5 for <see cref="Tabs"/>. Otherwise as <see cref="Remove(int)"/>.</exception>
+    public void Remove(string name) => Remove(IndexOf(this[name]));
+
+    /// <summary>
+    /// Removes every item, with all those under them, as a program's <c>Clear</c> does.
+    /// </summary>
+    /// <exception cref="FormErrorException">
+    /// The items are a list's (<see cref="ListItems"/>): 438, Object doesn't support this property or method. They are those under an item that
+    /// was removed: 381, Invalid property array index.
+    /// </exception>
+    public abstract void Clear();
+
+    // The index of an item, by its identity, or -1 when it is none of these.
+    internal abstract int IndexOf(ComponentItem item);
+
+    internal abstract void Replace(int index, ComponentItem item);
+
+    private protected abstract ComponentItem ItemAt(int index);
+
+    private protected abstract ComponentItem ItemNamed(string name);
+
+    // The collection an item of the component is in, or null when the component has it no more. A TreeView has one for each item others are under.
+    private protected virtual ItemCollection? HolderOf(ComponentItem item) => IndexOf(item) < 0 ? null : this;
+
+    // The collection of a component that an item is in, or where the item was removed, the component's own, which does not have it.
+    internal static ItemCollection Holding(ComponentInstance component, ComponentItem item)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        ArgumentNullException.ThrowIfNull(item);
+        var own = ItemClass.ItemsOf(component) ?? throw new ArgumentException($"{component.Name} has no items.", nameof(component));
+        return own.HolderOf(item) ?? own;
+    }
+
+    // A property's value as a copy of its component takes it: a component's items are new ones, with the same values.
+    internal static object? ForCopy(object? value)
+    {
+        static T[] Copied<T>(IReadOnlyList<T> items) where T : ComponentItem =>
+            [.. items.Select(item => (T)((ComponentItem)item with { Identity = new object() }))];
+        return value switch
+        {
+            IReadOnlyList<ListItem> items => Copied(items),
+            IReadOnlyList<StatusBarItem> items => Copied(items),
+            IReadOnlyList<TreeItem> items => TreeItem.Copied(items),
+            IReadOnlyList<ListImage> items => Copied(items),
+            _ => value,
+        };
+    }
+}
+
+/// <summary>
+/// The items a component holds as data, in their order, as a program reaches them: by index from 0, or by name without regard to case. They
+/// are one of the component's properties, which every change sets anew, so that its view and its <c>PropertyChanged</c> follow.
+/// </summary>
+/// <typeparam name="T">The class of an item.</typeparam>
+public abstract class ItemCollection<T> : ItemCollection, IReadOnlyList<T> where T : ComponentItem
+{
+    private readonly PropertyDefinition<IReadOnlyList<T>> property;
+    private readonly FormError notFound;
+
+    // The items of one property of a component. notFound is the error of an index or a name no item has.
+    private protected ItemCollection(ComponentInstance component, PropertyDefinition<IReadOnlyList<T>> property, FormError notFound)
+        : base(component)
+    {
+        this.property = property;
+        this.notFound = notFound;
+    }
+
+    /// <inheritdoc/>
+    public sealed override ItemClass Class => ItemClass.Named(typeof(T).Name);
+
+    // The items as they are now.
+    private protected virtual IReadOnlyList<T> All => Component.Get(property);
+
+    // Makes others the items: with one added, with one in the place of the one it replaces, without the one removed, or none.
+    private protected virtual void Store(IReadOnlyList<T> items, T? added, T? removed) => Component.Set(property, items);
+
+    // The items, as what gives them again with one changed: a tree's share all but the change with the ones before, and an array is copied.
+    private IImmutableList<T> Kept => All as IImmutableList<T> ?? ImmutableArray.CreateRange(All);
+
+    /// <inheritdoc/>
+    public sealed override int Count => All.Count;
+
+    /// <summary>
+    /// The item at an index, from 0.
+    /// </summary>
+    /// <param name="index">The item's index.</param>
+    /// <returns>The item.</returns>
+    /// <exception cref="FormErrorException">No item has the index: 381, Invalid property array index, or 5 for <see cref="Tabs"/>.</exception>
+    public new T this[int index] => index >= 0 && index < Count ? All[index] : throw new FormErrorException(notFound);
+
+    /// <summary>
+    /// The item of a name, compared without regard to case.
+    /// </summary>
+    /// <param name="name">The item's name.</param>
+    /// <returns>The item.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="name"/> is <see langword="null"/>.</exception>
+    /// <exception cref="FormErrorException">No item has the name: 381, Invalid property array index, or 5 for <see cref="Tabs"/>.</exception>
+    public new T this[string name] => this[IndexOf(name)];
 
     /// <summary>
     /// The index of the item of a name, compared without regard to case.
@@ -101,6 +225,24 @@ public abstract class ItemCollection<T> : IReadOnlyList<T> where T : ComponentIt
     }
 
     /// <inheritdoc/>
+    public override void Remove(int index)
+    {
+        var removed = this[index];
+        Store(Kept.RemoveAt(index), null, removed);
+    }
+
+    /// <inheritdoc/>
+    public override void Clear() => Store([], null, null);
+
+    internal sealed override int IndexOf(ComponentItem item) => item is T own ? IndexOf(own) : -1;
+
+    internal sealed override void Replace(int index, ComponentItem item) => Replace(index, (T)item);
+
+    private protected sealed override ComponentItem ItemAt(int index) => this[index];
+
+    private protected sealed override ComponentItem ItemNamed(string name) => this[name];
+
+    /// <inheritdoc/>
     public IEnumerator<T> GetEnumerator() => All.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
@@ -133,12 +275,6 @@ public abstract class ItemCollection<T> : IReadOnlyList<T> where T : ComponentIt
         RefuseNameOfAnother(item, null);
         Store(items.Insert(at, item), item, null);
         return item;
-    }
-
-    private protected void RemoveAt(int index)
-    {
-        var removed = this[index];
-        Store(Kept.RemoveAt(index), null, removed);
     }
 
     // The item that has a name, among all those that can't have the same one.

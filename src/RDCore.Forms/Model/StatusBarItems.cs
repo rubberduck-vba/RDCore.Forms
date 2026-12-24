@@ -42,24 +42,9 @@ public sealed class StatusBarItems : ItemCollection<StatusBarItem>
     public StatusBarItem Add(string? name = null, string? caption = null, int? index = null) =>
         Insert(new StatusBarItem { Name = name ?? "", Caption = caption ?? name ?? "" }, index);
 
-    /// <summary>
-    /// Removes the item at an index, as the StatusBar's <c>Items.Remove</c> does.
-    /// </summary>
-    /// <param name="index">The item's index.</param>
-    /// <exception cref="FormErrorException">No item has the index: 381, Invalid property array index.</exception>
-    public void Remove(int index) => RemoveAt(index);
-
-    /// <summary>
-    /// Removes the item of a name, compared without regard to case.
-    /// </summary>
-    /// <param name="name">The item's name.</param>
-    /// <exception cref="FormErrorException">No item has the name: 381, Invalid property array index.</exception>
-    public void Remove(string name) => RemoveAt(IndexOf(name));
-
-    /// <summary>
-    /// Removes every item, as the StatusBar's <c>Items.Clear</c> does.
-    /// </summary>
-    public void Clear() => Component.Set(Properties.StatusBarItems, []);
+    /// <inheritdoc/>
+    public override ComponentItem Add(string? name, FormValue? shown, int? index) =>
+        Add(name, MethodArguments.StringOrNone(shown), index);
 
     private protected override StatusBarItem Checked(StatusBarItem item, StatusBarItem current) =>
         !item.HasValidLayout ? throw new FormErrorException(FormError.InvalidPropertyValue)

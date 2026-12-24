@@ -5,7 +5,8 @@ namespace RDCore.Forms.Model;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Items are added and removed by the list's own <c>AddItem</c>, <c>RemoveItem</c> and <c>Clear</c> (<see cref="Methods"/>).
+/// Items are added and removed by the list's own <c>AddItem</c>, <c>RemoveItem</c> and <c>Clear</c> (<see cref="Methods"/>). <c>Items</c> has
+/// none of its own: an <c>Add</c>, a <c>Remove</c> or a <c>Clear</c> here is error 438, Object doesn't support this property or method.
 /// </para>
 /// <para>
 /// <c>Replace</c> puts an item whose <see cref="ListItem.Icon"/> has no bytes there with none. A <see cref="TextItem.Value"/> that is an
@@ -34,6 +35,17 @@ public sealed class ListItems : ItemCollection<ListItem>
             throw new ArgumentException($"{component.Name} is neither a ListBox nor a ComboBox.", nameof(component));
         return new ListItems(component);
     }
+
+    /// <inheritdoc/>
+    public override ComponentItem Add(string? name, FormValue? shown, int? index) => throw NoSuchMember();
+
+    /// <inheritdoc/>
+    public override void Remove(int index) => throw NoSuchMember();
+
+    /// <inheritdoc/>
+    public override void Clear() => throw NoSuchMember();
+
+    private static FormErrorException NoSuchMember() => new(FormError.ObjectDoesntSupportPropertyOrMethod);
 
     private protected override ListItem Checked(ListItem item, ListItem current)
     {
