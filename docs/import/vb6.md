@@ -52,7 +52,7 @@ A read does not throw on what a file holds. It keeps what the model cannot hold 
 |`UnmodelledProperty`|Warning|A property or a property bag that VB6 declares for the class and the model does not have, such as a form's `ControlBox`, is kept as an `UnmodelledProperty` and has no effect.|
 |`UnreadLibraryReference`, `UnmodelledHeaderLine`|Information|The header line is kept in `UnmodelledHeader`.|
 
-A property or a property bag the model does not have is kept as an `UnmodelledProperty`. It is reported as `UnmodelledProperty` when VB6 declares it as a property of the class, once for a component, with the value the file writes; a property bag is reported without its value. What only the designer writes, such as `_ExtentX` or `LockControls`, is not reported, and neither is the root's `LinkTopic`, which VB6 writes in every form. VB6 leaves a default out of the file, so a line that is there is reported even when it writes the default. The `VERSION` line is left out. A property a block sets twice has the value of its last line.
+A property or a property bag the model does not have is kept as an `UnmodelledProperty`. It is reported as `UnmodelledProperty` when VB6 declares it as a property of the class, once for each property of a component, with the value the file writes; a property bag is reported without its value. What only the designer writes, such as `_ExtentX` or `LockControls`, is not reported, and neither is the root's `LinkTopic`, which VB6 writes in every form. VB6 leaves a default out of the file, so such a line is reported even when it writes the default. The `VERSION` line is left out. A property a block sets twice has the value of its last line.
 
 ## Positions and fonts
 

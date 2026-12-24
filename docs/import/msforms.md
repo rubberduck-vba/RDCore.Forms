@@ -53,7 +53,7 @@ A value is set only where it differs from the RDForms class's default.
 
 ## What is kept, reported and left out
 
-A read does not throw on what a file holds. A property the model does not have is kept as an `UnmodelledProperty`. It is reported as `UnmodelledProperty`, once for a form or a control, when MSForms declares it for the class, or for `Control`, and its value is not what the Forms designer gives a new one. In the designer block, every line kept is reported, except `TypeInfoVer`, which is the VBE's own, and `ShowModal`, which `rdc port` applies to the form's `Show`.
+A read does not throw on what a file holds. A property the model does not have is kept as an `UnmodelledProperty`. It is reported as `UnmodelledProperty`, once for each property of a form or a control, when MSForms declares it for the class, or for `Control`, and its value is not what the Forms designer gives a new one. In the designer block, every line kept is reported, except `TypeInfoVer`, which is the VBE's own, and `ShowModal`, which `rdc port` applies to the form's `Show`.
 
 The designer's values, which are not always the file format's defaults (a new ComboBox stores `MatchEntry` 1, where the format's default is 2), are:
 

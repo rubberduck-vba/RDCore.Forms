@@ -53,11 +53,11 @@ Une valeur n'est affectée que si elle diffère de la valeur par défaut de la c
 
 ## Ce qui est gardé, signalé et laissé de côté
 
-Une lecture ne lève pas d'exception pour ce que contient un fichier. Une propriété que le modèle n'a pas est gardée comme `UnmodelledProperty`. Elle est signalée comme `UnmodelledProperty`, une fois par formulaire ou par contrôle, quand MSForms la déclare pour la classe, ou pour `Control`, et que sa valeur n'est pas celle que le concepteur de formulaires donne à un nouveau. Dans le bloc de conception, chaque ligne gardée est signalée, sauf `TypeInfoVer`, propre au VBE, et `ShowModal`, que `rdc port` applique au `Show` du formulaire.
+Une lecture ne lève pas d'exception pour ce que contient un fichier. Une propriété que le modèle n'a pas est gardée comme `UnmodelledProperty`. Elle est signalée comme `UnmodelledProperty`, une fois pour chaque propriété d'un formulaire ou d'un contrôle, quand MSForms la déclare pour la classe, ou pour `Control`, et que sa valeur n'est pas celle que le concepteur de formulaires donne à un nouveau. Dans le bloc de conception, chaque ligne gardée est signalée, sauf `TypeInfoVer`, propre au VBE, et `ShowModal`, que `rdc port` applique au `Show` du formulaire.
 
 Les valeurs du concepteur, qui ne sont pas toujours les valeurs par défaut du format de fichier (un nouveau ComboBox enregistre `MatchEntry` 1, alors que la valeur par défaut du format est 2), sont :
 
-|Valeur|Propriétés|
+|Valeur par défaut|Propriétés|
 |---|---|
 |False|`AutoSize`, `AutoTab`, `EnterKeyBehavior`, `TabKeyBehavior`, `ColumnHeads`, `MatchRequired`, `Locked`, `PictureTiling`, `TripleState`; le `WordWrap` d'un CommandButton.|
 |True|`AutoWordSelect`, `HideSelection`, `IntegralHeight`, `TakeFocusOnClick`, `ProportionalThumb`, `SelectionMargin`; `WordWrap` ailleurs.|
