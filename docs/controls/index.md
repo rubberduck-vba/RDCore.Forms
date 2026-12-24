@@ -79,7 +79,7 @@ RDFormsApplication.Configure().UsePlatformDetect().StartWithClassicDesktopLifeti
 
 A host that has an Avalonia application of its own keeps it.
 
-For a program that asks about the screen, as with VB6's `Screen.Width`, a host has [`RDFormsScreen.Primary`](../api/RDCore.Forms.Avalonia.Rendering.RDFormsScreen.yml): the primary screen's whole size in the unit a form's window is placed in, pixels of 1/96 inch. It is called on the UI thread.
+For a program that asks about the screen, as with VB6's `Screen.Width`, a host has [`RDFormsScreen.Primary`](../api/RDCore.Forms.Avalonia.Rendering.RDFormsScreen.yml): the primary screen's whole size in the unit a form's window is placed in, pixels of 1/96 inch. It is called on the UI thread. The `RDForms` library describes the screen to VBA code as the function `Screen`, which gives VB6's `Screen` object; the platform that runs the code answers it.
 
 For a program that copies and pastes from its code, a host has [`RDFormsClipboard`](../api/RDCore.Forms.Avalonia.Rendering.RDFormsClipboard.yml): `HasText`, `GetText`, `SetText` and `Clear`. They are called on the UI thread, in an event's handler too, and return once the system has answered, or raise a `TimeoutException` after two seconds or when another program holds the clipboard. On Linux, the thread handles its windows' messages during that wait: a host keeps the events its forms raise meanwhile, and raises them after the call. The `RDForms` library describes the clipboard to VBA code as the function `Clipboard`, which gives an `RDForms.DataObject`; the platform that runs the code answers it, as it answers every other member of the library.
 
