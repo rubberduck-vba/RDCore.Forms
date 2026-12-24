@@ -4,7 +4,7 @@
 
 ## Catalogue
 
-[`RDFormsControls.Create`](../api/RDCore.Forms.Avalonia.Controls.RDFormsControls.yml) makes the control for a component of an RDForms class: the classes Visual Basic 6.0's intrinsic controls and MSForms' controls port to, the DataGrid, the StatusBar and the TreeView. It makes none for an [`RDForms.ImageList`](image-list.md) (MSComctlLib's ImageList), which holds pictures for other controls and shows nothing.
+[`RDFormsControls.Create`](../api/RDCore.Forms.Avalonia.Controls.RDFormsControls.yml) makes the control for a component of an RDForms class: the classes Visual Basic 6.0's intrinsic controls and MSForms' controls port to, the ProgressBar, the DataGrid, the StatusBar and the TreeView. It makes none for an [`RDForms.ImageList`](image-list.md) (MSComctlLib's ImageList), which holds pictures for other controls and shows nothing, nor for an [`RDForms.CommonDialog`](common-dialog.md), whose dialogs are the system's.
 
 |Class|Control|Events raised|Page|
 |---|---|---|---|
@@ -247,11 +247,11 @@ Some properties are set only by a designer and a form's file. A running VB6 prog
 |Access from code|Properties|
 |---|---|
 |Read only|Form and MDIForm: `StartUpPosition`. Form: `ShowInTaskbar`, `MaxButton`, `MinButton`. CommandButton, CheckBox and OptionButton: `ButtonStyle`. ComboBox: `DropDownStyle`. TextBox: `MultiLine`, `ScrollBars`. ListBox and FileListBox: `SelectionMode`. ListBox: `CheckBoxes`. ListBox and ComboBox: `IntegralHeight`. Menu: `WindowList`.|
-|Neither read nor set|Menu: `Shortcut`. Timer and ImageList: `Left`, `Top`. Data: `Negotiate`. DataGrid: `Columns`, which is RDForms' own rule.|
+|Neither read nor set|Menu: `Shortcut`. Timer, ImageList and CommonDialog: `Left`, `Top`. Data: `Negotiate`. DataGrid: `Columns`, which is RDForms' own rule.|
 
 On an RDForms form, a program sets the ones Microsoft Forms 2.0 lets it set: a TextBox's `MultiLine` and `ScrollBars`, a ListBox's `SelectionMode`, `CheckBoxes` and `IntegralHeight`, and a ComboBox's `DropDownStyle`. A Visual Basic 6.0 form, which RDForms renders as its file describes it, keeps VB6's rule for all of them, and its names `Style` for `ButtonStyle` and `DropDownStyle`, and `MultiSelect` for `SelectionMode`.
 
-The model answers for each class with [`ComponentClass.IsReadOnlyAtRunTime`](../api/RDCore.Forms.Model.ComponentClass.yml) on an RDForms form, `IsReadOnlyAtRunTimeOnAVisualBasic6Form` on a Visual Basic 6.0 form, and `IsNotAvailableAtRunTime`. The `Left` and `Top` of a Timer and an ImageList are the same definitions as other controls', and only these two classes make them unavailable. The runtime that runs the program refuses an assignment with 382 and a read with 393, by the rule of the form's kind.
+The model answers for each class with [`ComponentClass.IsReadOnlyAtRunTime`](../api/RDCore.Forms.Model.ComponentClass.yml) on an RDForms form, `IsReadOnlyAtRunTimeOnAVisualBasic6Form` on a Visual Basic 6.0 form, and `IsNotAvailableAtRunTime`. The `Left` and `Top` of a Timer, an ImageList and a CommonDialog are the same definitions as other controls', and only these classes make them unavailable. The runtime that runs the program refuses an assignment with 382 and a read with 393, by the rule of the form's kind.
 
 ## UI Automation
 

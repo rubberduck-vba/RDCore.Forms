@@ -14,13 +14,9 @@
 
 A class of VB6's `VB` library reads as the RDForms class of the same name: `Begin VB.TextBox Text1` is an `RDForms.TextBox`. An `HScrollBar` and a `VScrollBar` are an `RDForms.ScrollBar`, with an `Orientation` of 1 (horizontal) and 0 (vertical).
 
-<<<<<<< HEAD
-MSComctlLib's ImageList (MSCOMCTL.OCX) reads as an `RDForms.ImageList`: `Begin MSComctlLib.ImageList ImageList1`. Its `Images` bag becomes its `ListImages`: each `ListImage` bag's picture, read from the companion, with its `Key` as its `Name` and its `Object.Tag` as its `Tag`. A `Key` another picture has, without regard to case, is reported and kept as an `UnmodelledProperty`, and the picture has no `Name`. An `Images` bag with any part the reader cannot read is reported, and kept whole as an `UnmodelledProperty`; the ImageList then has no pictures. MSComctlLib's other classes are kept as text.
-=======
-MSComctlLib's ImageList (MSCOMCTL.OCX) reads as an `RDForms.ImageList`: `Begin MSComctlLib.ImageList ImageList1`. Its `Images` bag becomes its `ListImages`: each `ListImage` bag's picture, read from the companion, with its `Key` and `Object.Tag`. An `Images` bag with any part the reader cannot read is reported, and kept whole as an `UnmodelledProperty`; the ImageList then has no pictures.
+MSComctlLib's ImageList (MSCOMCTL.OCX) reads as an `RDForms.ImageList`: `Begin MSComctlLib.ImageList ImageList1`. Its `Images` bag becomes its `ListImages`: each `ListImage` bag's picture, read from the companion, with its `Key` as its `Name` and its `Object.Tag` as its `Tag`. A `Key` another picture has, without regard to case, is reported and kept as an `UnmodelledProperty`, and the picture has no `Name`. An `Images` bag with any part the reader cannot read is reported, and kept whole as an `UnmodelledProperty`; the ImageList then has no pictures.
 
 A ProgressBar of MSComctlLib or of ComctlLib (COMCTL32.OCX) reads as an `RDForms.ProgressBar`. Its `Orientation` of 0 (horizontal) is 1 in RDForms, and its 1 (vertical) is 0. Its `Scrolling` is kept as an `UnmodelledProperty`: RDForms' bar is always smooth. The other classes of the two libraries are kept as text.
->>>>>>> feature/rdforms-progressbar
 
 The project's own UserControls that a form places, such as `Begin Project1.Gauge Gauge1`, are read as components when `VB6ImportOptions.Classes` holds their classes: see [UserControls](../controls/usercontrols.md). Without them, each one is kept as text.
 

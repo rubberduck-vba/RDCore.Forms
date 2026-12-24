@@ -20,6 +20,8 @@
   href: tree-view.md
 - name: ImageList
   href: image-list.md
+- name: CommonDialog
+  href: common-dialog.md
 - name: Drawing
   href: drawing.md
 - name: Fonts

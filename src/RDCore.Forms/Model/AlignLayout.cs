@@ -9,11 +9,7 @@ namespace RDCore.Forms.Model;
 /// </summary>
 /// <remarks>
 /// <para>
-<<<<<<< HEAD
-/// A Data control, a StatusBar and a placed UserControl that is <c>Alignable</c> are docked as a box is: a box here is any control whose class has
-=======
-/// A Data control, a ProgressBar and a placed UserControl that is <c>Alignable</c> are docked as a box is: a box here is any control whose class has
->>>>>>> feature/rdforms-progressbar
+/// A Data control, a ProgressBar, a StatusBar and a placed UserControl that is <c>Alignable</c> are docked as a box is: a box here is any control whose class has
 /// <c>Align</c> and a place of its own.
 /// </para>
 /// <para>

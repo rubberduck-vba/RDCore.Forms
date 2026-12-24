@@ -1057,6 +1057,20 @@ public sealed class RDFormsLibrariesTests
     }
 
     // The rows are assigned with a Let, and Nothing with a Set; a form's file alone has the columns.
+    // Without its type, ShowOpen would be a Sub, and "If dialog.ShowOpen Then" would not compile.
+    [TestMethod]
+    [DataRow("ShowOpen", "Boolean")]
+    [DataRow("ShowSave", "Boolean")]
+    [DataRow("ShowPrinter", null)]
+    public void ACommonDialogsMethod_ReturnsWhetherAFileWasChosen_ButShowPrinter(string name, string? type)
+    {
+        var method = Own("CommonDialog").Members.Single(candidate => candidate.Name == name);
+
+        Assert.AreEqual(MemberKind.Method, method.Kind);
+        Assert.AreEqual(type, method.Type);
+        Assert.IsTrue(method.Parameters.IsEmpty);
+    }
+
     [TestMethod]
     public void ADataGridsItemsSource_IsAVariantReadLetAndSet_AndItsColumnsAreNoMember()
     {

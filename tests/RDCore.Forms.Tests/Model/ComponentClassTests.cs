@@ -72,12 +72,12 @@ public sealed class ComponentClassTests
         Assert.AreEqual(member, ComponentClasses.ByTypeName(typeName)!.DefaultMember);
 
     [TestMethod]
-    public void EveryClass_ButAUserControlAPropertyPageAPageAnImageListAStatusBarATreeViewAndADataGrid_HasADefaultMember() =>
+    public void EveryClass_ButAUserControlAPropertyPageAPageAnImageListAStatusBarATreeViewACommonDialogAndADataGrid_HasADefaultMember() =>
         CollectionAssert.AreEquivalent(
             new[]
             {
                 ComponentClasses.UserControl, ComponentClasses.PropertyPage, ComponentClasses.Page, ComponentClasses.ImageList,
-                ComponentClasses.StatusBar, ComponentClasses.TreeView, ComponentClasses.DataGrid,
+                ComponentClasses.StatusBar, ComponentClasses.TreeView, ComponentClasses.CommonDialog, ComponentClasses.DataGrid,
             },
             ComponentClasses.All.Where(c => c.DefaultMember is null).ToArray());
 
@@ -147,15 +147,18 @@ public sealed class ComponentClassTests
     }
 
     [TestMethod]
-    public void TheCatalog_GivesEachControlItsPlaceAndSize_ExceptTheLineTheTimerAnImageListAndAPage()
+    public void TheCatalog_GivesEachControlItsPlaceAndSize_ExceptTheLineTheTimerAnImageListACommonDialogAndAPage()
     {
         var withoutExtent = ComponentClasses.All.Where(c => c.Kind == ComponentKind.Control && !c.Has(Properties.Height)).ToArray();
 
         CollectionAssert.AreEquivalent(
-            new[] { ComponentClasses.Timer, ComponentClasses.Line, ComponentClasses.Page, ComponentClasses.ImageList }, withoutExtent);
+            new[] { ComponentClasses.Timer, ComponentClasses.Line, ComponentClasses.Page, ComponentClasses.ImageList, ComponentClasses.CommonDialog },
+            withoutExtent);
         Assert.IsTrue(ComponentClasses.Timer.Has(Properties.Left));
         Assert.IsTrue(ComponentClasses.ImageList.Has(Properties.Left));
         Assert.IsFalse(ComponentClasses.ImageList.HasExtent);
+        Assert.IsTrue(ComponentClasses.CommonDialog.Has(Properties.Left));
+        Assert.IsFalse(ComponentClasses.CommonDialog.HasExtent);
         Assert.IsFalse(ComponentClasses.Line.Has(Properties.Left));
         Assert.IsFalse(ComponentClasses.Page.Has(Properties.Left));
         Assert.IsFalse(ComponentClasses.Timer.HasExtent);

@@ -56,6 +56,26 @@ public static class Methods
     public static readonly MethodDefinition Refresh = new("Refresh");
 
     /// <summary>
+    /// <c>ShowOpen</c>: shows a CommonDialog's dialog that chooses a file to open, and returns whether the user chose one.
+    /// </summary>
+    public static readonly MethodDefinition ShowOpen = new("ShowOpen") { ReturnType = "Boolean" };
+
+    /// <summary>
+    /// <c>ShowSave</c>: shows a CommonDialog's dialog that chooses the file to save to, and returns whether the user chose one.
+    /// </summary>
+    public static readonly MethodDefinition ShowSave = new("ShowSave") { ReturnType = "Boolean" };
+
+    /// <summary>
+    /// <c>ShowPrinter</c>: error 482, as RDForms has no printer dialog.
+    /// </summary>
+    public static readonly MethodDefinition ShowPrinter = new("ShowPrinter");
+
+    /// <summary>
+    /// <c>FileTitle</c>, a read-only property: the name of a CommonDialog's <see cref="Properties.FileName"/>, without its folder.
+    /// </summary>
+    public static readonly MethodDefinition FileTitle = new("FileTitle") { Value = new MethodParameter("FileTitle", "String"), IsReadOnly = true };
+
+    /// <summary>
     /// <c>UpdateRecord</c>: writes the values of a Data control's bound controls to its current record.
     /// </summary>
     public static readonly MethodDefinition UpdateRecord = new("UpdateRecord");

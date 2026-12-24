@@ -101,7 +101,8 @@ public static class Properties
 
     /// <summary>
     /// The text of a form's title bar, a property page's tab, a button's face, a label, a frame's title or a menu item, or the text
-    /// beside a check box or an option button. A StatusBar's covers its items, until it is "".
+    /// beside a check box or an option button. A StatusBar's covers its items, until it is "". A CommonDialog's is the title of its dialog;
+    /// empty, the system gives the dialog its own.
     /// </summary>
     public static readonly PropertyDefinition<string> Caption = new("Caption", PropertyCategory.Appearance, "");
 
@@ -209,11 +210,7 @@ public static class Properties
     public static readonly PropertyDefinition<bool> WordWrap = new("WordWrap", PropertyCategory.Misc);
 
     /// <summary>
-<<<<<<< HEAD
-    /// The edge of its form a PictureBox, a Data control, a StatusBar or an <c>Alignable</c> UserControl is docked to: see <see cref="AlignLayout"/>.
-=======
-    /// The edge of its form a PictureBox, a Data control, a ProgressBar or an <c>Alignable</c> UserControl is docked to: see <see cref="AlignLayout"/>.
->>>>>>> feature/rdforms-progressbar
+    /// The edge of its form a PictureBox, a Data control, a ProgressBar, a StatusBar or an <c>Alignable</c> UserControl is docked to: see <see cref="AlignLayout"/>.
     /// Setting it on a box in another container, or to <see cref="Model.Align.None"/> on a box of an MDI form, leaves it as it was.
     /// </summary>
     public static readonly PropertyDefinition<Align> Align = new("Align", PropertyCategory.Position)
@@ -1091,6 +1088,43 @@ public static class Properties
     private static bool HaveUniqueNames<T>(IReadOnlyList<T> items, Func<T, string> nameOf) where T : class =>
         items.All(item => item is not null)
         && items.Select(nameOf).Where(name => name.Length > 0).GroupBy(name => name, StringComparer.OrdinalIgnoreCase).All(same => same.Count() == 1);
+
+    /// <summary>
+    /// The types of file a CommonDialog lists: a description and its patterns for each, separated by <c>|</c>, with <c>;</c> between two
+    /// patterns, such as <c>Text (*.txt)|*.txt|Pictures|*.png;*.jpg</c>. Empty, the dialog lists every file.
+    /// </summary>
+    public static readonly PropertyDefinition<string> Filter = new("Filter", PropertyCategory.Behavior, "");
+
+    /// <summary>
+    /// The position in <see cref="Filter"/>, from 1, of the type a CommonDialog starts with, and after a save, of the type the user chose.
+    /// The dialog starts with the first type for a position <see cref="Filter"/> does not have.
+    /// </summary>
+    public static readonly PropertyDefinition<short> FilterIndex = new("FilterIndex", PropertyCategory.Behavior, (short)1);
+
+    /// <summary>
+    /// The file a CommonDialog starts with, and after it is accepted, the full path of the file the user chose.
+    /// </summary>
+    public static readonly PropertyDefinition<string> FileName = new("FileName", PropertyCategory.Behavior, "");
+
+    /// <summary>
+    /// The full path of the folder a CommonDialog starts in, where <see cref="FileName"/> gives none. Empty, the system chooses it.
+    /// </summary>
+    public static readonly PropertyDefinition<string> InitDir = new("InitDir", PropertyCategory.Behavior, "");
+
+    /// <summary>
+    /// The extension a CommonDialog adds to the name of a file to save that is typed without one, such as <c>txt</c>.
+    /// </summary>
+    public static readonly PropertyDefinition<string> DefaultExt = new("DefaultExt", PropertyCategory.Behavior, "");
+
+    /// <summary>
+    /// Whether a CommonDialog asks the user before it accepts the name of an existing file to save to. True by default.
+    /// </summary>
+    public static readonly PropertyDefinition<bool> OverwritePrompt = new("OverwritePrompt", PropertyCategory.Behavior, true);
+
+    /// <summary>
+    /// Whether a CommonDialog that the user cancels is error 32755. False by default: the method returns False.
+    /// </summary>
+    public static readonly PropertyDefinition<bool> CancelError = new("CancelError", PropertyCategory.Behavior);
 
     private static string CutToMaxLength(ComponentInstance component, string text) =>
         component.Class.Has(MaxLength) && component.Get(MaxLength) is > 0 and var length && text.Length > length ? text[..length] : text;
