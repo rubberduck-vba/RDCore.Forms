@@ -172,7 +172,7 @@ public sealed class TextControlTests
             var (window, sink) = ControlHost.Show(new RDFormsTextBox(new ComponentInstance(ComponentClasses.TextBox, "Text1")));
             window.MouseDown(new Point(20, 10), MouseButton.Left);
             window.MouseUp(new Point(20, 10), MouseButton.Left);
-            // Far from the first press, so that it is no double click's second.
+            // Far from the first press, to keep the two apart.
             window.MouseDown(new Point(100, 25), MouseButton.Left);
             window.MouseUp(new Point(300, 200), MouseButton.Left);
             window.Close();
