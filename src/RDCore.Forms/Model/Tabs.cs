@@ -30,14 +30,9 @@ public sealed class Tabs : ItemCollection<Tab>
     }
 
     /// <summary>
-    /// The TabStrip whose tabs these are.
-    /// </summary>
-    public ComponentInstance TabStrip => Component;
-
-    /// <summary>
     /// The selected tab, or <see langword="null"/> when the TabStrip's <c>SelectedIndex</c> selects none: the TabStrip's <c>SelectedItem</c>.
     /// </summary>
-    public Tab? SelectedItem => TabStrip.Get(Properties.SelectedIndex) is var selected && selected >= 0 && selected < Count ? All[selected] : null;
+    public Tab? SelectedItem => Component.Get(Properties.SelectedIndex) is var selected && selected >= 0 && selected < Count ? All[selected] : null;
 
     /// <summary>
     /// Adds a tab, as the TabStrip's <c>Tabs.Add</c> does.
@@ -55,7 +50,7 @@ public sealed class Tabs : ItemCollection<Tab>
         var at = index ?? Count;
         name ??= FreeName();
         var tab = Insert(new Tab(name, caption ?? name), at);
-        SelectedIndexes.Inserted(TabStrip, at, Count);
+        SelectedIndexes.Inserted(Component, at, Count);
         return tab;
     }
 
@@ -67,7 +62,7 @@ public sealed class Tabs : ItemCollection<Tab>
     public void Remove(int index)
     {
         RemoveAt(index);
-        SelectedIndexes.Removed(TabStrip, index, Count);
+        SelectedIndexes.Removed(Component, index, Count);
     }
 
     /// <summary>
@@ -82,8 +77,8 @@ public sealed class Tabs : ItemCollection<Tab>
     /// </summary>
     public void Clear()
     {
-        TabStrip.Set(Properties.Tabs, []);
-        TabStrip.Set(Properties.SelectedIndex, -1);
+        Component.Set(Properties.Tabs, []);
+        Component.Set(Properties.SelectedIndex, -1);
     }
 
     // A tab named "" is found by it.
