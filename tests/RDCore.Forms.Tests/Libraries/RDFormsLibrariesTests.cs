@@ -164,7 +164,7 @@ public sealed class RDFormsLibrariesTests
 
             Assert.AreEqual(declared.Type, types[property.ValueType], property.Name);
         }
-        Assert.AreEqual(imageList.Members.Single(Getter("ListImages")).Type, model.Methods.Single().Value!.TypeName);
+        Assert.AreEqual(imageList.Members.Single(Getter("ListImages")).Type, model.Methods.Single(method => method.Name == "ListImages").Value!.TypeName);
         Assert.IsEmpty(model.Events);
         foreach (var member in Own("ListImage").Members.Select(member => member.Name).Distinct())
             Assert.IsTrue(listImage.Members.Any(Getter(member == "Name" ? "Key" : member)), $"ListImage.{member}");
