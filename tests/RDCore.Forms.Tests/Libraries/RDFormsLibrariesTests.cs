@@ -57,7 +57,7 @@ public sealed class RDFormsLibrariesTests
         "ComboBox.DropDownStyle", "CommandButton.ButtonStyle", "CheckBox.ButtonStyle", "OptionButton.ButtonStyle",
         "Shape.LineStyle", "Shape.LineWidth", "Line.LineStyle", "Line.LineWidth", "Form.LineWidth", "PictureBox.LineWidth", "UserControl.LineWidth",
         "ListBox.SelectionMode", "FileListBox.SelectionMode", "TextBox.Value", "ComboBox.Value", "ListBox.Value",
-        "HScrollBar.Orientation", "VScrollBar.Orientation"];
+        "HScrollBar.Orientation", "VScrollBar.Orientation", "CheckBox.CheckAlign", "OptionButton.CheckAlign"];
 
     private static LibraryDescription VB()
     {

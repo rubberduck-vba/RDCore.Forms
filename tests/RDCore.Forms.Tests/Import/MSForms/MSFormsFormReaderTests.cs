@@ -301,10 +301,10 @@ public sealed class MSFormsFormReaderTests
     [TestMethod]
     public void AStoredCaptionsSide_IsTheBoxsOtherSide()
     {
-        var import = AllControls(control => control.Name == "OptionButton1"
+        var import = AllControls(control => control.Name == "Option1"
             ? control with { Properties = WithValue(control.Properties, "Alignment", 0) } : control);
 
-        Assert.AreEqual(CheckAlign.Right, Find(import, "OptionButton1").Get(P.CheckAlign));
+        Assert.AreEqual(CheckAlign.Right, Find(import, "Option1").Get(P.CheckAlign));
     }
 
     // a stored PictureSizeMode is read as the model's enum of the same value, with no diagnostic, whichever of its values it is.
