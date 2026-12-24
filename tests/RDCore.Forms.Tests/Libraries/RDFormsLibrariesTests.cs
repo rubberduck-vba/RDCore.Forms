@@ -1022,16 +1022,19 @@ public sealed class RDFormsLibrariesTests
         Assert.IsFalse(written.Contains("\"isAddition\"", StringComparison.Ordinal));
     }
 
-    // RD-VBA code names Clipboard with nothing before it: it is a function of a module, whose key RDCore answers.
+    // RD-VBA code names Clipboard and Screen with nothing before them: each is a function of a module, whose key RDCore answers.
     [TestMethod]
-    public void Clipboard_IsAFunctionOfAModule_ThatGivesADataObject()
+    [DataRow("Clipboard", "DataObject")]
+    [DataRow("Screen", "VB.Screen")]
+    public void AGlobalObject_IsAFunctionOfAModule_ThatGivesIt(string name, string type)
     {
-        var clipboard = new LibrarySymbolReader(new Uri("file:///c:/ws/"), true).Read([RDForms()]).OfType<VBFunctionMemberSymbol>()
-            .Single(declared => declared.Name == "Clipboard");
+        var declared = new LibrarySymbolReader(new Uri("file:///c:/ws/"), true).Read([RDForms()]).OfType<VBFunctionMemberSymbol>()
+            .Single(member => member.Name == name);
 
-        Assert.AreEqual("RDForms.Globals.Clipboard/method", clipboard.GetProperty(SymbolProperties.ExternalTarget));
-        Assert.AreEqual("DataObject", clipboard.ResolvedType.Name);
-        Assert.IsEmpty(clipboard.Parameters);
+        Assert.AreEqual($"RDForms.Globals.{name}/method", declared.GetProperty(SymbolProperties.ExternalTarget));
+        Assert.IsEmpty(declared.Parameters);
+        Assert.AreEqual(type, RDForms().Modules.Single().Members.Single(member => member.Name == name).Type);
+        Assert.IsTrue((type.StartsWith("VB.", StringComparison.Ordinal) ? VB() : RDForms()).Classes.Any(candidate => candidate.Name == type.Split('.')[^1]));
     }
 
     [TestMethod]
