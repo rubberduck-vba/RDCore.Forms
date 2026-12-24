@@ -2,7 +2,7 @@ namespace RDCore.Forms.Model;
 
 /// <summary>
 /// A class of the items a component holds as data, such as a list's or a StatusBar's, as a program sees it: its name, its collection's, and
-/// the members of an item. A host serves the items of every class by it, and the <c>RDForms</c> library is described from it.
+/// the members of an item.
 /// </summary>
 public sealed class ItemClass
 {
@@ -201,15 +201,15 @@ public sealed class ItemMember
     }
 
     /// <summary>
-    /// Assigns the property of an item, as a program's code does: the component's items change, and its view follows. The item has another value, or for
-    /// the <c>Index</c> of a <see cref="Tab"/>, another place among them.
+    /// Assigns the property of an item, as a program's code does: the component's items change, and its view follows. Assigning the <c>Index</c> of a
+    /// <see cref="Tab"/> moves the tab.
     /// </summary>
     /// <param name="component">The component that has the item.</param>
     /// <param name="item">The item, as it is or as it was before it was changed or moved.</param>
-    /// <param name="value">The value, of the property's type. A number is rounded and checked here.</param>
+    /// <param name="value">The value, of the property's type. A number is rounded to it.</param>
     /// <returns>
-    /// The item as the assignment made it, whatever a handler of an event that the assignment raises does to the items: the same item, with the same
-    /// <see cref="ComponentItem.Identity"/>.
+    /// The item as assigned, with the same <see cref="ComponentItem.Identity"/>, whatever a handler of an event that the assignment raises does to
+    /// the items.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="component"/> or <paramref name="item"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="component"/> holds no items.</exception>

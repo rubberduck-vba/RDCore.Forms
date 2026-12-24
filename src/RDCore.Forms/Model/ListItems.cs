@@ -5,8 +5,8 @@ namespace RDCore.Forms.Model;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Items are added and removed by the list's own <c>AddItem</c>, <c>RemoveItem</c> and <c>Clear</c> (<see cref="Methods"/>). <c>Items</c> has
-/// none of its own: an <c>Add</c>, a <c>Remove</c> or a <c>Clear</c> here is error 438, Object doesn't support this property or method.
+/// Items are added and removed by the list's own <c>AddItem</c>, <c>RemoveItem</c> and <c>Clear</c> (<see cref="Methods"/>). This collection's
+/// <c>Add</c>, <c>Remove</c> and <c>Clear</c> are error 438, Object doesn't support this property or method.
 /// </para>
 /// <para>
 /// <c>Replace</c> puts an item whose <see cref="ListItem.Icon"/> has no bytes there with none. A <see cref="TextItem.Value"/> that is an

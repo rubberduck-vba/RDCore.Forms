@@ -39,7 +39,8 @@ namespace RDCore.Forms.Libraries;
 /// <c>RDForms.DataObject</c>. It has the objects a ListBox's and a ComboBox's <c>Items</c> gives too, <c>RDForms.ListItems</c> and
 /// <c>RDForms.ListItem</c>, those of a StatusBar's, <c>RDForms.StatusBarItems</c> and <c>RDForms.StatusBarItem</c>, those of a TreeView's,
 /// <c>RDForms.TreeItems</c> and <c>RDForms.TreeItem</c>, and those an ImageList's <c>ListImages</c> gives, <c>RDForms.ListImages</c> and
-/// <c>RDForms.ListImage</c>, which no legacy class ports to and the model describes (<see cref="ItemClass"/>), and a module,
+/// <c>RDForms.ListImage</c>, which no legacy class ports to, and a TabStrip's <c>RDForms.Tabs</c> and <c>RDForms.Tab</c>. The model describes
+/// all of these classes of items and collections (<see cref="ItemClass"/>). The library also has a module,
 /// <c>RDForms.Globals</c>, whose <c>Clipboard</c> is the system's clipboard, an <c>RDForms.DataObject</c>, and whose <c>Screen</c> is VB6's,
 /// a <c>VB.Screen</c>. Every other class has, in this order and each only where a member of its name is not there already:
 /// </para>
@@ -229,7 +230,7 @@ public sealed class RDFormsLibraries : ILibrarySource
             {
                 Name = "Screen",
                 Type = "VB.Screen",
-                Description = "The screen the program's forms are on.",
+                Description = "The primary screen, as VB6's Screen object.",
             },
         ],
     };

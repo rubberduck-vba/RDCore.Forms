@@ -5,8 +5,8 @@ namespace RDCore.Forms.Model;
 
 /// <summary>
 /// The items a component holds as data, whatever their class: a list's items, a TabStrip's tabs, a StatusBar's items, an ImageList's pictures,
-/// or those of a TreeView that are together under one of its items or under none. A host serves every one of them to a program through this,
-/// with the members that their <see cref="Class"/> describes.
+/// or those of a TreeView under one of its items or under none. A host serves them to a program through this, with the members that
+/// <see cref="Class"/> describes.
 /// </summary>
 public abstract class ItemCollection
 {
@@ -23,8 +23,8 @@ public abstract class ItemCollection
     public abstract ItemClass Class { get; }
 
     /// <summary>
-    /// What makes the collection itself, compared by reference: two of the same items have the same one, whatever changed between them. A program's
-    /// <c>Items Is Items</c> compares it.
+    /// What makes the collection itself, compared by reference: every <see cref="ItemCollection"/> of the same items has the same one, whatever
+    /// changed in between. A program's <c>Items Is Items</c> compares it.
     /// </summary>
     public virtual object Identity => Component;
 
@@ -62,8 +62,8 @@ public abstract class ItemCollection
     /// <exception cref="FormErrorException">
     /// No item can be added at the index: 381, Invalid property array index, or 5 for <see cref="Tabs"/>. Another item has the name, compared
     /// without regard to case: 5, Invalid procedure call or argument. An argument is of another type: 13, Type mismatch, or 94 for <c>Null</c>.
-    /// There are too many: 450, Wrong number of arguments. A picture is refused, or an <see cref="ListImages"/>'s item is given none: 481, Invalid
-    /// picture. The items are a list's (<see cref="ListItems"/>): 438, Object doesn't support this property or method. Nothing changes.
+    /// There are too many: 450, Wrong number of arguments. A picture is refused, or a picture of <see cref="ListImages"/> is given none: 481,
+    /// Invalid picture. The items are a list's (<see cref="ListItems"/>): 438, Object doesn't support this property or method. Nothing changes.
     /// </exception>
     public abstract ComponentItem Add(IReadOnlyList<FormValue?> arguments);
 
