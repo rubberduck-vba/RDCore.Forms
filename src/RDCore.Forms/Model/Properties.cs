@@ -1002,11 +1002,13 @@ public static class Properties
     };
 
     /// <summary>
-    /// An ImageList's pictures, in their order: none by default.
+    /// An ImageList's pictures, in their order: none by default. No two have the same name, compared without regard to case. A form's file
+    /// sets them, and a program reaches them through <see cref="Methods.ListImages"/>.
     /// </summary>
     public static readonly PropertyDefinition<IReadOnlyList<ListImage>> ListImages = new("ListImages", PropertyCategory.List, [])
     {
-        Valid = images => images.All(i => i is not null),
+        NotAvailableAtRunTime = true,
+        Valid = images => HaveUniqueNames(images, i => i.Name),
     };
 
     /// <summary>

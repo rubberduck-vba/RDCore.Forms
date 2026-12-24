@@ -272,15 +272,15 @@ public static class ComponentClasses
         methods: [M.Parent], defaultMember: DefaultMembers["RDForms.Timer"], hasContainer: false);
 
     /// <summary>
-    /// <c>RDForms.ImageList</c>, MSComctlLib's: the pictures other controls show, in <c>ListImages</c>. It has a place in the designer
-    /// and no size, and a running program does not show it and can neither read nor set its <c>Left</c> and <c>Top</c>. Its
-    /// <c>BackColor</c> is the window colour, and it leaves its silver <c>MaskColor</c> out of its pictures by default. It has no
-    /// default member.
+    /// <c>RDForms.ImageList</c>, MSComctlLib's: the pictures other controls show, in its <c>ListImages</c>, a
+    /// <see cref="ListImages"/>. It has a place in the designer and no size, and a running program does not show it and can neither read
+    /// nor set its <c>Left</c> and <c>Top</c>. Its <c>BackColor</c> is the window colour, and it leaves its silver <c>MaskColor</c> out of
+    /// its pictures by default. It has no default member.
     /// </summary>
     public static readonly ComponentClass ImageList = new("RDForms.ImageList", "ImageList", ComponentKind.Control,
         [P.BackColor, P.ImageWidth, P.ImageHeight, P.MaskColor, P.UseMaskColor, P.ListImages, P.Left, P.Top, P.Tag], [],
         Defaults((P.BackColor, WindowBackground), (P.UseMaskColor, true)), hasExtent: false,
-        notAvailableAtRunTime: [P.Left, P.Top]);
+        methods: [M.ListImages], notAvailableAtRunTime: [P.Left, P.Top]);
 
     /// <summary>
     /// <c>RDForms.DataGrid</c>: a table of texts, with a row for each row of the array a program assigns to its <c>ItemsSource</c>, laid out

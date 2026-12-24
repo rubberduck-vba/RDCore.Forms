@@ -137,7 +137,7 @@ public sealed class RDFormsLibrariesTests
     }
 
     // The step test for MSComctlLib: a property a running program reaches on the modelled ImageList is the OCX's, of the type it declares,
-    // or the extender's; a ListImage's fields are the OCX's ListImage's. MSComctlLib has no additions, so the model gains none.
+    // or the extender's. Its ListImages, and what a ListImage has, are the OCX's too, but that a ListImage's Name is the OCX's Key.
     [TestMethod]
     public void EveryMemberAProgramReachesOnTheImageList_IsTheOcxs()
     {
@@ -148,7 +148,7 @@ public sealed class RDFormsLibrariesTests
         var model = ComponentClasses.ImageList;
         var types = new Dictionary<Type, string>
         {
-            [typeof(short)] = "Integer", [typeof(bool)] = "Boolean", [typeof(FormColor)] = "Long", [typeof(IReadOnlyList<ListImage>)] = "ListImages",
+            [typeof(short)] = "Integer", [typeof(bool)] = "Boolean", [typeof(FormColor)] = "Long",
         };
         static Func<MemberDescription, bool> Getter(string name) =>
             member => member.Kind == MemberKind.PropertyGet && string.Equals(member.Name, name, StringComparison.OrdinalIgnoreCase);
@@ -164,12 +164,10 @@ public sealed class RDFormsLibrariesTests
 
             Assert.AreEqual(declared.Type, types[property.ValueType], property.Name);
         }
-        Assert.IsEmpty(model.Methods);
+        Assert.AreEqual(imageList.Members.Single(Getter("ListImages")).Type, model.Methods.Single().Value!.TypeName);
         Assert.IsEmpty(model.Events);
-        var fields = typeof(ListImage).GetProperties().Select(field => field.Name).ToArray();
-        CollectionAssert.AreEquivalent(new[] { "Picture", "Key", "Tag" }, fields);
-        foreach (var field in fields)
-            Assert.IsTrue(listImage.Members.Any(Getter(field)), $"ListImage.{field}");
+        foreach (var member in Own("ListImage").Members.Select(member => member.Name).Distinct())
+            Assert.IsTrue(listImage.Members.Any(Getter(member == "Name" ? "Key" : member)), $"ListImage.{member}");
         Assert.IsFalse(classes.Any(declared => declared.IsAddition || declared.Members.Any(member => member.IsAddition)));
     }
 
@@ -253,6 +251,8 @@ public sealed class RDFormsLibrariesTests
         + "Width PropertyGet Double, Width PropertyLet Double, AutoSize PropertyGet Boolean, AutoSize PropertyLet Boolean, "
         + "Spring PropertyGet Boolean, Spring PropertyLet Boolean, Alignment PropertyGet Integer, Alignment PropertyLet Integer, "
         + "Icon PropertyGet stdole.StdPicture, Icon PropertyLet stdole.StdPicture, Icon PropertySet stdole.StdPicture, Index PropertyGet Long")]
+    [DataRow("ListImage", "Name PropertyGet String, Name PropertyLet String, Tag PropertyGet String, Tag PropertyLet String, "
+        + "Picture PropertyGet stdole.StdPicture, Picture PropertyLet stdole.StdPicture, Picture PropertySet stdole.StdPicture, Index PropertyGet Long")]
     public void AnItemsClass_HasTheMembersAProgramReaches(string className, string expected)
         => Assert.AreEqual(expected, string.Join(", ", Own(className).Members.Select(member =>
             $"{member.Name} {member.Kind} {(member.Kind == MemberKind.PropertyGet ? member.Type : member.Parameters.Single().Type)}"
@@ -272,6 +272,18 @@ public sealed class RDFormsLibrariesTests
         Assert.AreEqual("StatusBarItems", bar.Members.Single(member => member.Name == "Items").Type);
         Assert.AreEqual(("Item", "RDForms.StatusBarItem", true), (item.Name, item.Type, item.IsByVal));
         Assert.IsFalse(bar.Events.Single(raised => raised.Name == "DblClick").Parameters.Single().IsByVal);
+    }
+
+    [TestMethod]
+    public void AnImageListsListImages_AreAddedAndRemovedByAProgram_AndReadOnly()
+    {
+        var members = Own("ListImages").Members.Select(member =>
+            $"{member.Name}({string.Join(", ", member.Parameters.Select(p => p.IsOptional ? $"[{p.Name}]" : p.Name))}) {member.Type}".TrimEnd());
+        var listImages = Own("ImageList").Members.Single(member => member.Name == "ListImages");
+
+        Assert.AreEqual("Count() Long; Item(Index) ListImage; _NewEnum() Object; Add([Name], [Picture], [Index]) ListImage; Remove(Index); Clear()",
+            string.Join("; ", members));
+        Assert.AreEqual((MemberKind.PropertyGet, "ListImages"), (listImages.Kind, listImages.Type));
     }
 
     // RDForms names a Style for what it styles: its class has the new name only, with VB's type, and VB's class keeps Style and gains nothing.
@@ -650,7 +662,7 @@ public sealed class RDFormsLibrariesTests
 
         Assert.AreSame(library, RDForms());
         CollectionAssert.AreEqual(ComponentClasses.All.Select(modelled => modelled.ClassName).ToArray(), names.Take(ComponentClasses.All.Count).ToArray());
-        CollectionAssert.AreEquivalent(new[] { "Control", "Controls", "Tab", "Tabs", "Pages", "DataObject", "ReturnEffect", "Font", "ListItems", "ListItem", "StatusBarItems", "StatusBarItem" },
+        CollectionAssert.AreEquivalent(new[] { "Control", "Controls", "Tab", "Tabs", "Pages", "DataObject", "ReturnEffect", "Font", "ListItems", "ListItem", "StatusBarItems", "StatusBarItem", "ListImages", "ListImage" },
             names.Skip(ComponentClasses.All.Count).ToArray());
         Assert.IsNull(library.Origin);
         Assert.IsTrue(library.Classes.All(declared => declared.DefaultInterface is null));

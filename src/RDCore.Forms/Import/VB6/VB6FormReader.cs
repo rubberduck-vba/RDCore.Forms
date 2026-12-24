@@ -547,7 +547,8 @@ public static partial class VB6FormReader
         }
 
         // An ImageList's Images: NumListImages, then a ListImage1, ListImage2... bag for each, with its Picture, Key and Object.Tag.
-        // Null, after a diagnostic, where any part of it cannot be read, and the whole bag is kept as text.
+        // Null, after a diagnostic, where any part of it cannot be read, and the whole bag is kept as text. A Key another picture has, without
+        // regard to case, is reported and kept as text, and the picture has no name.
         private IReadOnlyList<ListImage>? ReadImages(DesignerBag bag, ComponentInstance instance)
         {
             var component = instance.ToString();
@@ -572,6 +573,13 @@ public static partial class VB6FormReader
                 if (ReadImage(item, $"{bag.Name}.{name}", component) is not { } image)
                 {
                     return null;
+                }
+
+                if (image.Name.Length > 0 && images.Any(other => other.Name.Equals(image.Name, StringComparison.OrdinalIgnoreCase)))
+                {
+                    diagnostics.Add(VB6ImportDiagnosticKind.InvalidValue, item.Line, $"{bag.Name}.{name}.Key", component);
+                    instance.UnmodelledProperties.Add(new UnmodelledProperty($"{bag.Name}.{name}.Key", image.Name));
+                    image = image with { Name = "" };
                 }
 
                 images.Add(image);
@@ -610,7 +618,7 @@ public static partial class VB6FormReader
                 return null;
             }
 
-            return new ListImage(picture) { Key = key, Tag = tag };
+            return new ListImage(picture) { Name = key, Tag = tag };
         }
 
         private bool ReadObjectPicture(DesignerProperty field, string path, string component, out byte[]? picture)

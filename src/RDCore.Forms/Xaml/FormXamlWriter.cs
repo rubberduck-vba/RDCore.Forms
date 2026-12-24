@@ -213,7 +213,7 @@ internal static class FormXamlWriter
         writer.WriteEndElement();
     }
 
-    // One ListImage for each picture, with its Picture, and its Key and Tag where it has them.
+    // One ListImage for each picture, with its Picture, and its Name and Tag where it has them.
     private static void WriteListImages(XmlWriter writer, ComponentInstance component, string owner)
     {
         writer.WriteStartElement($"{owner}.ListImages", Ns);
@@ -221,7 +221,7 @@ internal static class FormXamlWriter
         {
             writer.WriteStartElement("ListImage", Ns);
             writer.WriteAttributeString("Picture", Convert.ToBase64String(image.Picture));
-            WriteMember(writer, "Key", image.Key, "");
+            WriteMember(writer, "Name", image.Name, "");
             WriteMember(writer, "Tag", image.Tag, "");
             writer.WriteEndElement();
         }

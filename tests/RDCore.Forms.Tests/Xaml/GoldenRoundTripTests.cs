@@ -194,7 +194,7 @@ public sealed class GoldenRoundTripTests
             return [(IReadOnlyList<StatusBarItem>)[new() { Caption = "a <&>" }, new() { Name = "n <&>", Caption = "b", ToolTipText = "tip \"x\"", Tag = "t", Enabled = false,
                 Visible = false, Width = 12.5, AutoSize = true, Spring = true, Alignment = TextAlignment.Center, Icon = TestPictures.Gif1x1 }]];
         if (type == typeof(IReadOnlyList<ListImage>))
-            return [(IReadOnlyList<ListImage>)[new(TestPictures.Bitmap2x2) { Key = "k <&>", Tag = "t \"x\"" }, new(TestPictures.Gif1x1)]];
+            return [(IReadOnlyList<ListImage>)[new(TestPictures.Bitmap2x2) { Name = "k <&>", Tag = "t \"x\"" }, new(TestPictures.Gif1x1)]];
         if (type == typeof(IReadOnlyList<Tab>))
             return [(IReadOnlyList<Tab>)[new("First", "&One <é>") { ToolTipText = "tip \"x\"", Tag = "t" }, new("Second", "") { Enabled = false, Visible = false }]];
         if (type == typeof(IReadOnlyList<Column>))
