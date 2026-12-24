@@ -19,12 +19,8 @@ public sealed class RaisedEventsTests
     public void AnEvent_IsMarkedNotRaised_WhereTheControlsDoNotRaiseIt()
     {
         var named = EventsTheControlsName();
-        // The events that only the UserControl and PropertyPage roots declare are not marked.
-        var classes = ComponentClasses.All.Where(c => c != ComponentClasses.UserControl && c != ComponentClasses.PropertyPage).ToList();
-
         var wrong = typeof(Events).GetFields(BindingFlags.Public | BindingFlags.Static)
             .Select(field => (field.Name, Definition: (EventDefinition)field.GetValue(null)!))
-            .Where(each => classes.Any(c => c.Events.Contains(each.Definition)))
             .Where(each => each.Definition.IsRaised != (named.Contains(each.Name) || ByTheProgram.Contains(each.Name)))
             .Select(each => each.Name);
 

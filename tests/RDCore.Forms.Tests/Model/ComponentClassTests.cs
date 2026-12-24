@@ -40,7 +40,7 @@ public sealed class ComponentClassTests
     }
 
     [TestMethod]
-    public void ATextBox_DeclaresClick_WhichRDFormsRaises() =>
+    public void ATextBox_DeclaresClick() =>
         Assert.IsTrue(ComponentClasses.TextBox.Event("Click") is { IsRaised: true });
 
     // The Data control declares events that nothing raises, its mouse events among them, which other controls raise.

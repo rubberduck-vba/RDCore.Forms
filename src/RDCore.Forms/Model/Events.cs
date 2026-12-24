@@ -159,22 +159,22 @@ public static class Events
     /// <summary>
     /// The user pressed an access key of a UserControl.
     /// </summary>
-    public static readonly EventDefinition AccessKeyPress = new("AccessKeyPress", new EventParameter("KeyAscii", "Integer"));
+    public static readonly EventDefinition AccessKeyPress = new("AccessKeyPress", new EventParameter("KeyAscii", "Integer")) { IsRaised = false };
 
     /// <summary>
     /// An ambient property of a UserControl's container changed.
     /// </summary>
-    public static readonly EventDefinition AmbientChanged = new("AmbientChanged", new EventParameter("PropertyName", "String"));
+    public static readonly EventDefinition AmbientChanged = new("AmbientChanged", new EventParameter("PropertyName", "String")) { IsRaised = false };
 
     /// <summary>
     /// An asynchronous read of a UserControl finished.
     /// </summary>
-    public static readonly EventDefinition AsyncReadComplete = new("AsyncReadComplete", new EventParameter("AsyncProp", "AsyncProperty"));
+    public static readonly EventDefinition AsyncReadComplete = new("AsyncReadComplete", new EventParameter("AsyncProp", "AsyncProperty")) { IsRaised = false };
 
     /// <summary>
     /// An asynchronous read of a UserControl progressed.
     /// </summary>
-    public static readonly EventDefinition AsyncReadProgress = new("AsyncReadProgress", new EventParameter("AsyncProp", "AsyncProperty"));
+    public static readonly EventDefinition AsyncReadProgress = new("AsyncReadProgress", new EventParameter("AsyncProp", "AsyncProperty")) { IsRaised = false };
 
     /// <summary>
     /// A drag ended over the component.
@@ -189,27 +189,27 @@ public static class Events
     /// <summary>
     /// The focus entered a UserControl or one of its controls.
     /// </summary>
-    public static readonly EventDefinition EnterFocus = new("EnterFocus");
+    public static readonly EventDefinition EnterFocus = new("EnterFocus") { IsRaised = false };
 
     /// <summary>
     /// The focus left a UserControl and its controls.
     /// </summary>
-    public static readonly EventDefinition ExitFocus = new("ExitFocus");
+    public static readonly EventDefinition ExitFocus = new("ExitFocus") { IsRaised = false };
 
     /// <summary>
     /// A data-source UserControl is asked for a data member.
     /// </summary>
-    public static readonly EventDefinition GetDataMember = new("GetDataMember", new EventParameter("DataMember", "String"), new EventParameter("Data", "Object"));
+    public static readonly EventDefinition GetDataMember = new("GetDataMember", new EventParameter("DataMember", "String"), new EventParameter("Data", "Object")) { IsRaised = false };
 
     /// <summary>
     /// A UserControl was hidden.
     /// </summary>
-    public static readonly EventDefinition Hide = new("Hide");
+    public static readonly EventDefinition Hide = new("Hide") { IsRaised = false };
 
     /// <summary>
     /// A windowless UserControl is asked whether a point hits it.
     /// </summary>
-    public static readonly EventDefinition HitTest = new("HitTest", X, Y, new EventParameter("HitResult", "Integer"));
+    public static readonly EventDefinition HitTest = new("HitTest", X, Y, new EventParameter("HitResult", "Integer")) { IsRaised = false };
 
     /// <summary>
     /// A form, a UserControl or a PropertyPage was created.
@@ -219,7 +219,7 @@ public static class Events
     /// <summary>
     /// A UserControl placed for the first time sets its properties' defaults.
     /// </summary>
-    public static readonly EventDefinition InitProperties = new("InitProperties");
+    public static readonly EventDefinition InitProperties = new("InitProperties") { IsRaised = false };
 
     /// <summary>
     /// An OLE drag from the component finished.
@@ -259,12 +259,12 @@ public static class Events
     /// <summary>
     /// A UserControl reads its saved properties.
     /// </summary>
-    public static readonly EventDefinition ReadProperties = new("ReadProperties", new EventParameter("PropBag", "PropertyBag"));
+    public static readonly EventDefinition ReadProperties = new("ReadProperties", new EventParameter("PropBag", "PropertyBag")) { IsRaised = false };
 
     /// <summary>
     /// A UserControl was shown.
     /// </summary>
-    public static readonly EventDefinition Show = new("Show");
+    public static readonly EventDefinition Show = new("Show") { IsRaised = false };
 
     /// <summary>
     /// A form, a UserControl or a PropertyPage is about to be destroyed.
@@ -274,17 +274,17 @@ public static class Events
     /// <summary>
     /// A UserControl saves its properties.
     /// </summary>
-    public static readonly EventDefinition WriteProperties = new("WriteProperties", new EventParameter("PropBag", "PropertyBag"));
+    public static readonly EventDefinition WriteProperties = new("WriteProperties", new EventParameter("PropBag", "PropertyBag")) { IsRaised = false };
 
     /// <summary>
     /// A PropertyPage applies its changes to the selected controls.
     /// </summary>
-    public static readonly EventDefinition ApplyChanges = new("ApplyChanges");
+    public static readonly EventDefinition ApplyChanges = new("ApplyChanges") { IsRaised = false };
 
     /// <summary>
     /// A PropertyPage is asked to edit one property.
     /// </summary>
-    public static readonly EventDefinition EditProperty = new("EditProperty", new EventParameter("PropertyName", "String"));
+    public static readonly EventDefinition EditProperty = new("EditProperty", new EventParameter("PropertyName", "String")) { IsRaised = false };
 
     /// <summary>
     /// The selection changed: the selected item of a ListBox or a ComboBox, by the user, from code or as the items change, or the
