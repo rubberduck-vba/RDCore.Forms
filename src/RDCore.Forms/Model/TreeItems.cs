@@ -128,6 +128,9 @@ public sealed class TreeItems : ItemCollection<TreeItem>
 
     private protected override TreeItem? Named(string name) => Index.Named(name)?.Item;
 
+    private protected override IReadOnlyList<ComponentItem> Everything(ComponentItem item) =>
+        [.. TreeItem.Everything([(TreeItem)item]).Select(each => each.Item)];
+
     private protected override ItemCollection? HolderOf(ComponentItem item) =>
         Index.Find(item.Identity) is { } node ? new TreeItems(Component, node.Parent?.Item) : null;
 

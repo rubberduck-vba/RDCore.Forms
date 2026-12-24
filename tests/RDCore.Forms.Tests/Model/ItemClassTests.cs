@@ -249,6 +249,46 @@ public sealed class ItemClassTests
         Assert.AreEqual("a b c 1", $"{string.Join(" ", strip.Get(P.Tabs).Select(each => each.Name))} {strip.Get(P.SelectedIndex)}");
     }
 
+    // What a removal takes out, asked for before it: the item as it is now, then those under it, each before its own.
+    [TestMethod]
+    public void AnItemWithThoseUnderIt_IsWhatItsRemovalTakesOut()
+    {
+        static TreeItem Item(string name, params TreeItem[] under) => new(name) { Name = name, Items = [.. under] };
+        static string Names(IEnumerable<ComponentItem> items) => string.Join(" ", items.Select(item => item.Name));
+        var tree = new ComponentInstance(ComponentClasses.TreeView, "Tree1").Set(P.TreeItems, new[] { Item("a", Item("b", Item("c")), Item("d")), Item("e") });
+        var items = ItemsOf(tree);
+        var held = items[0];
+        var under = ((TreeItem)held).Items[0];
+        ItemClass.Of(held).Member("Tag")!.Assign(tree, held, FormValue.FromString("now"));
+
+        var taken = items.WithThoseUnder(held);
+        var all = Enumerable.Range(0, items.Count).SelectMany(index => items.WithThoseUnder(items[index])).ToArray();
+
+        Assert.AreEqual("a b c d", Names(taken));
+        Assert.AreEqual("now", taken[0].Tag);
+        Assert.AreEqual("a b c d e", Names(all));
+        Assert.IsEmpty(items.WithThoseUnder(under));
+        Assert.AreEqual("b c", Names(TreeItems.Of(tree, (TreeItem)held).WithThoseUnder(under)));
+        items.Remove(0);
+        Assert.AreEqual("a b c d", Names(taken));
+        Assert.IsEmpty(items.WithThoseUnder(held));
+        Assert.IsTrue(taken.All(item => ItemClass.Of(item).Member("Index")!.Read(tree, item) == FormValue.FromLong(-1)));
+    }
+
+    [TestMethod]
+    [DataRow("ListItem")]
+    [DataRow("StatusBarItem")]
+    [DataRow("ListImage")]
+    [DataRow("Tab")]
+    public void AnItemOfAFlatList_IsAlone_AndOneOfAnotherCollectionIsNone(string className)
+    {
+        var items = ItemsOf(Components[className]());
+
+        Assert.AreSame(items[1], items.WithThoseUnder(items[1]).Single());
+        Assert.IsEmpty(items.WithThoseUnder(ItemsOf(Components[className]())[1]));
+        Assert.IsEmpty(items.WithThoseUnder(ItemsOf(Components["TreeItem"]())[1]));
+    }
+
     // The tabs a TabStrip has by default, and those a copy of it has, are its own.
     [TestMethod]
     public void TwoTabStrips_HaveNoTabOfTheSameIdentity()

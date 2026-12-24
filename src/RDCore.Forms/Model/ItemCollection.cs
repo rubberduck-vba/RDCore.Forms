@@ -94,6 +94,24 @@ public abstract class ItemCollection
     /// </exception>
     public abstract void Clear();
 
+    /// <summary>
+    /// An item of these and all those under it, however deep: what removing it takes out. To know what <see cref="Clear"/> takes out, ask for each.
+    /// </summary>
+    /// <param name="item">The item, as it is or as it was before it was changed or moved.</param>
+    /// <returns>
+    /// The items as they are now, which a later change leaves as they are: the item first, then those under it in their order, each before the ones
+    /// under it. None where the item is not one of these: it was removed, it is under one of them, or it is another collection's.
+    /// </returns>
+    /// <exception cref="ArgumentNullException"><paramref name="item"/> is <see langword="null"/>.</exception>
+    public IReadOnlyList<ComponentItem> WithThoseUnder(ComponentItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return IndexOf(item) is >= 0 and var index ? Everything(this[index]) : [];
+    }
+
+    // An item of these, then those under it, in the order of WithThoseUnder. Only a class whose items can be under one another has more than the item.
+    private protected virtual IReadOnlyList<ComponentItem> Everything(ComponentItem item) => [item];
+
     // The index of an item, by its identity, or -1 when it is none of these.
     internal abstract int IndexOf(ComponentItem item);
 
