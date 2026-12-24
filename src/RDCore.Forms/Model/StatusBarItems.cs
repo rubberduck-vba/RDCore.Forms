@@ -63,5 +63,5 @@ public sealed class StatusBarItems : ItemCollection<StatusBarItem>
 
     private protected override StatusBarItem Checked(StatusBarItem item, StatusBarItem current) =>
         !item.HasValidLayout ? throw new FormErrorException(FormError.InvalidPropertyValue)
-        : IsNoIcon(item.Icon, current.Icon) ? item with { Icon = null } : item;
+        : item with { Icon = FormPictures.IconOf(item.Icon, current.Icon) };
 }

@@ -4,7 +4,14 @@ namespace RDCore.Forms.Model;
 /// The items of a ListBox or ComboBox, in their order, as a program reaches them: its <c>Items</c>.
 /// </summary>
 /// <remarks>
+/// <para>
 /// Items are added and removed by the list's own <c>AddItem</c>, <c>RemoveItem</c> and <c>Clear</c> (<see cref="Methods"/>).
+/// </para>
+/// <para>
+/// <c>Replace</c> puts an item whose <see cref="ListItem.Icon"/> has no bytes there with none. A <see cref="ListItem.Value"/> that is an
+/// object, <c>Nothing</c> included, or an array is error 13, Type mismatch, and an icon that <see cref="FormPictures.Inspect"/> refuses is
+/// 481, Invalid picture, unless the item there has it.
+/// </para>
 /// </remarks>
 public sealed class ListItems : ItemCollection<ListItem>
 {
@@ -28,21 +35,7 @@ public sealed class ListItems : ItemCollection<ListItem>
         return new ListItems(component);
     }
 
-    /// <inheritdoc/>
-    /// <remarks>
-    /// An item whose <see cref="ListItem.Icon"/> has no bytes is put there with none. A <see cref="ListItem.Value"/> that is an object,
-    /// <c>Nothing</c> included, or an array is error 13, Type mismatch, and an icon that <see cref="FormPictures.Inspect"/> refuses is 481,
-    /// Invalid picture, unless the item there has it.
-    /// </remarks>
-    public override void Replace(int index, ListItem item)
-    {
-        ArgumentNullException.ThrowIfNull(item);
-        _ = this[index];
-        if (item.Value.Kind is FormValueKind.Object or FormValueKind.Array)
-            throw new FormErrorException(FormError.TypeMismatch);
-        base.Replace(index, item);
-    }
-
     private protected override ListItem Checked(ListItem item, ListItem current) =>
-        IsNoIcon(item.Icon, current.Icon) ? item with { Icon = null } : item;
+        item.Value.Kind is FormValueKind.Object or FormValueKind.Array ? throw new FormErrorException(FormError.TypeMismatch)
+        : item with { Icon = FormPictures.IconOf(item.Icon, current.Icon) };
 }

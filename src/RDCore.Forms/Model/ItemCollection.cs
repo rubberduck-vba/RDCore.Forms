@@ -83,7 +83,7 @@ public abstract class ItemCollection<T> : IReadOnlyList<T> where T : ComponentIt
     /// No item has the index: 381, Invalid property array index, or 5 for <see cref="Tabs"/>. Another item has the new one's name, compared
     /// without regard to case: 5, Invalid procedure call or argument. An item's class refuses other values with errors of its own. Nothing changes.
     /// </exception>
-    public virtual void Replace(int index, T item)
+    public void Replace(int index, T item)
     {
         ArgumentNullException.ThrowIfNull(item);
         var current = this[index];
@@ -137,13 +137,6 @@ public abstract class ItemCollection<T> : IReadOnlyList<T> where T : ComponentIt
         items.RemoveAt(index);
         Component.Set(property, items);
     }
-
-    // Whether an item's icon has no bytes, which is none. One that is no picture is 481, but one of the form's file stays the item's as its
-    // other members change.
-    private protected static bool IsNoIcon(byte[]? icon, byte[]? current) =>
-        icon is { Length: > 0 } && !ReferenceEquals(icon, current) && FormPictures.Inspect(icon, out _) is { } refused
-            ? throw new FormErrorException(refused)
-            : icon is { Length: 0 };
 
     private void RefuseNameOfAnother(T item, int index)
     {
