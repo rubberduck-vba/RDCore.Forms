@@ -164,6 +164,9 @@ internal sealed class ClipboardCalls(IClipboard clipboard, bool dispatchesMessag
         }
     }
 
+    // These two return once the work is over or given up on, so there is nothing to await.
+#pragma warning disable VSTHRD200
+
     // Runs what the work posts and nothing else, so no click, key or paint comes in the middle of the program's call. What a work given up on posts later is
     // never run: a write the program was told had failed does not come after it.
     private Task ServeUntilEnd(Func<Task> start)
@@ -204,6 +207,8 @@ internal sealed class ClipboardCalls(IClipboard clipboard, bool dispatchesMessag
             Dispatcher.UIThread.PushFrame(frame);
         return work;
     }
+
+#pragma warning restore VSTHRD200
 
     private const string BusyMessage = "Another program holds the clipboard, or did not answer in time.";
 

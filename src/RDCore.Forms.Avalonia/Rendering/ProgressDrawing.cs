@@ -72,7 +72,8 @@ internal static class ProgressDrawing
         if (owed)
         {
             owed = false;
-            sent = ElementComposition.GetElementVisual(window.View)?.Compositor.RequestCommitAsync() ?? Task.CompletedTask;
+            var compositor = ElementComposition.GetElementVisual(window.View)?.Compositor;
+            sent = compositor is null ? Task.CompletedTask : compositor.RequestCommitAsync();
         }
         // Avalonia draws after the input where no input was handled for a second, which would be never here. A layout is not put off.
         window.View.InvalidateArrange();
