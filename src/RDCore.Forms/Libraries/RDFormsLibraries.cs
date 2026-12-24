@@ -143,6 +143,19 @@ public sealed class RDFormsLibraries : ILibrarySource
             && declared.Events.Any(raised => string.Equals(raised.Name, eventName, StringComparison.OrdinalIgnoreCase));
     }
 
+    // Whether a class of a legacy library (VB, MSComctlLib or MSForms) has a property that is not hidden, as its type library declares
+    // it, before RDForms' additions.
+    internal static bool DeclaresProperty(string library, string className, string propertyName)
+    {
+        var exported = string.Equals(library, VB, StringComparison.OrdinalIgnoreCase) ? Instance.exportedVB.Value
+            : string.Equals(library, MSComctlLib, StringComparison.OrdinalIgnoreCase) ? Instance.commonControls.Value
+            : string.Equals(library, MSForms, StringComparison.OrdinalIgnoreCase) ? Instance.msforms.Value
+            : null;
+        return exported is not null && ClassOf(exported, className) is { } declared
+            && declared.Members.Any(member => member.Kind is MemberKind.PropertyGet or MemberKind.PropertyLet or MemberKind.PropertySet
+                && !member.IsHidden && string.Equals(member.Name, propertyName, StringComparison.OrdinalIgnoreCase));
+    }
+
     // A library's description as rdc export-library wrote it, from the embedded <name>.json.
     private static LibraryDescription Exported(string name)
     {

@@ -59,7 +59,19 @@ Une valeur n'est affectée que si elle diffère de la valeur par défaut de la c
 
 ## Ce qui est gardé, signalé et laissé de côté
 
-Une lecture ne lève pas d'exception pour ce que contient un fichier. Une propriété que le modèle n'a pas est gardée comme `UnmodelledProperty` et n'est pas signalée, comme le fait le lecteur VB6.
+Une lecture ne lève pas d'exception pour ce que contient un fichier. Une propriété que le modèle n'a pas est gardée comme `UnmodelledProperty`. Elle est signalée comme `UnmodelledProperty`, une fois pour chaque propriété d'un formulaire ou d'un contrôle, quand MSForms la déclare pour la classe, ou pour `Control`, et que sa valeur n'est pas celle que le concepteur de formulaires donne à un nouveau. Dans le bloc de conception, chaque ligne gardée est signalée, sauf `TypeInfoVer`, propre au VBE, et `ShowModal`, que `rdc port` applique au `Show` du formulaire.
+
+Les valeurs du concepteur, qui ne sont pas toujours les valeurs par défaut du format de fichier (un nouveau ComboBox enregistre `MatchEntry` 1, alors que la valeur par défaut du format est 2), sont :
+
+|Valeur par défaut|Propriétés|
+|---|---|
+|False|`AutoSize`, `AutoTab`, `EnterKeyBehavior`, `TabKeyBehavior`, `ColumnHeads`, `MatchRequired`, `Locked`, `PictureTiling`, `TripleState`; le `WordWrap` d'un CommandButton.|
+|True|`AutoWordSelect`, `HideSelection`, `IntegralHeight`, `TakeFocusOnClick`, `ProportionalThumb`, `SelectionMargin`; `WordWrap` ailleurs.|
+|0|`BorderStyle`, `Cycle`, `PictureSizeMode`, `ListStyle`, `ListWidth`, `MaxLength`, `EnterFieldBehavior`, `DragBehavior`, `TransitionEffect`, `TransitionPeriod`, `ScrollBars`, `ScrollLeft`, `ScrollTop`, `ScrollWidth`, `ScrollHeight`, `IMEMode`; le `MatchEntry` d'un ListBox.|
+|1|`Alignment`, `BackStyle`, `BoundColumn`, `ColumnCount`, `DropButtonStyle`, `TextAlign`; le `MatchEntry` d'un ComboBox.|
+|Autres|Le `TextAlign` 2 d'un ToggleButton, `PictureAlignment` 2, `ShowDropButtonWhen` 2, `KeepScrollBarsVisible` 3, `PicturePosition` 7, `ListRows` 8, `Delay` 50, `Zoom` 100, `TextColumn` -1, `ColumnWidths` et `GroupName` vides, `BorderColor` `&H80000006&` (`&H80000012&` sur un UserForm ou un Frame), le `ForeColor` `&H80000012&` d'un CommandButton, le `BackColor` `&H8000000F&` d'une Image.|
+
+Une propriété que ce tableau ne nomme pas est signalée quand les données de conception l'enregistrent. Les `ScrollWidth` et `ScrollHeight` d'une Page ne sont signalés que quand les données les enregistrent. `VerticalScrollBarSide` et `TripleState` ne sont pas lus dans les données de conception, donc ils ne sont pas signalés.
 
 |Diagnostic|Gravité|Ce que fait le lecteur|
 |---|---|---|
@@ -67,11 +79,12 @@ Une lecture ne lève pas d'exception pour ce que contient un fichier. Une propri
 |`MalformedLine`|Warning|La ligne est laissée de côté.|
 |`MissingCompanion`, `UnreadableDesignerData`|Warning|Le formulaire est lu à partir de son seul bloc de conception, sans contrôles.|
 |`UnmodelledClass`|Information|Le contrôle est gardé comme `UnmodelledComponent`, sans texte : ses données de conception sont binaires. Les contrôles qu'il contient sont laissés de côté.|
-|`InvalidValue`|Warning|Une valeur que la propriété RDForms ne peut pas contenir, comme une couleur hors des couleurs OLE, est gardée sous forme de texte.|
+|`InvalidValue`|Warning|Une valeur que la propriété RDForms ne peut pas contenir, comme une couleur hors des couleurs OLE, ou un `Caption`, un `StartUpPosition`, un `Tag` ou un rectangle client illisible du bloc de conception, est gardée sous forme de texte.|
 |`ValueNotPorted`|Warning|Une valeur sans équivalent RDForms, comme un `SpecialEffect` en relief, un `GroupName`, ou l'image d'un CheckBox ou d'un OptionButton, est gardée sous forme de texte.|
 |`NotImplemented`|Warning|Un `Zoom` ou un `IMEMode` autre que sa valeur par défaut est gardé sous forme de texte.|
 |`MetafilePicture`|Warning|L'image est gardée mais pas dessinée.|
 |`AcceleratorNotInCaption`|Warning|La légende n'a pas de touche d'accès.|
+|`UnmodelledProperty`|Warning|Une propriété que RDForms n'a pas est gardée sous forme de texte et n'a aucun effet.|
 |`UnresolvedDataSource`|Warning|Le `ControlSource` ou le `RowSource` est gardé sous forme de texte. Son `Port` est le diagnostic de portage RDC40007.|
 
 ---

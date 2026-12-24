@@ -90,7 +90,8 @@ public sealed class MSFormsFormReaderTests
         Assert.AreEqual(new FormFont("Tahoma", 7.8, FormFont.NormalWeight, false, false, false, 0), root.Get(P.Font));
         Assert.StartsWith("Attribute VB_Name = \"Resources\"", import.ModuleText);
         Assert.AreEqual(11, import.ModuleLine);
-        Assert.IsEmpty(import.Diagnostics, string.Join("\n", import.Diagnostics));
+        CollectionAssert.AreEquivalent(new[] { "ValidationErrorIcon.BorderColor", "ValidationErrorIcon.BackStyle" }, Unmodelled(import));
+        Assert.HasCount(2, import.Diagnostics);
     }
 
     // the size is in DIP, and the form keeps the default scale, twips, which the port map's inside size is in.
@@ -283,15 +284,24 @@ public sealed class MSFormsFormReaderTests
         CollectionAssert.AreEqual(new[] { "OptionButton1", "OptionButton2" }, Find(import, "OptionsFrame").Contents.Select(c => c.Name).ToArray());
     }
 
-    // The same properties with one value set, as the file would store it: the SDK's property bag has no public constructor, so it is made
-    // with the two dictionaries its own constructor takes.
-    private static MSFormsProperties WithValue(MSFormsProperties properties, string name, object value)
+    // The same properties with one value set, as the file would store it, or as its default where it is not stored: the SDK's property
+    // bag has no public constructor, so it is made with the two dictionaries its own constructor takes.
+    private static MSFormsProperties WithValue(MSFormsProperties properties, string name, object value, bool isStored = true)
     {
         var constructor = typeof(MSFormsProperties).GetConstructors(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic
             | System.Reflection.BindingFlags.Public).Single();
         var all = properties.Names.ToDictionary(known => known, known => properties.TryGet(known, out object? held) ? held! : 0);
         var stored = properties.Stored.ToDictionary(known => known.Key, known => known.Value);
-        all[name] = stored[name] = value;
+        all[name] = value;
+        if (isStored)
+        {
+            stored[name] = value;
+        }
+        else
+        {
+            stored.Remove(name);
+        }
+
         var arguments = constructor.GetParameters().Select(parameter => parameter.ParameterType == typeof(MSFormsControlKind) ? properties.Kind
             : (object)(parameter.Name!.Contains("stored", StringComparison.OrdinalIgnoreCase) ? stored : all)).ToArray();
         return (MSFormsProperties)constructor.Invoke(arguments);
@@ -335,8 +345,8 @@ public sealed class MSFormsFormReaderTests
         var companion = Patched(Bytes("Resources.frx"), [0x42, 0x4D, 0x36, 0x03, 0x00, 0x00], [0xD7, 0xCD, 0xC6, 0x9A]);
         var import = MSFormsFormReader.Read(Text("Resources.frm"), companion);
 
-        var reported = import.Diagnostics.Single();
-        Assert.AreEqual(MSFormsImportDiagnosticKind.MetafilePicture, reported.Kind);
+        Assert.HasCount(3, import.Diagnostics);
+        var reported = import.Diagnostics.Single(d => d.Kind == MSFormsImportDiagnosticKind.MetafilePicture);
         Assert.AreEqual("ValidationErrorIcon", reported.Component);
         Assert.AreEqual("Picture", reported.Property);
         Assert.IsNotNull(Find(import, "ValidationErrorIcon").Get(P.Picture));
@@ -542,5 +552,159 @@ public sealed class MSFormsFormReaderTests
         });
 
         Assert.IsNotNull(shown);
+    }
+
+    // Each property a report is about, as Component.Property, in the order reported.
+    private static string[] Unmodelled(MSFormsFormImport import) =>
+        [.. import.Diagnostics.Where(d => d.Kind == MSFormsImportDiagnosticKind.UnmodelledProperty).Select(d => d.Component + "." + d.Property)];
+
+    private static MSFormsFormImport With(string control, string name, object value, bool isStored = true) =>
+        AllControls(c => c.Name == control ? c with { Properties = WithValue(c.Properties, name, value, isStored) } : c);
+
+    [TestMethod]
+    public void ExampleView_ReportsTheFourPropertiesItSets()
+    {
+        var import = MSFormsFormReader.Read(Text("ExampleView.frm"), Bytes("ExampleView.frx"));
+
+        CollectionAssert.AreEquivalent(
+            new[] { "OptionsFrame.BorderStyle", "OptionButton1.BackStyle", "OptionButton2.BackStyle", "ComboBox1.BorderStyle" },
+            Unmodelled(import));
+        var reported = import.Diagnostics.Single(d => d.Component == "OptionButton1");
+        Assert.AreEqual(MSFormsImportSeverity.Warning, reported.Severity);
+        Assert.AreEqual("The BackStyle of OptionButton1, 0, is not in RDForms, so it is kept as text and has no effect.", reported.Message);
+        Assert.IsTrue(Find(import, "OptionButton1").UnmodelledProperties.Any(p => p.Name == "BackStyle"));
+    }
+
+    [TestMethod]
+    public void TheReportOfAPropertyRDFormsDoesNotHave_IsFrenchInFrench()
+    {
+        var culture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = new CultureInfo("fr-CA");
+
+            var reported = With("Go", "WordWrap", true).Diagnostics.Single();
+
+            Assert.AreEqual("La propriété WordWrap de Go, True, n'existe pas dans RDForms, donc elle est conservée sous forme de texte et n'a aucun effet.",
+                reported.Message);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = culture;
+        }
+    }
+
+    // A new ComboBox stores MatchEntry 1 and a new ListBox 0: one that stores none has the file's default, 2, which was set.
+    [TestMethod]
+    [DataRow("Choices", DisplayName = "ComboBox")]
+    [DataRow("Items", DisplayName = "ListBox")]
+    public void AMatchEntryOfNone_WhichTheDataDoesNotStore_IsReportedAndKept(string name)
+    {
+        var import = With(name, "MatchEntry", 2, isStored: false);
+
+        CollectionAssert.AreEqual(new[] { name + ".MatchEntry" }, Unmodelled(import));
+        Assert.AreEqual("2", Find(import, name).UnmodelledProperties.Single(p => p.Name == "MatchEntry").Text);
+    }
+
+    // Go is a CommandButton, Picture1 an Image, Entry a TextBox, Page1 a Page, Option1 an OptionButton, Scroller a ScrollBar.
+    [TestMethod]
+    [DataRow("Go", "ForeColor", 0x80000012u, true, false, DisplayName = "a CommandButton's ForeColor by default")]
+    [DataRow("Go", "ForeColor", 0x000000FFu, true, true, DisplayName = "a CommandButton's red ForeColor")]
+    [DataRow("Go", "WordWrap", false, true, false, DisplayName = "a CommandButton does not wrap by default")]
+    [DataRow("Go", "WordWrap", true, true, true, DisplayName = "a CommandButton set to wrap")]
+    [DataRow("Picture1", "BackColor", 0x8000000Fu, true, false, DisplayName = "an Image's BackColor by default")]
+    [DataRow("Picture1", "BackColor", 0x000000FFu, true, true, DisplayName = "an Image's red BackColor")]
+    [DataRow("Page1", "PictureSizeMode", 0, true, false, DisplayName = "a Page's PictureSizeMode by default")]
+    [DataRow("Page1", "PictureSizeMode", 1, true, true, DisplayName = "a Page's stretched picture")]
+    [DataRow("Page1", "ScrollWidth", 113.4, false, false, DisplayName = "the logical size a Page does not store")]
+    [DataRow("Page1", "ScrollWidth", 200.0, true, true, DisplayName = "a Page's stored ScrollWidth")]
+    [DataRow("Scroller", "BackColor", 0x000000FFu, true, true, DisplayName = "a name with no known default, stored")]
+    [DataRow("Scroller", "BackColor", 0x8000000Fu, false, false, DisplayName = "a name with no known default, not stored")]
+    [DataRow("Entry", "SelectionMargin", true, true, false, DisplayName = "a TextBox's SelectionMargin by default")]
+    [DataRow("Entry", "SelectionMargin", false, true, true, DisplayName = "a TextBox with no SelectionMargin")]
+    [DataRow("Option1", "Alignment", 1, true, false, DisplayName = "an OptionButton's Alignment by default")]
+    [DataRow("Option1", "Alignment", 0, true, true, DisplayName = "an OptionButton's caption on the left")]
+    [DataRow("Go", "Nonsense", 1, true, false, DisplayName = "a name MSForms does not declare")]
+    public void APropertyRDFormsDoesNotHave_IsReported_WhereItsValueIsNotTheDesignersDefault(string name, string property, object value,
+        bool isStored, bool reported)
+    {
+        var import = With(name, property, value, isStored);
+
+        CollectionAssert.AreEqual(reported ? new[] { name + "." + property } : [], Unmodelled(import));
+        Assert.AreEqual(reported || isStored, Find(import, name).UnmodelledProperties.Any(p => p.Name == property));
+    }
+
+    [TestMethod]
+    public void ACaptionAnAcceleratorAndAPicture_OnAClassWithout_AreReported()
+    {
+        var picture = MSFormsReader.Read(Bytes("Resources.frx")).Form.DescendantsAndSelf()
+            .Single(control => control.Name == "ValidationErrorIcon").Properties.Get<MSFormsPicture>("Picture");
+
+        var import = AllControls(control => control.Name == "Entry"
+            ? control with { Properties = WithValue(WithValue(WithValue(control.Properties, "Caption", "Name"), "Accelerator", 'N'), "Picture", picture) }
+            : control);
+
+        CollectionAssert.AreEquivalent(new[] { "Entry.Caption", "Entry.Accelerator", "Entry.Picture" }, Unmodelled(import));
+    }
+
+    // A ScrollBar has no ToolTipText, a CommandButton no HelpContextID, and a TextBox is no Default button.
+    [TestMethod]
+    [DataRow("Scroller", "ControlTipText")]
+    [DataRow("Go", "HelpContextID")]
+    [DataRow("Entry", "Default")]
+    public void ASiteSettingAClassLacks_IsReported(string name, string property)
+    {
+        var import = AllControls(Site(name, site => property switch
+        {
+            "ControlTipText" => site with { ControlTipText = "Slide" },
+            "HelpContextID" => site with { HelpContextId = 7 },
+            _ => site with { Default = true },
+        }));
+
+        CollectionAssert.AreEqual(new[] { name + "." + property }, Unmodelled(import));
+    }
+
+    [TestMethod]
+    public void ADesignerBlockLineTheReaderDoesNotRead_IsReportedOnce_ExceptTheVBEsOwnAndShowModal()
+    {
+        var import = MSFormsFormReader.Read(UserForm("UserForm1", "ShowModal       =   0   'False", "TypeInfoVer     =   12",
+            "WhatsThisButton =   -1  'True", "WhatsThisButton =   -1  'True"));
+
+        CollectionAssert.AreEqual(new[] { "UserForm1.WhatsThisButton" }, Unmodelled(import));
+        Assert.Contains("The WhatsThisButton of UserForm1, -1, is not", import.Diagnostics
+            .Single(d => d.Kind == MSFormsImportDiagnosticKind.UnmodelledProperty).Message);
+        CollectionAssert.AreEqual(new[] { "ShowModal", "TypeInfoVer", "WhatsThisButton", "WhatsThisButton" },
+            import.Form!.Root.UnmodelledProperties.Select(p => p.Name).ToArray());
+    }
+
+    [TestMethod]
+    public void ADesignerBlocksTag_IsTheFormsTag()
+    {
+        var import = MSFormsFormReader.Read(UserForm("UserForm1", "Tag             =   \"main\""));
+
+        Assert.AreEqual("main", import.Form!.Root.Get(P.Tag));
+        Assert.IsEmpty(Unmodelled(import));
+    }
+
+    [TestMethod]
+    public void ColumnWidths_AreReportedAsTheDesignerWritesThem_AndNotWhereNoneIsSet()
+    {
+        var set = With("Choices", "ColumnWidths", new double[] { 36, -1, 71.998 });
+
+        Assert.Contains("The ColumnWidths of Choices, 36 pt;;72 pt, is not", set.Diagnostics.Single().Message);
+        Assert.IsEmpty(Unmodelled(With("Choices", "ColumnWidths", new double[] { -1, -1 })));
+    }
+
+    [TestMethod]
+    [DataRow("Caption         =   5", "Caption")]
+    [DataRow("StartUpPosition =   9", "StartUpPosition")]
+    [DataRow("Tag             =   5", "Tag")]
+    public void ADesignerBlockValueThatCannotBeRead_IsAnInvalidValue(string line, string property)
+    {
+        var import = MSFormsFormReader.Read(UserForm("UserForm1", line));
+
+        var reported = import.Diagnostics.Single(d => d.Property == property);
+        Assert.AreEqual(MSFormsImportDiagnosticKind.InvalidValue, reported.Kind);
+        Assert.IsEmpty(Unmodelled(import));
     }
 }

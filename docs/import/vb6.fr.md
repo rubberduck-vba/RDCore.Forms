@@ -51,9 +51,10 @@ Une lecture ne lève pas d'exception à cause du contenu d'un fichier. Elle cons
 |`MissingCompanion`, `MissingRecord`|Avertissement|La propriété garde sa valeur par défaut, et sa citation est conservée sous forme d'`UnmodelledProperty`.|
 |`MisplacedComponent`|Avertissement|Un composant placé dans un autre qui ne peut pas le contenir est placé dans le conteneur englobant le plus proche qui le peut, à sa position écrite; un contrôle écrit à l'intérieur d'un Timer est plutôt placé au `Left` et au `Top` du Timer ajoutés aux siens, comme VB6 le place.|
 |`UnmodelledClass`|Information|Le composant est conservé sous forme d'`UnmodelledComponent`, avec son texte.|
+|`UnmodelledProperty`|Avertissement|Une propriété ou un sac de propriétés que VB6 déclare pour la classe et que le modèle n'a pas, comme le `ControlBox` d'un formulaire, est conservé sous forme d'`UnmodelledProperty` et n'a aucun effet.|
 |`UnreadLibraryReference`, `UnmodelledHeaderLine`|Information|La ligne d'en-tête est conservée dans `UnmodelledHeader`.|
 
-Une propriété ou un sac de propriétés que le modèle n'a pas est conservé sous forme d'`UnmodelledProperty`, sans être signalé. La ligne `VERSION` est omise. Une propriété qu'un bloc définit deux fois prend la valeur de sa dernière ligne.
+Une propriété ou un sac de propriétés que le modèle n'a pas est conservé sous forme d'`UnmodelledProperty`. Il est signalé comme `UnmodelledProperty` quand VB6 le déclare comme propriété de la classe, une fois pour chaque propriété d'un composant, avec la valeur qu'écrit le fichier; un sac de propriétés est signalé sans sa valeur. Ce que seul le concepteur écrit, comme `_ExtentX` ou `LockControls`, n'est pas signalé, pas plus que le `LinkTopic` de la racine, que VB6 écrit dans chaque formulaire. VB6 n'écrit pas les valeurs par défaut dans le fichier : une telle ligne est donc signalée même si elle écrit la valeur par défaut. La ligne `VERSION` est omise. Une propriété qu'un bloc définit deux fois prend la valeur de sa dernière ligne.
 
 ## Positions et polices
 
