@@ -578,8 +578,8 @@ public sealed class RDFormsLibraries : ILibrarySource
         "Project1"));
 
     // A property's accessors: those of a member of its name on another of VB6.OLB's classes, or a Property Get with a Property Let (or Set) of the
-    // model's type. A property that shares a name only has the model's type: a ProgressBar's Value is no Boolean, as a CommandButton's is, its Min and
-    // Max are no Integer, as a scroll bar's are, and an Orientation is not the Printer's.
+    // model's type. A property that shares only a name has the model's type: a ProgressBar's Value is a Double where a CommandButton's is a Boolean, its
+    // Min and Max are Doubles where a scroll bar's are Integers, and an Orientation is not the Printer's.
     private static IEnumerable<MemberDescription> PropertyAccessors(PropertyDefinition property, bool readOnly, LibraryDescription exported)
     {
         if (SharedAccessors(property.Name, exported) is { } shared && property.ValueType != typeof(ControlOrientation)
