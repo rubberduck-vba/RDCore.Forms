@@ -135,7 +135,7 @@ public sealed class MSFormsFormReaderTests
         {
             ("Caption1", "RDForms.Label"), ("Entry", "RDForms.TextBox"), ("Choices", "RDForms.ComboBox"), ("Items", "RDForms.ListBox"),
             ("Toggle1", "RDForms.CheckBox"), ("Option1", "RDForms.OptionButton"), ("Go", "RDForms.CommandButton"),
-            ("Scroller", "RDForms.VScrollBar"), ("Picture1", "RDForms.Image"), ("Outer", "RDForms.Frame"), ("Inner", "RDForms.Frame"),
+            ("Scroller", "RDForms.ScrollBar"), ("Picture1", "RDForms.Image"), ("Outer", "RDForms.Frame"), ("Inner", "RDForms.Frame"),
             ("Switch", "RDForms.ToggleButton"), ("Spinner", "RDForms.SpinButton"), ("Tabs", "RDForms.TabStrip"), ("Pages", "RDForms.MultiPage"),
             ("Page1", "RDForms.Page"), ("Page2", "RDForms.Page"),
         })
@@ -250,6 +250,22 @@ public sealed class MSFormsFormReaderTests
         Assert.IsEmpty(import.Diagnostics.Where(d => d.Component == "Spinner"), string.Join("\n", import.Diagnostics));
     }
 
+    // a ScrollBar is an RDForms.ScrollBar with the Orientation its form stores.
+    [TestMethod]
+    [DataRow(-1, ControlOrientation.Auto)]
+    [DataRow(0, ControlOrientation.Vertical)]
+    [DataRow(1, ControlOrientation.Horizontal)]
+    public void AScrollBar_KeepsItsOrientation(int stored, ControlOrientation expected)
+    {
+        var import = AllControls(control => control.Name == "Scroller"
+            ? control with { Properties = WithValue(control.Properties, "Orientation", stored) } : control);
+        var scroller = Find(import, "Scroller");
+
+        Assert.AreSame(ComponentClasses.ScrollBar, scroller.Class);
+        Assert.AreEqual(expected, scroller.Get(P.Orientation));
+        Assert.IsEmpty(import.Diagnostics.Where(d => d.Component == "Scroller"), string.Join("\n", import.Diagnostics));
+    }
+
     [TestMethod]
     public void TheDesignerBlocksOwnSettings_AreKept_AndAFormsCaptionIsLiteral()
     {
@@ -279,6 +295,16 @@ public sealed class MSFormsFormReaderTests
         var arguments = constructor.GetParameters().Select(parameter => parameter.ParameterType == typeof(MSFormsControlKind) ? properties.Kind
             : (object)(parameter.Name!.Contains("stored", StringComparison.OrdinalIgnoreCase) ? stored : all)).ToArray();
         return (MSFormsProperties)constructor.Invoke(arguments);
+    }
+
+    // fmAlignmentLeft, 0, has the caption on the left, so the box on the right.
+    [TestMethod]
+    public void AStoredCaptionsSide_IsTheBoxsOtherSide()
+    {
+        var import = AllControls(control => control.Name == "Option1"
+            ? control with { Properties = WithValue(control.Properties, "Alignment", 0) } : control);
+
+        Assert.AreEqual(CheckAlign.Right, Find(import, "Option1").Get(P.CheckAlign));
     }
 
     // a stored PictureSizeMode is read as the model's enum of the same value, with no diagnostic, whichever of its values it is.
@@ -374,7 +400,7 @@ public sealed class MSFormsFormReaderTests
         Assert.AreEqual("RDC40007", reported.Port!.Code);
     }
 
-    // a TextBox and a ComboBox keep their text as their Value, which the port map gives to Text. No fixture's TextBox or ComboBox stores
+    // a TextBox and a ComboBox keep their text as their Value, as RDForms' do. No fixture's TextBox or ComboBox stores
     // one, so each is given the properties of the CheckBox, which shares their structure ([MS-OFORMS] 2.2.5) and stores its Value.
     [TestMethod]
     [DataRow("Entry", DisplayName = "TextBox")]
@@ -387,7 +413,7 @@ public sealed class MSFormsFormReaderTests
         var import = AllControls(control => control.Name == name ? control with { Properties = checkBox.Properties } : control);
 
         var instance = Find(import, name);
-        Assert.AreEqual("0", instance.Get(P.Text));
+        Assert.AreEqual("0", instance.Get(P.TextValue));
         Assert.IsFalse(instance.UnmodelledProperties.Any(p => p.Name == "Value"));
     }
 

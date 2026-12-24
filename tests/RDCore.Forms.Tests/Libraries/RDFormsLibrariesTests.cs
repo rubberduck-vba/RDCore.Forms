@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using RDCore.Forms.Libraries;
 using RDCore.Forms.Model;
 using RDCore.Forms.Porting;
@@ -49,6 +50,16 @@ public sealed class RDFormsLibrariesTests
         "UserControl.DefaultCancel", "UserControl.EditAtDesignTime", "UserControl.ForwardFocus", "UserControl.InvisibleAtRuntime", "UserControl.Public",
         "UserControl.ToolboxBitmap", "UserControl.Windowless", "UserControl.Left", "UserControl.Top", "PropertyPage.Left", "PropertyPage.Top",
     ];
+
+    // The names RDForms gives members of VB6.OLB, and the members of a list that give RDForms' own objects and their values.
+    private static readonly string[] RDFormsNames = ["ListBox.SelectedIndex", "ListBox.ItemCount", "ComboBox.SelectedIndex", "ComboBox.ItemCount",
+        "DriveListBox.SelectedIndex", "DriveListBox.ItemCount", "DirListBox.SelectedIndex", "DirListBox.ItemCount",
+        "FileListBox.SelectedIndex", "FileListBox.ItemCount",
+        "ListBox.Items", "ListBox.SelectedItem", "ComboBox.Items", "ComboBox.SelectedItem", "ListBox.SelectedValue", "ComboBox.SelectedValue",
+        "ComboBox.DropDownStyle", "CommandButton.ButtonStyle", "CheckBox.ButtonStyle", "OptionButton.ButtonStyle",
+        "Shape.LineStyle", "Shape.LineWidth", "Line.LineStyle", "Line.LineWidth", "Form.LineWidth", "PictureBox.LineWidth", "UserControl.LineWidth",
+        "ListBox.SelectionMode", "FileListBox.SelectionMode", "TextBox.Value", "ComboBox.Value", "ListBox.Value",
+        "HScrollBar.Orientation", "VScrollBar.Orientation", "CheckBox.CheckAlign", "OptionButton.CheckAlign"];
 
     private static LibraryDescription VB()
     {
@@ -182,7 +193,150 @@ public sealed class RDFormsLibrariesTests
         // as text, so that a failure shows the list the library has
         => Assert.AreEqual(string.Join("\n", Additions), string.Join("\n", RDFormsLibraries.Instance.Additions));
 
+    [TestMethod]
+    [DataRow("ListBox")]
+    [DataRow("ComboBox")]
+    [DataRow("DriveListBox")]
+    [DataRow("DirListBox")]
+    [DataRow("FileListBox")]
+    public void AListsNewNames_AreRDFormsOnly_AndVBKeepsItsOwn(string className)
+    {
+        var own = Own(className);
+        var vb = VB().Classes.Single(declared => declared.Name == className);
+        MemberKind[] Kinds(string member) => [.. own.Members.Where(candidate => candidate.Name == member).Select(candidate => candidate.Kind)];
+
+        CollectionAssert.AreEqual(new[] { MemberKind.PropertyGet, MemberKind.PropertyLet }, Kinds("SelectedIndex"));
+        CollectionAssert.AreEqual(new[] { MemberKind.PropertyGet }, Kinds("ItemCount"));
+        Assert.IsFalse(Has(own, "ListIndex"));
+        Assert.IsFalse(Has(own, "ListCount"));
+        Assert.IsTrue(Has(vb, "ListIndex"));
+        Assert.IsTrue(Has(vb, "ListCount"));
+        Assert.IsFalse(Has(vb, "SelectedIndex"));
+        Assert.IsFalse(Has(vb, "ItemCount"));
+    }
+
+    [TestMethod]
+    [DataRow("ListBox")]
+    [DataRow("ComboBox")]
+    public void AListsItemsAndSelectedItem_AreReadOnlyObjectsOfRDForms_AndNoMemberOfVBs(string className)
+    {
+        (MemberKind, string?)[] Accessors(string member) => [.. Own(className).Members.Where(m => m.Name == member).Select(m => (m.Kind, m.Type))];
+        var vb = VB().Classes.Single(declared => declared.Name == className);
+
+        CollectionAssert.AreEqual(new (MemberKind, string?)[] { (MemberKind.PropertyGet, "ListItems") }, Accessors("Items"));
+        CollectionAssert.AreEqual(new (MemberKind, string?)[] { (MemberKind.PropertyGet, "ListItem") }, Accessors("SelectedItem"));
+        Assert.IsFalse(Has(vb, "Items"));
+        Assert.IsFalse(Has(vb, "SelectedItem"));
+    }
+
+    // One shape on both controls, the model's: MSForms' Value of a ListBox, which ports to it, takes its Let's value by reference.
+    [TestMethod]
+    [DataRow("ListBox")]
+    [DataRow("ComboBox")]
+    public void AListsSelectedValue_IsAVariantReadAndLet_AndNoMemberOfVBs(string className)
+    {
+        CollectionAssert.AreEqual(new (MemberKind, string?, int?)[] { (MemberKind.PropertyGet, "Variant", null), (MemberKind.PropertyLet, "Variant", null) },
+            Own(className).Members.Where(member => member.Name == "SelectedValue")
+                .Select(member => (member.Kind, member.Type ?? member.Parameters.Single().Type, member.DispId)).ToArray());
+        Assert.IsTrue(Own(className).Members.Single(member => member is { Name: "SelectedValue", Kind: MemberKind.PropertyLet }).Parameters.Single().IsByVal);
+        Assert.IsFalse(Has(VB().Classes.Single(declared => declared.Name == className), "SelectedValue"));
+    }
+
+    // Each accessor as "Name kind type @dispatch identifier"; a Let's or a Set's type is the one it takes.
+    [TestMethod]
+    [DataRow("ListItems", "Count PropertyGet Long, Item PropertyGet ListItem @0, _NewEnum PropertyGet Object @-4")]
+    [DataRow("ListItem", "Text PropertyGet String, Value PropertyGet Variant, Value PropertyLet Variant, Name PropertyGet String, Name PropertyLet String, Tag PropertyGet String, Tag PropertyLet String, "
+        + "Icon PropertyGet stdole.StdPicture, Icon PropertyLet stdole.StdPicture, Icon PropertySet stdole.StdPicture, Index PropertyGet Long")]
+    public void AListsItemsClass_HasTheMembersAProgramReaches(string className, string expected)
+        => Assert.AreEqual(expected, string.Join(", ", Own(className).Members.Select(member =>
+            $"{member.Name} {member.Kind} {(member.Kind == MemberKind.PropertyGet ? member.Type : member.Parameters.Single().Type)}"
+            + (member.DispId is { } id ? $" @{id}" : ""))));
+
+    // RDForms names a Style for what it styles: its class has the new name only, with VB's type, and VB's class keeps Style and gains nothing.
+    [TestMethod]
+    [DataRow("ComboBox", "DropDownStyle")]
+    [DataRow("CommandButton", "ButtonStyle")]
+    [DataRow("CheckBox", "ButtonStyle")]
+    [DataRow("OptionButton", "ButtonStyle")]
+    public void AStylesNewName_IsRDFormsOnly_AndVBKeepsStyle(string className, string name)
+    {
+        var own = Own(className);
+        var vb = VB().Classes.Single(declared => declared.Name == className);
+
+        Assert.AreEqual("Integer", own.Members.Single(candidate => candidate.Name == name && candidate.Kind == MemberKind.PropertyGet).Type);
+        Assert.IsFalse(Has(own, "Style"));
+        Assert.IsTrue(Has(vb, "Style"));
+        Assert.IsFalse(Has(vb, name));
+    }
+
+    // A box's side, a line's style and width and a list's selection mode, as AStylesNewName has a Style.
+    // CheckAlign is VB's Integer: MSForms' fmAlignment, whose numbers are the opposite, is not its type.
+    [TestMethod]
+    [DataRow("CheckBox", "Alignment", "CheckAlign")]
+    [DataRow("OptionButton", "Alignment", "CheckAlign")]
+    [DataRow("Shape", "BorderStyle", "LineStyle")]
+    [DataRow("Shape", "BorderWidth", "LineWidth")]
+    [DataRow("Line", "BorderStyle", "LineStyle")]
+    [DataRow("Line", "BorderWidth", "LineWidth")]
+    [DataRow("Form", "DrawWidth", "LineWidth")]
+    [DataRow("PictureBox", "DrawWidth", "LineWidth")]
+    [DataRow("UserControl", "DrawWidth", "LineWidth")]
+    [DataRow("ListBox", "MultiSelect", "SelectionMode")]
+    [DataRow("FileListBox", "MultiSelect", "SelectionMode")]
+    public void ALinesAndAListsNewName_IsRDFormsOnly_AndVBKeepsItsOwn(string className, string former, string name)
+    {
+        var own = Own(className);
+        var vb = VB().Classes.Single(declared => declared.Name == className);
+
+        Assert.AreEqual("Integer", own.Members.Single(candidate => candidate.Name == name && candidate.Kind == MemberKind.PropertyGet).Type);
+        Assert.IsFalse(Has(own, former));
+        Assert.IsTrue(Has(vb, former));
+        Assert.IsFalse(Has(vb, name));
+    }
+
+    [TestMethod]
+    [DataRow("Form")]
+    [DataRow("Frame")]
+    public void AContainersScroll_IsViewScroll(string className)
+    {
+        var events = Own(className).Events.Select(raised => raised.Name).ToList();
+
+        CollectionAssert.Contains(events, "ViewScroll");
+        CollectionAssert.DoesNotContain(events, "Scroll");
+    }
+
+    [TestMethod]
+    [DataRow("MultiPage")]
+    [DataRow("TabStrip")]
+    public void ATabControls_StyleAndValue_AreTabStyleAndSelectedIndex(string className)
+    {
+        var own = Own(className);
+        (MemberKind, string?)[] Accessors(string member) => [.. own.Members.Where(candidate => candidate.Name == member)
+            .Select(candidate => (candidate.Kind, candidate.Kind == MemberKind.PropertyGet ? candidate.Type : candidate.Parameters.Single().Type))];
+
+        CollectionAssert.AreEqual(new (MemberKind, string?)[] { (MemberKind.PropertyGet, "Long"), (MemberKind.PropertyLet, "Long") }, Accessors("SelectedIndex"));
+        CollectionAssert.AreEqual(new (MemberKind, string?)[] { (MemberKind.PropertyGet, "fmTabStyle"), (MemberKind.PropertyLet, "fmTabStyle") }, Accessors("TabStyle"));
+        Assert.IsFalse(Has(own, "Value"));
+        Assert.IsFalse(Has(own, "Style"));
+    }
+
+    [TestMethod]
+    public void AScrollBar_IsOneClassOfRDForms_WithAnOrientation_AndVBKeepsItsTwoWithNone()
+    {
+        var own = Own("ScrollBar");
+
+        Assert.IsFalse(RDForms().Classes.Any(declared => declared.Name is "HScrollBar" or "VScrollBar"));
+        CollectionAssert.AreEqual(new[] { (MemberKind.PropertyGet, "fmOrientation"), (MemberKind.PropertyLet, "fmOrientation") },
+            own.Members.Where(member => member.Name == "Orientation")
+                .Select(member => (member.Kind, member.Kind == MemberKind.PropertyGet ? member.Type! : member.Parameters.Single().Type!)).ToArray());
+        Assert.AreEqual("Integer", own.Members.Single(member => member.Name == "Value" && member.Kind == MemberKind.PropertyGet).Type);
+        Assert.AreEqual("Provides a scroll bar, horizontal or vertical by its Orientation.", own.Description);
+        foreach (var name in new[] { "HScrollBar", "VScrollBar" })
+            Assert.IsFalse(Has(VB().Classes.Single(declared => declared.Name == name), "Orientation"), name);
+    }
+
     // The step test: a member a running program reaches on a modelled class is in the description, an addition where VB6.OLB lacks it.
+    // A name RDForms renames a member of VB6.OLB to is not one: a Visual Basic 6.0 form has the old name.
     [TestMethod]
     public void EveryMemberAProgramReaches_IsDescribed()
     {
@@ -201,7 +355,7 @@ public sealed class RDFormsLibrariesTests
             var declaredByVB6 = exported.Classes.Single(declared => declared.Name == name);
             var reached = modelled.Properties.Where(property => !modelled.IsNotAvailableAtRunTime(property)).Select(property => property.Name)
                 .Concat(modelled.Methods.Select(method => method.Name));
-            foreach (var member in reached.Where(member => !DesignerSettings.Contains($"{name}.{member}")))
+            foreach (var member in reached.Where(member => !DesignerSettings.Contains($"{name}.{member}") && !RDFormsNames.Contains($"{name}.{member}")))
             {
                 var found = described.Members.Where(candidate => string.Equals(candidate.Name, member, StringComparison.OrdinalIgnoreCase)).ToList();
                 Assert.IsNotEmpty(found, $"{name}.{member}");
@@ -342,6 +496,48 @@ public sealed class RDFormsLibrariesTests
 
     private static ClassDescription Own(string name) => RDForms().Classes.Single(declared => declared.Name == name);
 
+    // Me.TextWidth("x") and ScaleX(1, vbTwips), in a VB6 form's code and an RDForms form's: what the library declares is what the window takes.
+    [TestMethod]
+    [DataRow("Form")]
+    [DataRow("PictureBox")]
+    public void AMeasureAndAConversion_AreDeclaredAsTheWindowTakesThem_AndGiveASingle(string name)
+    {
+        var modelled = ComponentClasses.ByTypeName($"RDForms.{name}")!;
+        foreach (var declared in new[] { VB().Classes.Single(candidate => candidate.Name == name), Own(name) })
+        {
+            foreach (var member in new[] { "TextWidth", "TextHeight", "ScaleX", "ScaleY" })
+            {
+                var method = modelled.Method(member);
+                Assert.IsNotNull(method, member);
+                var described = declared.Members.Single(candidate => candidate.Name == member);
+                Assert.AreEqual((MemberKind.Method, "Single"), (described.Kind, described.Type), member);
+                CollectionAssert.AreEqual(method.Parameters.Select(parameter => (parameter.Name, parameter.TypeName, parameter.IsOptional)).ToList(),
+                    described.Parameters.Select(parameter => (parameter.Name, parameter.Type, parameter.IsOptional)).ToList(), member);
+            }
+        }
+    }
+
+    // Me.ActiveControl and Text1.Parent, in a VB6 form's code and an RDForms form's: a member the window answers is declared as it answers it.
+    [TestMethod]
+    [DataRow("Form", "ActiveControl")]
+    [DataRow("Form", "Count")]
+    [DataRow("Form", "ValidateControls")]
+    [DataRow("Form", "ZOrder")]
+    [DataRow("TextBox", "Parent")]
+    [DataRow("Timer", "Parent")]
+    [DataRow("Menu", "Parent")]
+    public void AFormsOwnMember_IsDeclaredAsTheWindowAnswersIt(string name, string member)
+    {
+        var method = ComponentClasses.ByTypeName($"RDForms.{name}")!.Method(member);
+        Assert.IsNotNull(method);
+        foreach (var declared in new[] { VB().Classes.Single(candidate => candidate.Name == name), Own(name) })
+        {
+            var described = declared.Members.Single(candidate => candidate.Name == member);
+            Assert.AreEqual(method.IsProperty ? MemberKind.PropertyGet : MemberKind.Method, described.Kind);
+            Assert.AreEqual(method.Parameters.Count, described.Parameters.Length);
+        }
+    }
+
     private static bool Has(ClassDescription declared, string member) => declared.Members.Any(candidate => candidate.Name == member);
 
     // The checked state is one shape in RDForms: a CheckBox's Value is a Variant, True, False or Null, as a ToggleButton's, not VB's Integer; and a
@@ -364,6 +560,41 @@ public sealed class RDFormsLibrariesTests
     {
         Assert.AreEqual("Integer", VB().Classes.Single(declared => declared.Name == "CheckBox").Members
             .Single(candidate => candidate.Name == "Value" && candidate.Kind == MemberKind.PropertyGet).Type);
+    }
+
+    // The text of a list's Value is VB's String: MSForms' Value of a list, the bound column, is a Variant and is not this member.
+    [TestMethod]
+    [DataRow("TextBox")]
+    [DataRow("ComboBox")]
+    [DataRow("ListBox")]
+    public void AText_IsItsValue_AStringOnRDFormsClass_AndVBsKeepsItsText(string className)
+    {
+        var vb = VB().Classes.Single(declared => declared.Name == className);
+        (MemberKind, string?)[] value = [.. Own(className).Members.Where(member => member.Name == "Value")
+            .Select(member => (member.Kind, member.Kind == MemberKind.PropertyGet ? member.Type : member.Parameters.Single().Type))];
+
+        CollectionAssert.AreEqual(new (MemberKind, string?)[] { (MemberKind.PropertyGet, "String"), (MemberKind.PropertyLet, "String") }, value);
+        Assert.IsFalse(Has(Own(className), "Text"));
+        Assert.IsTrue(Has(vb, "Text"));
+        Assert.IsFalse(Has(vb, "Value"));
+    }
+
+    // VB's hidden default member says the member it stands for only where it is a String and RDForms' class names it Value: not on a CommandButton,
+    // whose default member is a Boolean, nor on a Label, whose String is its Caption, nor on VB's own class.
+    [TestMethod]
+    [DataRow("TextBox")]
+    [DataRow("ComboBox")]
+    [DataRow("ListBox")]
+    public void AHiddenStringDefaultMember_IsWrittenAsValue_AndNoOtherHere(string className)
+    {
+        static string?[] Written(ClassDescription declared) =>
+            [.. declared.Members.Where(member => member.Name == "_Default").Select(member => member.WrittenAs?.WithoutArguments)];
+
+        CollectionAssert.AreEqual(new[] { "Value", "Value" }, Written(Own(className)));
+        Assert.IsFalse(Own(className).Members.Any(member => member.Name != "_Default" && member.WrittenAs is not null));
+        CollectionAssert.AreEqual(new string?[] { null, null }, Written(Own("CommandButton")));
+        CollectionAssert.AreEqual(new string?[] { null, null }, Written(Own("Label")));
+        CollectionAssert.AreEqual(new string?[] { null, null }, Written(VB().Classes.Single(declared => declared.Name == className)));
     }
 
     [TestMethod]
@@ -397,7 +628,7 @@ public sealed class RDFormsLibrariesTests
 
         Assert.AreSame(library, RDForms());
         CollectionAssert.AreEqual(ComponentClasses.All.Select(modelled => modelled.ClassName).ToArray(), names.Take(ComponentClasses.All.Count).ToArray());
-        CollectionAssert.AreEquivalent(new[] { "Control", "Controls", "Tab", "Tabs", "Pages", "DataObject", "ReturnEffect", "Font" },
+        CollectionAssert.AreEquivalent(new[] { "Control", "Controls", "Tab", "Tabs", "Pages", "DataObject", "ReturnEffect", "Font", "ListItems", "ListItem" },
             names.Skip(ComponentClasses.All.Count).ToArray());
         Assert.IsNull(library.Origin);
         Assert.IsTrue(library.Classes.All(declared => declared.DefaultInterface is null));
@@ -408,12 +639,14 @@ public sealed class RDFormsLibrariesTests
         => CollectionAssert.AreEqual(new[] { "VB", "DAO", "MSDATASRC", "StdFormat", "stdole", "VBRUN", "MSForms" },
             RDForms().DependsOn.Select(dependency => dependency.Name).ToArray());
 
+    // fmPicPosition is FM20's other list of picture positions, which no member takes.
     [TestMethod]
-    public void RDForms_DeclaresMSFormsEnumerations_AsFM20DeclaresThem()
+    public void RDForms_DeclaresMSFormsEnumerations_AsFM20DeclaresThem_ButFmPicPosition()
     {
         var written = LibraryJson.Write(new LibraryDescription { Name = "L", Enums = RDForms().Enums });
 
-        Assert.AreEqual(LibraryJson.Write(new LibraryDescription { Name = "L", Enums = MSForms().Enums }), written);
+        var expected = MSForms().Enums.Where(declared => declared.Name != "fmPicPosition").ToImmutableArray();
+        Assert.AreEqual(LibraryJson.Write(new LibraryDescription { Name = "L", Enums = expected }), written);
         var scrollAction = RDForms().Enums.Single(declared => declared.Name == "fmScrollAction");
         Assert.AreEqual(0L, scrollAction.Members.Single(member => member.Name == "fmScrollActionNoChange").Value);
     }
@@ -428,9 +661,9 @@ public sealed class RDFormsLibrariesTests
     {
         var described = VB().Classes.Single(declared => declared.Name == name);
         var own = Own(name);
-        // A member the port renames (VB's Appearance) is declared once, under its RDForms name, and so is not among VB's own.
-        var members = described.Members.Where(member => FormsPortMap.VB6.MemberOf(name, member.Name) is not { IsRenamed: true })
-            .Select(member => member.Name).Distinct().ToArray();
+        // A member the port renames (VB's DrawWidth, RDForms' LineWidth) is declared where VB has it, under its RDForms name.
+        var members = described.Members.Select(member => FormsPortMap.VB6.MemberOf(name, member.Name) is { IsRenamed: true } port ? port.RDFormsName : member.Name)
+            .Distinct().ToArray();
 
         CollectionAssert.AreEqual(members, own.Members.Select(member => member.Name).Distinct().Take(members.Length).ToArray());
         // The events RDForms replaced are not among the first: Change by Changed, BeforeUpdate and AfterUpdate by Validated, and a Click the class has none of.
@@ -452,8 +685,8 @@ public sealed class RDFormsLibrariesTests
     [DataRow("Form", "ScrollBars", "Integer")]
     [DataRow("Frame", "ScrollBars", "Integer")]
     [DataRow("ListBox", "IntegralHeight", "Boolean")]
-    [DataRow("ListBox", "MultiSelect", "Integer")]
-    [DataRow("ComboBox", "Style", "Integer")]
+    [DataRow("ListBox", "SelectionMode", "Integer")]
+    [DataRow("ComboBox", "DropDownStyle", "Integer")]
     public void AMemberWritableInEitherLibrary_IsWritable_OfVBsType(string className, string member, string type)
     {
         var accessors = Own(className).Members.Where(candidate => candidate.Name == member).ToList();
@@ -627,23 +860,40 @@ public sealed class RDFormsLibrariesTests
     [DataRow("TextBox", "Parent", "Object")]
     [DataRow("Image", "Parent", "Object")]
     [DataRow("Form", "Controls", "Object")]
-    [DataRow("TextBox", "Text", "String")]
+    [DataRow("TextBox", "Value", "String")]
     [DataRow("TextBox", "BorderStyle", "Integer")]
-    [DataRow("ListBox", "ListIndex", "Integer")]
+    [DataRow("ListBox", "SelectedIndex", "Long")]
+    [DataRow("ComboBox", "SelectedIndex", "Long")]
+    [DataRow("ListBox", "ItemCount", "Long")]
+    [DataRow("ComboBox", "ItemCount", "Long")]
+    [DataRow("DriveListBox", "SelectedIndex", "Long")]
+    [DataRow("DirListBox", "SelectedIndex", "Long")]
+    [DataRow("FileListBox", "ItemCount", "Long")]
     [DataRow("CommandButton", "FontSize", "Single")]
     [DataRow("TextBox", "Font", "stdole.StdFont")]
     [DataRow("PictureBox", "Picture", "stdole.StdPicture")]
     [DataRow("Label", "Caption", "String")]
     [DataRow("ToggleButton", "Font", "Font")]
     [DataRow("MultiPage", "SelectedItem", "Page")]
-    [DataRow("Frame", "SpecialEffect", "fmSpecialEffect")]
     [DataRow("SpinButton", "Orientation", "fmOrientation")]
     public void AMembersType_IsRDFormsOwn_OrQualifiedWithItsLibrary(string className, string member, string type)
         => Assert.AreEqual(type, Own(className).Members.First(candidate => candidate.Name == member).Type);
 
-    // one concept, one type: every class that has PictureSizeMode types it as the MSForms enum whose values the model's has.
+    // One edge property: Appearance, with VB's Integer. A ToggleButton has no Appearance, and keeps MSForms' SpecialEffect.
+    [TestMethod]
+    public void SpecialEffect_IsNoMemberButAToggleButtons_AndAppearanceIsAnInteger()
+    {
+        CollectionAssert.AreEqual(new[] { "ToggleButton" },
+            RDForms().Classes.Where(declared => Has(declared, "SpecialEffect")).Select(declared => declared.Name).ToArray());
+        foreach (var className in new[] { "Form", "Frame", "Image", "TextBox" })
+            Assert.AreEqual("Integer", Own(className).Members.Single(candidate => candidate.Name == "Appearance"
+                && candidate.Kind == MemberKind.PropertyGet).Type, className);
+    }
+
+    // one concept, one type: every class that has such a member types it as the MSForms enum whose values the model's has.
     [TestMethod]
     [DataRow("PictureSizeMode", "fmPictureSizeMode")]
+    [DataRow("PicturePosition", "fmPicturePosition")]
     public void EveryClassesMemberOfAnFmConcept_HasTheOneType(string member, string type)
     {
         var typed = RDForms().Classes.SelectMany(declared => declared.Members.Where(candidate => candidate.Name == member
@@ -656,6 +906,7 @@ public sealed class RDFormsLibrariesTests
     // the model's enum holds every value of the fm enum it is typed as, so that assigning a constant of the library's never raises error 380.
     [TestMethod]
     [DataRow(typeof(PictureSizeMode), "fmPictureSizeMode")]
+    [DataRow(typeof(PicturePosition), "fmPicturePosition")]
     public void AModelEnum_HoldsEveryValueOfItsFmEnum(Type model, string fmEnum)
     {
         var declared = RDForms().Enums.Single(candidate => candidate.Name == fmEnum).Members.Select(member => Convert.ToInt64(member.Value)).Order();
@@ -732,6 +983,13 @@ public sealed class RDFormsLibrariesTests
         Assert.IsTrue(font.ImplementedInterfaces.Any(implemented => implemented.Uri.AbsoluteUri == stdFont.Uri.AbsoluteUri));
         Assert.IsFalse(symbols.Where(declared => declared.Name != "Font").Any(declared => declared.ImplementedInterfaces.Any(implemented => implemented.Name == "StdFont")),
             "only the font is a stdole.StdFont");
+    }
+
+    [TestMethod]
+    public void AListBoxsColumns_IsVBsNumber_AndNoMemberOfRDForms()
+    {
+        Assert.IsTrue(Has(VB().Classes.Single(declared => declared.Name == "ListBox"), "Columns"));
+        Assert.IsFalse(Has(Own("ListBox"), "Columns"));
     }
 
     // The rows are assigned with a Let, and Nothing with a Set; a form's file alone has the columns.

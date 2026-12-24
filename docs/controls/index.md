@@ -19,11 +19,11 @@
 |`RDForms.DriveListBox`|[`RDFormsDriveListBox`](../api/RDCore.Forms.Avalonia.Controls.RDFormsDriveListBox.yml)|Changed, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, Validate, Validated|[File system lists](file-lists.md)|
 |`RDForms.DirListBox`|[`RDFormsDirListBox`](../api/RDCore.Forms.Avalonia.Controls.RDFormsDirListBox.yml)|Changed, Click, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, MouseDown, MouseMove, MouseUp, Validate, Validated|[File system lists](file-lists.md)|
 |`RDForms.FileListBox`|[`RDFormsFileListBox`](../api/RDCore.Forms.Avalonia.Controls.RDFormsFileListBox.yml)|Click, DblClick, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, MouseDown, MouseMove, MouseUp, PathChange, PatternChange, Validate|[File system lists](file-lists.md)|
-|`RDForms.Frame`|[`RDFormsFrame`](../api/RDCore.Forms.Avalonia.Controls.RDFormsFrame.yml)|Click, DblClick, GotFocus, MouseDown, MouseMove, MouseUp, Scroll, Validate|[Containers and pictures](containers.md)|
+|`RDForms.Frame`|[`RDFormsFrame`](../api/RDCore.Forms.Avalonia.Controls.RDFormsFrame.yml)|Click, DblClick, GotFocus, MouseDown, MouseMove, MouseUp, ViewScroll, Validate|[Containers and pictures](containers.md)|
 |`RDForms.PictureBox`|[`RDFormsPictureBox`](../api/RDCore.Forms.Avalonia.Controls.RDFormsPictureBox.yml)|Changed, Click, DblClick, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, MouseDown, MouseMove, MouseUp, Paint, Resize, Validate|[Containers and pictures](containers.md)|
 |`RDForms.Image`|[`RDFormsImage`](../api/RDCore.Forms.Avalonia.Controls.RDFormsImage.yml)|Click, DblClick, MouseDown, MouseMove, MouseUp|[Containers and pictures](containers.md)|
 |`RDForms.Timer`|[`RDFormsTimer`](../api/RDCore.Forms.Avalonia.Controls.RDFormsTimer.yml)|Timer|[Timers, scroll bars and shapes](timers-scrollbars-shapes.md)|
-|`RDForms.HScrollBar`, `RDForms.VScrollBar`|[`RDFormsScrollBar`](../api/RDCore.Forms.Avalonia.Controls.RDFormsScrollBar.yml)|Changed, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, Scroll, Validate, Validated|[Timers, scroll bars and shapes](timers-scrollbars-shapes.md)|
+|`RDForms.ScrollBar`|[`RDFormsScrollBar`](../api/RDCore.Forms.Avalonia.Controls.RDFormsScrollBar.yml)|Changed, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, Scroll, Validate, Validated|[Timers, scroll bars and shapes](timers-scrollbars-shapes.md)|
 |`RDForms.Shape`|[`RDFormsShape`](../api/RDCore.Forms.Avalonia.Controls.RDFormsShape.yml)|None|[Timers, scroll bars and shapes](timers-scrollbars-shapes.md)|
 |`RDForms.Line`|[`RDFormsLine`](../api/RDCore.Forms.Avalonia.Controls.RDFormsLine.yml)|None|[Timers, scroll bars and shapes](timers-scrollbars-shapes.md)|
 |`RDForms.Data`|[`RDFormsData`](../api/RDCore.Forms.Avalonia.Controls.RDFormsData.yml)|None|[Data control](data.md)|
@@ -123,7 +123,7 @@ What a drawing statement drew keeps its pixels when the variant changes. A syste
 |---|---|
 |`UserForm`|`RDForms.Form`. A handler such as `UserForm_Click` is `Form_Click`.|
 |`TextBox`, `MSForms.Control` and each other class|The class of the same name: `RDForms.TextBox`, `RDForms.Control`.|
-|`Controls.Add("Forms.TextBox.1")`|`Controls.Add("RDForms.TextBox")`, for each control `Controls.Add` creates. `Forms.ScrollBar.1` is `RDForms.VScrollBar`.|
+|`Controls.Add("Forms.TextBox.1")`|`Controls.Add("RDForms.TextBox")`, for each control `Controls.Add` creates.|
 |`Left`, `Top`, `Width`, `Height` and `Move`, in points|The same, in pixels. A form's are the whole window's in both.|
 |`ControlTipText`|`ToolTipText`.|
 |A form's `InsideWidth` and `InsideHeight`, in points|`ScaleWidth` and `ScaleHeight`, the inside, in twips, the form's scale.|
@@ -243,10 +243,10 @@ Some properties are set only by a designer and a form's file. A running VB6 prog
 
 |Access from code|Properties|
 |---|---|
-|Read only|Form and MDIForm: `StartUpPosition`. Form: `ShowInTaskbar`, `MaxButton`, `MinButton`. CommandButton, CheckBox, OptionButton and ComboBox: `Style`. TextBox: `MultiLine`, `ScrollBars`. ListBox and FileListBox: `MultiSelect`. ListBox: `CheckBoxes`. ListBox and ComboBox: `IntegralHeight`. Menu: `WindowList`.|
+|Read only|Form and MDIForm: `StartUpPosition`. Form: `ShowInTaskbar`, `MaxButton`, `MinButton`. CommandButton, CheckBox and OptionButton: `ButtonStyle`. ComboBox: `DropDownStyle`. TextBox: `MultiLine`, `ScrollBars`. ListBox and FileListBox: `SelectionMode`. ListBox: `CheckBoxes`. ListBox and ComboBox: `IntegralHeight`. Menu: `WindowList`.|
 |Neither read nor set|Menu: `Shortcut`. Timer and ImageList: `Left`, `Top`. Data: `Negotiate`. DataGrid: `Columns`, which is RDForms' own rule.|
 
-On an RDForms form, a program sets the ones Microsoft Forms 2.0 lets it set: a TextBox's `MultiLine` and `ScrollBars`, a ListBox's `MultiSelect`, `CheckBoxes` and `IntegralHeight`, and a ComboBox's `Style`. A Visual Basic 6.0 form, which RDForms renders as its file describes it, keeps VB6's rule for all of them.
+On an RDForms form, a program sets the ones Microsoft Forms 2.0 lets it set: a TextBox's `MultiLine` and `ScrollBars`, a ListBox's `SelectionMode`, `CheckBoxes` and `IntegralHeight`, and a ComboBox's `DropDownStyle`. A Visual Basic 6.0 form, which RDForms renders as its file describes it, keeps VB6's rule for all of them, and its names `Style` for `ButtonStyle` and `DropDownStyle`, and `MultiSelect` for `SelectionMode`.
 
 The model answers for each class with [`ComponentClass.IsReadOnlyAtRunTime`](../api/RDCore.Forms.Model.ComponentClass.yml) on an RDForms form, `IsReadOnlyAtRunTimeOnAVisualBasic6Form` on a Visual Basic 6.0 form, and `IsNotAvailableAtRunTime`. The `Left` and `Top` of a Timer and an ImageList are the same definitions as other controls', and only these two classes make them unavailable. The runtime that runs the program refuses an assignment with 382 and a read with 393, by the rule of the form's kind.
 
@@ -265,7 +265,7 @@ A screen reader or a test tool sees each control as the Win32 control VB6 draws 
 
 ## Errors
 
-A member that refuses a value throws a [`FormErrorException`](../api/RDCore.Forms.Model.FormErrorException.yml) that holds VB's error number and description, such as 380 for a `ListIndex` outside the items.
+A member that refuses a value throws a [`FormErrorException`](../api/RDCore.Forms.Model.FormErrorException.yml) that holds VB's error number and description, such as 380 for a `SelectedIndex` outside the items.
 
 ---
 [ACCUEIL](../index.fr.md) • [HOME](../index.md) | [BIENVENUE](../introduction.fr.md) • [WELCOME](../introduction.md) | [DÉMARRER](../getting-started.fr.md) • [GET STARTED](../getting-started.md) | [IMPORTER](../import/vb6.fr.md) • [IMPORT](../import/vb6.md) | CONTROLS | [FORMAT](../format/index.md) | 🌐 [rubberduckvba.ca](https://rubberduckvba.ca)

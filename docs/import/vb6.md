@@ -12,7 +12,7 @@
 
 `ReadFile` reads a file by its byte order mark, or as UTF-8 when its bytes are valid UTF-8. Any other file, and the text in a companion file, is Windows-1252 unless [`VB6ImportOptions.Encoding`](../api/RDCore.Forms.Import.VB6.VB6ImportOptions.yml) says otherwise.
 
-A class of VB6's `VB` library reads as the RDForms class of the same name: `Begin VB.TextBox Text1` is an `RDForms.TextBox`.
+A class of VB6's `VB` library reads as the RDForms class of the same name: `Begin VB.TextBox Text1` is an `RDForms.TextBox`. An `HScrollBar` and a `VScrollBar` are an `RDForms.ScrollBar`, with an `Orientation` of 1 (horizontal) and 0 (vertical).
 
 MSComctlLib's ImageList (MSCOMCTL.OCX) reads as an `RDForms.ImageList`: `Begin MSComctlLib.ImageList ImageList1`. Its `Images` bag becomes its `ListImages`: each `ListImage` bag's picture, read from the companion, with its `Key` and `Object.Tag`. An `Images` bag with any part the reader cannot read is reported, and kept whole as an `UnmodelledProperty`; the ImageList then has no pictures. MSComctlLib's other classes are kept as text.
 
@@ -66,13 +66,30 @@ A control that writes no `Font`, on a form that writes one, takes a copy of the 
 |VB6|RDForms|
 |---|---|
 |`Change()` of a TextBox, a Label, a PictureBox, a scroll bar, a DriveListBox or a DirListBox|`Changed()`: one for each change of the value, from the user or from code.|
-|`Change()` of a ComboBox|`Changed()`, where `ListIndex` is -1: VB6 raises it for a text typed or set, which leaves no item selected, and a pick is a Click.|
+|`Change()` of a ComboBox|`Changed()`, where `SelectedIndex` is -1: VB6 raises it for a text typed or set, which leaves no item selected, and a pick is a Click. It also comes where `RemoveItem` or `Clear` takes the selected item's text away: VB6 raises no Change there, so a ported `Combo1_Change` runs where VB6's did not.|
 |`Click()` of a CheckBox|`Changed()`, which comes once for each change of the value, as Click does.|
 |`Click()` of an OptionButton|`Changed()`, where `Value` is True: the button that the selection clears raises no Click.|
-|`Click()` of a ListBox or a FileListBox|`Click()`, unchanged: the control raises it on every click on an item, the selected one included, after the `Changed` and `SelectionChanged` that the click causes.|
-|`Click()` of a ComboBox|`SelectionChanged()`, where `ListIndex` is not -1: a text typed raises `SelectionChanged` when it leaves no item selected, and VB6 raises no Click there.|
+|`Click()` of a ListBox or a FileListBox|`Click()`, unchanged: the control raises it on every click on an item, the selected one included, after the `Changed` and `SelectionChanged` that the click causes. A ported `List1_Click` also runs where `RemoveItem` takes the selected item: VB6 raises no Click there.|
+|`Click()` of a ComboBox|`SelectionChanged()`, where `SelectedIndex` is not -1: a text typed raises `SelectionChanged` when it leaves no item selected, and VB6 raises no Click there.|
 |`Click()` of any other control, a DirListBox included|`Click()`.|
 |`Check1_Change()`, `Option1_Change()` and `List1_Change()`|No RDForms event: VB6 gives a CheckBox, an OptionButton and a ListBox no Change, so the handler never runs.|
+
+## Renamed properties
+
+A VB6 form that is not ported keeps VB6's names. RDForms' own names, which the reader reads these properties into, have the same values.
+
+|VB6|RDForms|
+|---|---|
+|A TextBox's, a ComboBox's and a ListBox's `Text`|`Value`.|
+|A ComboBox's `Style`|`DropDownStyle`.|
+|A CommandButton's, a CheckBox's and an OptionButton's `Style`|`ButtonStyle`.|
+|A CheckBox's and an OptionButton's `Alignment`|`CheckAlign`.|
+|A Shape's and a Line's `BorderStyle` and `BorderWidth`|`LineStyle` and `LineWidth`.|
+|A form's, a PictureBox's and a UserControl's `DrawWidth`|`LineWidth`.|
+|A ListBox's and a ComboBox's `ItemData`|Each item's `Value`, a Long: 0 included, where one item of the list has another number. Where every number is 0, an item's `Value` is its text.|
+|A ListBox's `Columns`|None: RDForms' ListBox has no such number, and the reader keeps it as an `UnmodelledProperty`.|
+|The `ListIndex` and `ListCount` of a ListBox, a ComboBox, a DriveListBox, a DirListBox and a FileListBox|`SelectedIndex` and `ItemCount`, both Longs.|
+|A ListBox's and a FileListBox's `MultiSelect`|`SelectionMode`: Single, Multiple and Extended are 0, 1 and 2.|
 
 ## Differences from VB6
 

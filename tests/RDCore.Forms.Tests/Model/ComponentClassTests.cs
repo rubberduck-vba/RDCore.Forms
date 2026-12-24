@@ -25,8 +25,7 @@ public sealed class ComponentClassTests
     [DataRow("RDForms.ComboBox")]
     [DataRow("RDForms.ToggleButton")]
     [DataRow("RDForms.SpinButton")]
-    [DataRow("RDForms.HScrollBar")]
-    [DataRow("RDForms.VScrollBar")]
+    [DataRow("RDForms.ScrollBar")]
     [DataRow("RDForms.MultiPage")]
     [DataRow("RDForms.TabStrip")]
     [DataRow("RDForms.DriveListBox")]
@@ -46,11 +45,10 @@ public sealed class ComponentClassTests
     [DataRow("RDForms.CommandButton", "Value")]
     [DataRow("RDForms.CheckBox", "Value")]
     [DataRow("RDForms.OptionButton", "Value")]
-    [DataRow("RDForms.HScrollBar", "Value")]
-    [DataRow("RDForms.VScrollBar", "Value")]
-    [DataRow("RDForms.TextBox", "Text")]
-    [DataRow("RDForms.ComboBox", "Text")]
-    [DataRow("RDForms.ListBox", "Text")]
+    [DataRow("RDForms.ScrollBar", "Value")]
+    [DataRow("RDForms.TextBox", "Value")]
+    [DataRow("RDForms.ComboBox", "Value")]
+    [DataRow("RDForms.ListBox", "Value")]
     [DataRow("RDForms.Label", "Caption")]
     [DataRow("RDForms.Frame", "Caption")]
     [DataRow("RDForms.PictureBox", "Picture")]
@@ -65,8 +63,8 @@ public sealed class ComponentClassTests
     [DataRow("RDForms.Menu", "Enabled")]
     [DataRow("RDForms.UserControl", null)]
     [DataRow("RDForms.PropertyPage", null)]
-    [DataRow("RDForms.MultiPage", "Value")]
-    [DataRow("RDForms.TabStrip", "Value")]
+    [DataRow("RDForms.MultiPage", "SelectedIndex")]
+    [DataRow("RDForms.TabStrip", "SelectedIndex")]
     [DataRow("RDForms.Page", null)]
     public void AVBClassesDefaultMember_IsTheMemberVB6ReadsAndAssignsThroughTheInstance(string typeName, string? member) =>
         Assert.AreEqual(member, ComponentClasses.ByTypeName(typeName)!.DefaultMember);
@@ -80,6 +78,29 @@ public sealed class ComponentClassTests
                 ComponentClasses.DataGrid,
             },
             ComponentClasses.All.Where(c => c.DefaultMember is null).ToArray());
+
+    // A form's Controls is the host's, a collection of its objects.
+    [TestMethod]
+    public void EveryDefaultMember_IsAMemberOfItsClass_ButAFormsControls() =>
+        Assert.AreEqual("", string.Join(" ", ComponentClasses.All
+            .Where(c => c.DefaultMember is { } name && name != "Controls" && c.Property(name) is null && c.Method(name) is null)
+            .Select(c => c.TypeName)));
+
+    [TestMethod]
+    [DataRow("RDForms.ComboBox")]
+    [DataRow("RDForms.ListBox")]
+    public void AListsText_IsItsValue_AndItHasNoMemberNamedText(string typeName)
+    {
+        var type = ComponentClasses.ByTypeName(typeName)!;
+
+        Assert.AreSame(Methods.ListValue, type.Method("Value"));
+        Assert.IsNull(type.Method("Text"));
+        Assert.IsNull(type.Property("Text"));
+    }
+
+    // The stem of a new control's name, Text1, is not the property's old name.
+    [TestMethod]
+    public void ANewTextBox_IsStillNamedFromText() => Assert.AreEqual("Text", ComponentClasses.TextBox.DefaultName);
 
     [TestMethod]
     [DataRow("")]
@@ -188,8 +209,7 @@ public sealed class ComponentClassTests
     }
 
     [TestMethod]
-    [DataRow("RDForms.HScrollBar")]
-    [DataRow("RDForms.VScrollBar")]
+    [DataRow("RDForms.ScrollBar")]
     public void TheCatalog_GivesAScrollBarItsKeyEvents(string typeName)
     {
         var bar = ComponentClasses.ByTypeName(typeName)!;

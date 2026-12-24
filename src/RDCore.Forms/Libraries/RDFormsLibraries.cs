@@ -36,11 +36,12 @@ namespace RDCore.Forms.Libraries;
 /// <para>
 /// <c>RDForms</c> has a class for each of the model's forms and controls, named as the model names it (<c>RDForms.Form</c>,
 /// <c>RDForms.TextBox</c>), and one for each other class a port map ports a legacy class to, such as <c>RDForms.Control</c> and
-/// <c>RDForms.DataObject</c>. A class has, in this order and each only where a member of its name is not there already:
+/// <c>RDForms.DataObject</c>. It has the objects a ListBox's and a ComboBox's <c>Items</c> gives too, <c>RDForms.ListItems</c> and
+/// <c>RDForms.ListItem</c>, which no legacy class ports to. Every other class has, in this order and each only where a member of its name is not there already:
 /// </para>
 /// <list type="bullet">
 /// <item>the members and events of the class of <c>VB</c> that VB6's port map ports to it, as <c>VB</c> describes them, its additions
-/// included;</item>
+/// included, except a ListBox's <c>Columns</c>, a number that RDForms does not have;</item>
 /// <item>those of each class of <c>MSForms</c> that MSForms' port map ports to it, under the names that map gives them, and, for a control
 /// a form's <c>Controls.Add</c> creates, those of MSForms' <c>Control</c>, where a control's extender members are;</item>
 /// <item>the model's methods, the properties a program reaches and the model's events, typed as <c>VB</c> types its additions.</item>
@@ -48,8 +49,8 @@ namespace RDCore.Forms.Libraries;
 /// <para>
 /// A class that no legacy class ports to takes the model's default member as its own. <c>RDForms</c> declares MSForms' enumerations by
 /// their names and values (<c>fmScrollAction</c>, <c>fmScrollActionNoChange</c>), so their members are constants a program names as it names
-/// MSForms'. A type of MSForms takes the type that MSForms' port map ports it to: a class of RDForms, or the type of a wrapper's value, as
-/// <c>ReturnBoolean</c>'s <c>Boolean</c>. A type of <c>VB</c> or of <c>MSForms</c> whose name <c>RDForms</c> does not declare is qualified with
+/// MSForms'; it does not declare <c>fmPicPosition</c>, which no member takes. A type of MSForms takes the type that MSForms' port map ports it
+/// to: a class of RDForms, or the type of a wrapper's value, as <c>ReturnBoolean</c>'s <c>Boolean</c>. A type of <c>VB</c> or of <c>MSForms</c> whose name <c>RDForms</c> does not declare is qualified with
 /// its library (<c>MSForms.IFont</c>), and <c>RDForms</c> depends on <c>VB</c>, on <c>MSForms</c>, and on what they depend on. No type library
 /// describes <c>RDForms</c>, so it has no GUID, and nothing in it is marked an addition.
 /// </para>
@@ -156,9 +157,13 @@ public sealed class RDFormsLibraries : ILibrarySource
     private static LibraryDescription DescribeRDForms(LibraryDescription vb, LibraryDescription exported, LibraryDescription msforms)
     {
         var classNames = ComponentClasses.All.Select(modelled => modelled.ClassName)
-            .Concat(new[] { FormsPortMap.VB6, FormsPortMap.MSForms }.SelectMany(map => map.Types).SelectMany(TargetsOf))
+            .Concat(new[] { FormsPortMap.VB6, FormsPortMap.MSForms }.SelectMany(map => map.Types)
+                .Where(port => port.Kind == TypePortKind.Class).Select(port => Unqualified(port.RDFormsName)))
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        var own = classNames.Concat(msforms.Enums.Select(declared => declared.Name)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var enums = msforms.Enums.Where(declared => declared.Name != MSFormsPortData.UndeclaredEnumeration).ToList();
+        var listClasses = ListClasses(exported);
+        var own = classNames.Concat(listClasses.Select(declared => declared.Name)).Concat(enums.Select(declared => declared.Name))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
         // A legacy type whose name RDForms does not declare, by its library: VB's where both have one.
         var legacyTypes = vb.Classes.Select(declared => (declared.Name, Library: VB)).Concat(vb.Enums.Select(declared => (declared.Name, Library: VB)))
             .Concat(msforms.Classes.Select(declared => (declared.Name, Library: MSForms)))
@@ -185,9 +190,45 @@ public sealed class RDFormsLibraries : ILibrarySource
             Description = "RDForms forms and controls",
             DependsOn = [.. new[] { LibraryIdentity.Of(vb) }.Concat(vb.DependsOn).Append(LibraryIdentity.Of(msforms)).Concat(msforms.DependsOn)
                 .DistinctBy(dependency => dependency.Name, StringComparer.OrdinalIgnoreCase)],
-            Enums = [.. msforms.Enums.Select(declared => declared with { IsAddition = false })],
-            Classes = [.. classNames.Select(name => Owned(OwnClass(name, vb, exported, msforms)))],
+            Enums = [.. enums.Select(declared => declared with { IsAddition = false })],
+            Classes = [.. classNames.Select(name => Owned(OwnClass(name, vb, exported, msforms))), .. listClasses.Select(Owned)],
         };
+    }
+
+    // The items of a ListBox or ComboBox and one of them (Model.ListItems, Model.ListItem). An item's Icon is read, let and set as VB6's Picture is.
+    private static ClassDescription[] ListClasses(LibraryDescription exported)
+    {
+        static MemberDescription Get(string name, string type) => new() { Name = name, Kind = MemberKind.PropertyGet, Type = type };
+        static MemberDescription[] GetAndLet(string name, string type) =>
+            [Get(name, type), new MemberDescription { Name = name, Kind = MemberKind.PropertyLet, Parameters = [Parameter("Value", type, byVal: true)] }];
+        return
+        [
+            new ClassDescription
+            {
+                Name = "ListItems",
+                Description = "The items of a ListBox or ComboBox.",
+                Members =
+                [
+                    Get("Count", "Long"),
+                    Get("Item", "ListItem") with { DispId = 0, Parameters = [Parameter("Index", "Variant", byVal: true)] },
+                    Get("_NewEnum", "Object") with { DispId = -4, IsHidden = true },
+                ],
+            },
+            new ClassDescription
+            {
+                Name = "ListItem",
+                Description = "An item of a ListBox or ComboBox.",
+                Members =
+                [
+                    Get("Text", "String"),
+                    .. GetAndLet("Value", "Variant"),
+                    .. GetAndLet("Name", "String"),
+                    .. GetAndLet("Tag", "String"),
+                    .. SharedAccessors("Picture", exported)!.Select(accessor => accessor with { Name = "Icon", DispId = null, Description = null }),
+                    Get("Index", "Long"),
+                ],
+            },
+        ];
     }
 
     // The members whose values are lengths in pixels, which the model holds as Doubles; Move's are its arguments.
@@ -206,11 +247,6 @@ public sealed class RDFormsLibraries : ILibrarySource
         };
     }
 
-    // The RDForms classes a port map ports a legacy class to, by their names in RDForms: both scroll bars, for MSForms' ScrollBar.
-    private static IEnumerable<string> TargetsOf(TypePort port) => port.Kind != TypePortKind.Class ? []
-        : port.ByOrientation is { } byOrientation ? [Unqualified(byOrientation.Horizontal), Unqualified(byOrientation.Vertical)]
-        : [Unqualified(port.RDFormsName)];
-
     private static string Unqualified(string rdformsName) =>
         rdformsName.StartsWith(RDForms + ".", StringComparison.OrdinalIgnoreCase) ? rdformsName[(RDForms.Length + 1)..] : rdformsName;
 
@@ -221,7 +257,7 @@ public sealed class RDFormsLibraries : ILibrarySource
     // has; neither legacy library's default interface, which RDForms does not declare.
     private static ClassDescription OwnClass(string name, LibraryDescription vb, LibraryDescription exported, LibraryDescription msforms)
     {
-        bool PortsTo(TypePort port) => TargetsOf(port).Contains(name, StringComparer.OrdinalIgnoreCase);
+        bool PortsTo(TypePort port) => port.Kind == TypePortKind.Class && string.Equals(Unqualified(port.RDFormsName), name, StringComparison.OrdinalIgnoreCase);
         var fromVB = FormsPortMap.VB6.Types.Where(PortsTo).Select(port => ClassOf(vb, port.LegacyName)).OfType<ClassDescription>().FirstOrDefault();
         var fromMSForms = FormsPortMap.MSForms.Types.Where(PortsTo).Select(port => ClassOf(msforms, port.LegacyName)).OfType<ClassDescription>().ToList();
         var extender = ClassOf(msforms, FormsPortMap.ExtenderClass);
@@ -229,9 +265,20 @@ public sealed class RDFormsLibraries : ILibrarySource
 
         var head = fromVB ?? fromMSForms.FirstOrDefault();
         var members = fromVB?.Members.ToList() ?? [];
+        // VB's Columns of a ListBox is a number, how many columns its items run on into. It is no member of RDForms' class, where Columns names a list's
+        // columns, as a DataGrid's.
+        if (fromVB is { Name: "ListBox" })
+            members.RemoveAll(member => member.Name == "Columns");
         if (fromVB is not null && modelled is not null)
         {
-            members.RemoveAll(member => IsPortedToAnotherProperty(FormsPortMap.VB6.MemberOf(fromVB.Name, member.Name), member.Name, modelled));
+            // A property the window answers types its own member, unless VB's has the same type: VB's ListIndex, an Integer, is not the Long
+            // SelectedIndex, and its Text, a String, is Value under another name.
+            members.RemoveAll(member => FormsPortMap.VB6.MemberOf(fromVB.Name, member.Name) is var port && IsPortedToAnotherProperty(port, member.Name, modelled)
+                && (port.Value is not null || modelled.Method(port.RDFormsName) is { Value: { } held } && held.TypeName != TypeOf(member)));
+            // A member the port only renames is VB's under its RDForms name, with VB's type: VB's Style of a ComboBox is DropDownStyle.
+            for (var at = 0; at < members.Count; at++)
+                if (FormsPortMap.VB6.MemberOf(fromVB.Name, members[at].Name) is var port && IsPortedToAnotherProperty(port, members[at].Name, modelled))
+                    members[at] = members[at] with { Name = port.RDFormsName };
             // A member whose values the port converts is typed as the model types it: a CheckBox's Value is a Variant, True, False or Null, not VB's Integer.
             for (var at = 0; at < members.Count; at++)
                 if (FormsPortMap.VB6.MemberOf(fromVB.Name, members[at].Name) is { Value: not null } port
@@ -263,15 +310,24 @@ public sealed class RDFormsLibraries : ILibrarySource
                 FormsPortMap.VB6.MemberOf(fromVB.Name, member.Name) is { IsRenamed: true } port && declared.Contains(port.RDFormsName));
         }
 
+        // VB's hidden default member of a String is the member RDForms names Value: code that writes the access out in full names it.
+        if (modelled?.DefaultMember == P.TextValue.Name)
+            for (var at = 0; at < members.Count; at++)
+                if (members[at] is { DispId: 0, IsHidden: true } hidden && TypeOf(hidden) == "String")
+                    members[at] = hidden with { WrittenAs = new RDCore.SDK.Semantics.DefaultMemberNames(null, modelled.DefaultMember) };
+
         // MSForms' Name Let, which renames only a control a program added (FormDefinition.RenameControl).
         for (var at = 0; at < members.Count; at++)
             if (members[at] is { Kind: MemberKind.PropertyLet } let && string.Equals(let.Name, NameMember, StringComparison.OrdinalIgnoreCase))
                 members[at] = let with { Description = NameLetDescription };
 
         var described = head ?? new ClassDescription();
+        // VB describes each of its two scroll bars by its orientation.
+        var isScrollBar = fromVB is not null && FormsPortMap.VB6.TypeOf(fromVB.Name) is { Orientation: not null };
         return described with
         {
             Name = name,
+            Description = isScrollBar ? ScrollBarDescription : described.Description,
             DefaultInterface = null,
             IsDefaultInterfaceHidden = false,
             Implements = AlsoIs(name),
@@ -279,6 +335,8 @@ public sealed class RDFormsLibraries : ILibrarySource
             Events = [.. events],
         };
     }
+
+    private const string ScrollBarDescription = "Provides a scroll bar, horizontal or vertical by its Orientation.";
 
     private const string NameMember = "Name";
 
@@ -292,10 +350,19 @@ public sealed class RDFormsLibraries : ILibrarySource
     private static bool IsCreated(string msformsClass) => FormsPortMap.MSForms.ProgIdOf($"Forms.{msformsClass}.1") is not null;
 
     // Whether a legacy member is the model's property of another name, which the model's class has no property of the member's own name for: VB's Style
-    // of a ListBox is RDForms' CheckBoxes.
-    private static bool IsPortedToAnotherProperty(MemberPort? port, string legacyName, ComponentClass modelled) =>
-        port is not null && !string.Equals(port.RDFormsName, legacyName, StringComparison.OrdinalIgnoreCase)
-        && modelled.Property(legacyName) is null && modelled.Property(port.RDFormsName) is not null;
+    // of a ListBox is RDForms' CheckBoxes, and its ListIndex the SelectedIndex that the window answers.
+    private static bool IsPortedToAnotherProperty([NotNullWhen(true)] MemberPort? port, string legacyName, ComponentClass modelled)
+    {
+        bool IsModelled(string name) => modelled.Property(name) is not null || modelled.Method(name) is { IsProperty: true };
+        return port is not null && port.IsRenamed && !IsModelled(legacyName) && IsModelled(port.RDFormsName);
+    }
+
+    // Whether RDForms renames a member of VB6.OLB's class to the name, its values unchanged, or holds in a property of the name what VB says by its
+    // class: a scroll bar's Orientation. The VB library describes forms that are not ported, so it gains no member of such a name.
+    private static bool IsRDFormsNewName(string legacyClass, string name) => FormsPortMap.VB6.Members.Any(port => port.IsRenamed && port.Value is null
+        && string.Equals(port.LegacyClass, legacyClass, StringComparison.OrdinalIgnoreCase)
+        && string.Equals(port.RDFormsName, name, StringComparison.OrdinalIgnoreCase))
+        || FormsPortMap.VB6.TypeOf(legacyClass) is { Orientation: not null } && string.Equals(P.Orientation.Name, name, StringComparison.OrdinalIgnoreCase);
 
     // The names of the members and events VB's class declares.
     private sealed record VBNames(IReadOnlySet<string> Members, IReadOnlySet<string> Events);
@@ -310,7 +377,10 @@ public sealed class RDFormsLibraries : ILibrarySource
         {
             var port = FormsPortMap.MSForms.MemberOf(declared.Name, accessors.Key);
             // A member whose values the port converts to another property's, as ListStyle's to CheckBoxes, is that property's: the model types it.
-            if (modelled is not null && port?.Value is not null && IsPortedToAnotherProperty(port, accessors.Key, modelled))
+            // So is one the port renames to a property the window answers, as ListIndex to SelectedIndex, a Long, and a ListBox's Value to
+            // SelectedValue, though the model has a Value of its own.
+            if (modelled is not null && port is { IsRenamed: true } && (modelled.Method(port.RDFormsName) is { IsProperty: true }
+                || port.Value is not null && IsPortedToAnotherProperty(port, accessors.Key, modelled)))
                 continue;
 
             var name = port?.RDFormsName ?? accessors.Key;
@@ -411,12 +481,7 @@ public sealed class RDFormsLibraries : ILibrarySource
         if (name.Contains('.'))
             return type;
 
-        return FormsPortMap.MSForms.TypeOf(name) switch
-        {
-            { Kind: TypePortKind.Class, ByOrientation: not null } => FormsPortMap.ExtenderClass,
-            { } port => Unqualified(port.RDFormsName),
-            null => name,
-        };
+        return FormsPortMap.MSForms.TypeOf(name) is { } port ? Unqualified(port.RDFormsName) : name;
     }
 
     // What the model's class has whose name the class does not have yet: its methods first, as a running program reaches one where a property
@@ -455,14 +520,16 @@ public sealed class RDFormsLibraries : ILibrarySource
 
         var members = declared.Members.ToList();
         bool Declared(string name) => members.Any(member => string.Equals(member.Name, name, StringComparison.OrdinalIgnoreCase));
-        // A method the window answers for comes first: a running program reaches it where a model property has its name.
+        // A method the window answers for comes first: a running program reaches it where a model property has its name. What a list's Items,
+        // SelectedItem and SelectedValue give is RDForms' own, which VB does not declare.
         foreach (var modelledClass in modelled)
         {
-            foreach (var method in modelledClass.Methods.Where(method => !Declared(method.Name)))
+            foreach (var method in modelledClass.Methods.Where(method => !Declared(method.Name) && !IsRDFormsNewName(declared.Name, method.Name)
+                && !ReferenceEquals(method, Methods.Items) && !ReferenceEquals(method, Methods.SelectedItem) && !ReferenceEquals(method, Methods.SelectedValue)))
                 members.AddRange(Added(MethodMembers(method, exported)));
             var settings = DesignerSettings.GetValueOrDefault(declared.Name) ?? [];
             foreach (var property in modelledClass.Properties.Where(property => !modelledClass.IsNotAvailableAtRunTime(property) && !Declared(property.Name)
-                && !settings.Contains(property.Name, StringComparer.OrdinalIgnoreCase)))
+                && !IsRDFormsNewName(declared.Name, property.Name) && !settings.Contains(property.Name, StringComparer.OrdinalIgnoreCase)))
                 members.AddRange(Added(PropertyAccessors(property, modelledClass.IsReadOnlyAtRunTimeOnAVisualBasic6Form(property), exported)));
         }
         // Asked of the members before any is added, so that a property's Let follows its Get.
@@ -529,7 +596,7 @@ public sealed class RDFormsLibraries : ILibrarySource
 
     // A method, or a property the window answers for, as code calls it. A property whose value the window types as a property of VB6.OLB
     // (ItemIcon's Picture) has that property's accessors and type, after its own parameters: VB6's Picture is a stdole.StdPicture that is
-    // read, let and set. A Variant property is set as well as let: ItemsSource takes Nothing.
+    // read, let and set. ItemsSource is set as well as let: it takes Nothing.
     private static IEnumerable<MemberDescription> MethodMembers(MethodDefinition method, LibraryDescription exported)
     {
         var parameters = method.Parameters.Select(parameter => Parameter(parameter.Name, parameter.TypeName, optional: parameter.IsOptional)).ToImmutableArray();
@@ -549,7 +616,7 @@ public sealed class RDFormsLibraries : ILibrarySource
         if (method.IsReadOnly)
             return [get];
         var let = new MemberDescription { Name = method.Name, Kind = MemberKind.PropertyLet, Parameters = [.. parameters, Parameter(value.Name, value.TypeName, byVal: true)] };
-        return value.TypeName == "Variant" ? [get, let, let with { Kind = MemberKind.PropertySet }] : [get, let];
+        return ReferenceEquals(method, Methods.ItemsSource) ? [get, let, let with { Kind = MemberKind.PropertySet }] : [get, let];
     }
 
     private static ParameterDescription Parameter(string name, string type, bool byVal = false, bool optional = false) =>
@@ -568,6 +635,7 @@ public sealed class RDFormsLibraries : ILibrarySource
         var type when type == typeof(FormColor) => "OLE_COLOR",
         // The model's enums whose values an fm enum has are typed as it, so one concept has one type on every class.
         var type when type == typeof(PictureSizeMode) => "fmPictureSizeMode",
+        var type when type == typeof(PicturePosition) => "fmPicturePosition",
         var type when type.IsEnum => "Long",
         _ => "Variant",
     };

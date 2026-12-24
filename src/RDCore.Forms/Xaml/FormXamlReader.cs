@@ -18,6 +18,50 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
     // The document's FormatVersion, or 0 where it has none that can be read.
     public int Version { get; private set; }
 
+    // Names RDForms gave properties before, which a file saved by an older version holds: the class and the name written, the property
+    // now, and the new name of each value that was renamed. RDForms' own old names, so not the port map's.
+    private sealed record FormerName(ComponentClass Class, string Name, PropertyDefinition Property, IReadOnlyDictionary<string, string>? Values = null);
+
+    // MultiSelect's members by the names a file holds, read as an enumeration's are: without regard to case. A number stays as it is.
+    // Declared before FormerNames, which holds it.
+    private static readonly Dictionary<string, string> FormerSelectionModes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["None"] = "Single",
+        ["Simple"] = "Multiple",
+    };
+
+    private static readonly FormerName[] FormerNames =
+    [
+        new(ComponentClasses.TextBox, "Text", P.TextValue),
+        new(ComponentClasses.ComboBox, "Text", P.TextValue),
+        new(ComponentClasses.ComboBox, "Style", P.DropDownStyle),
+        new(ComponentClasses.CommandButton, "Style", P.ButtonStyle),
+        new(ComponentClasses.CheckBox, "Style", P.ButtonStyle),
+        new(ComponentClasses.OptionButton, "Style", P.ButtonStyle),
+        new(ComponentClasses.CheckBox, "Alignment", P.CheckAlign),
+        new(ComponentClasses.OptionButton, "Alignment", P.CheckAlign),
+        new(ComponentClasses.MultiPage, "Style", P.TabStyle),
+        new(ComponentClasses.MultiPage, "Value", P.SelectedIndex),
+        new(ComponentClasses.TabStrip, "Style", P.TabStyle),
+        new(ComponentClasses.TabStrip, "Value", P.SelectedIndex),
+        new(ComponentClasses.Shape, "BorderStyle", P.LineStyle),
+        new(ComponentClasses.Shape, "BorderWidth", P.LineWidth),
+        new(ComponentClasses.Line, "BorderStyle", P.LineStyle),
+        new(ComponentClasses.Line, "BorderWidth", P.LineWidth),
+        new(ComponentClasses.Form, "DrawWidth", P.LineWidth),
+        new(ComponentClasses.PictureBox, "DrawWidth", P.LineWidth),
+        new(ComponentClasses.UserControl, "DrawWidth", P.LineWidth),
+        new(ComponentClasses.ListBox, "MultiSelect", P.SelectionMode, FormerSelectionModes),
+        new(ComponentClasses.FileListBox, "MultiSelect", P.SelectionMode, FormerSelectionModes),
+    ];
+
+    // The elements an older version wrote for a scroll bar, one class for each orientation: both are a ScrollBar.
+    private static readonly Dictionary<string, ControlOrientation> FormerScrollBars = new()
+    {
+        ["HScrollBar"] = ControlOrientation.Horizontal,
+        ["VScrollBar"] = ControlOrientation.Vertical,
+    };
+
     public FormDefinition? Read(XElement root)
     {
         var rootClass = root.Name.Namespace == Ns ? ClassOf(root.Name.LocalName) : null;
@@ -107,13 +151,25 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
     {
         // A property only a running program sets is not the form's.
         var property = instance.Class.Property(name);
+        var value = text;
+        // What is kept as text keeps the name the file wrote for a former one.
+        var kept = property?.Name ?? name;
+        if (property is null && Array.Find(FormerNames, f => f.Class == instance.Class && f.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } former)
+        {
+            // Where the file has the new name too, it wins: read later, it overwrites this one; read earlier, it is set already.
+            if (instance.IsSet(former.Property))
+                return;
+            property = former.Property;
+            value = former.Values?.GetValueOrDefault(text.Trim()) ?? text;
+        }
+
         if (property is null or { RunTimeOnly: true })
         {
             diagnostics.Add(K.UnknownProperty, LineOf(at), instance.Name, name);
             instance.UnmodelledProperties.Add(new UnmodelledProperty(name, text));
         }
-        else if (!FormXamlValues.TryParse(property.ValueType, text, out var value) || !instance.TryRead(property, value))
-            Invalid(instance, property.Name, text, at);
+        else if (!FormXamlValues.TryParse(property.ValueType, value, out var parsed) || !instance.TryRead(property, parsed))
+            Invalid(instance, kept, text, at);
     }
 
     private void Invalid(ComponentInstance instance, string property, string text, XObject at)
@@ -149,7 +205,8 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
             return null;
         }
 
-        var componentClass = ClassOf(local);
+        var isFormerScrollBar = FormerScrollBars.TryGetValue(local, out var orientation);
+        var componentClass = isFormerScrollBar ? ComponentClasses.ScrollBar : ClassOf(local);
         if (componentClass is null || componentClass.Kind == ComponentKind.Root)
         {
             Unmodelled(child, instance);
@@ -172,6 +229,8 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
         }
 
         var component = new ComponentInstance(componentClass, name);
+        if (isFormerScrollBar)
+            component.Set(P.Orientation, orientation);
         ComponentInstance? container = instance;
         while (container is not null && !CanHold(container, component))
             container = container.Container;
@@ -203,8 +262,11 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
             case "Font" when instance.Class.Has(P.Font):
                 ReadFont(element, instance);
                 return;
-            case "List" when instance.Class.Has(P.List):
-                ReadList(element, instance);
+            case "Items" when instance.Class.Has(P.Items):
+                ReadItems(element, instance, former: false);
+                return;
+            case "List" when instance.Class.Has(P.Items):
+                ReadItems(element, instance, former: true);
                 return;
             case "Tabs" when instance.Class.Has(P.Tabs):
                 ReadTabs(element, instance);
@@ -271,47 +333,61 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
         return true;
     }
 
-    // One Item for each item, with its Text, and its ItemData and ItemIcon where it has them.
-    private void ReadList(XElement element, ComponentInstance instance)
+    // One ListItem for each item, with its Text, and its Name, Tag, Value and Icon where it has them. An icon that is not one, or a name
+    // another item has, is kept as text. An older version wrote an ItemData, a Long left out where it was 0, for the Value; one before it wrote
+    // the items as a List of Item elements, with an ItemData and an ItemIcon.
+    private void ReadItems(XElement element, ComponentInstance instance, bool former)
     {
-        var texts = new List<string>();
+        // Where the file has both, the new name wins, whichever is first.
+        if (former && instance.IsSet(P.Items))
+            return;
+        var iconName = former ? "ItemIcon" : "Icon";
+        var items = new List<ListItem>();
         var data = new List<int>();
-        var icons = new List<byte[]?>();
-        bool anyData = false, anyIcon = false;
-        foreach (var item in element.Elements())
+        foreach (var written in element.Elements())
         {
-            if (item.Name != Ns + "Item")
+            if (written.Name != Ns + (former ? "Item" : "ListItem"))
             {
-                Unmodelled(item, instance);
+                Unmodelled(written, instance);
                 continue;
             }
 
-            var index = texts.Count;
-            texts.Add((string?)item.Attribute("Text") ?? "");
-            data.Add(0);
-            icons.Add(null);
-            if (item.Attribute("ItemData") is { } itemData)
+            var index = items.Count;
+            string Kept(string name) => former ? $"{name}({index})" : $"Items({index}).{name}";
+            var item = new ListItem((string?)written.Attribute("Text") ?? "");
+            if (!former)
             {
-                if (int.TryParse(itemData.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value))
-                    (data[index], anyData) = (value, true);
-                else
-                    Invalid(instance, $"ItemData({index})", itemData.Value, itemData);
+                item = item with { Tag = (string?)written.Attribute("Tag") ?? "" };
+                if (written.Attribute("Name") is { Value.Length: > 0 } name)
+                {
+                    if (items.Any(i => string.Equals(i.Name, name.Value, StringComparison.OrdinalIgnoreCase)))
+                        Invalid(instance, Kept("Name"), name.Value, name);
+                    else
+                        item = item with { Name = name.Value };
+                }
+
+                if (written.Attribute("Value") is { } value)
+                    item = item with { Value = FormXamlValues.ParseItemValue(value.Value) };
             }
 
-            if (item.Attribute("ItemIcon") is { } itemIcon && instance.Class.Has(P.ItemIcon))
+            var number = 0;
+            if (written.Attribute("ItemData") is { } itemData
+                && !int.TryParse(itemData.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out number))
+                Invalid(instance, Kept("ItemData"), itemData.Value, itemData);
+            data.Add(number);
+
+            if (written.Attribute(iconName) is { } itemIcon)
             {
                 if (FormXamlValues.ParsePicture(itemIcon.Value) is { } icon)
-                    (icons[index], anyIcon) = (icon, true);
+                    item = item with { Icon = icon };
                 else
-                    Invalid(instance, $"ItemIcon({index})", itemIcon.Value, itemIcon);
+                    Invalid(instance, Kept(iconName), itemIcon.Value, itemIcon);
             }
+
+            items.Add(item);
         }
 
-        instance.Set(P.List, [.. texts]);
-        if (anyData && instance.Class.Has(P.ItemData))
-            instance.Set(P.ItemData, [.. data]);
-        if (anyIcon)
-            instance.Set(P.ItemIcon, [.. icons]);
+        instance.Set(P.Items, ListItem.WithItemData(items, data));
     }
 
     // One Tab for each tab, with its Name and Caption, and its ToolTipText, Enabled, Visible and Tag where it has them. A tab with no

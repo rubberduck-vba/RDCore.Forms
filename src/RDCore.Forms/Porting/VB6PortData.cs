@@ -1,4 +1,5 @@
 using RDCore.Forms.Libraries;
+using RDCore.Forms.Model;
 using static RDCore.Forms.Porting.PortUnit;
 
 namespace RDCore.Forms.Porting;
@@ -20,13 +21,23 @@ internal static class VB6PortData
     private static readonly string[] Place = ["Left", "Top", "Width", "Height", "Move"];
 
     public static FormsPortMap Build() => new(Library, LegacyUnit.Twips, Types(), Members(), Events(),
-        progIds: Controls.Select(c => (Library + "." + c, "RDForms." + c)),
+        progIds: Controls.Select(c => (Library + "." + c, RDFormsClass(c))),
         handlerObjects: [],
         constants: []);
 
     private static TypePort[] Types() =>
         [.. Roots.Concat(Controls).Append("Menu").Append(Extender).Append("DataObject")
-            .Select(c => new TypePort(Library, c, "RDForms." + c, TypePortKind.Class))];
+            .Select(c => new TypePort(Library, c, RDFormsClass(c), TypePortKind.Class, OrientationOf(c)))];
+
+    // Each class has VB's name but the two scroll bars, which are one RDForms class.
+    private static string RDFormsClass(string legacyClass) => "RDForms." + (OrientationOf(legacyClass) is null ? legacyClass : "ScrollBar");
+
+    private static ControlOrientation? OrientationOf(string legacyClass) => legacyClass switch
+    {
+        "HScrollBar" => ControlOrientation.Horizontal,
+        "VScrollBar" => ControlOrientation.Vertical,
+        _ => null,
+    };
 
     private static MemberPort[] Members() =>
     [
@@ -51,6 +62,33 @@ internal static class VB6PortData
         Member("ListBox", "Style", "CheckBoxes", None, new ValuePort(
             new Dictionary<object, object> { [0] = false, [1] = true },
             new Dictionary<string, string> { ["vbListBoxStandard"] = "False", ["vbListBoxCheckbox"] = "True" })),
+
+        // A Style is named for what it styles.
+        Member("ComboBox", "Style", "DropDownStyle", None),
+        .. new[] { "CommandButton", "CheckBox", "OptionButton" }.Select(c => Member(c, "Style", "ButtonStyle", None)),
+
+        // The Alignment of a CheckBox and an OptionButton places the box. A Label's and a TextBox's, which align the text, keep their name.
+        .. new[] { "CheckBox", "OptionButton" }.Select(c => Member(c, "Alignment", "CheckAlign", None)),
+
+        // A TextBox's, a ComboBox's and a ListBox's text is its Value, as what the user edits is on every other control.
+        .. new[] { "TextBox", "ComboBox", "ListBox" }.Select(c => Member(c, "Text", "Value", None)),
+
+        // A Shape's border and a Line have a line, whose width has the name of the width a surface draws its lines in. A PropertyPage keeps
+        // DrawWidth: its RDForms class models no line width.
+        .. new[] { "Shape", "Line" }.SelectMany(c => new[]
+        {
+            Member(c, "BorderStyle", "LineStyle", None),
+            Member(c, "BorderWidth", "LineWidth", None),
+        }),
+        .. new[] { "Form", "PictureBox", "UserControl" }.Select(c => Member(c, "DrawWidth", "LineWidth", None)),
+        .. new[] { "ListBox", "FileListBox" }.Select(c => Member(c, "MultiSelect", "SelectionMode", None)),
+
+        // A list's selected item and its number of items have the names a DataGrid's have, whatever it lists.
+        .. new[] { "ListBox", "ComboBox", "DriveListBox", "DirListBox", "FileListBox" }.SelectMany(c => new[]
+        {
+            Member(c, "ListIndex", "SelectedIndex", None),
+            Member(c, "ListCount", "ItemCount", None),
+        }),
     ];
 
     // The events whose X and Y are in the container's scale, DblClick, whose RDForms handler takes Cancel, as an MSForms one does, and

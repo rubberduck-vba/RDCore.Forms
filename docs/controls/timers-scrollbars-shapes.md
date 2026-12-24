@@ -13,10 +13,11 @@ A Timer raises an event at an interval, a scroll bar and a SpinButton set a valu
 
 The interval is counted on the system's clock. [`RDFormsControl.SetTimeProvider`](../api/RDCore.Forms.Avalonia.Controls.RDFormsControl.yml) sets another `TimeProvider` on a window, for the Timers on it.
 
-## HScrollBar and VScrollBar
+## ScrollBar
 
-[`RDFormsScrollBar`](../api/RDCore.Forms.Avalonia.Controls.RDFormsScrollBar.yml) shows both classes, horizontal and vertical.
+[`RDFormsScrollBar`](../api/RDCore.Forms.Avalonia.Controls.RDFormsScrollBar.yml) shows a scroll bar, horizontal or vertical. VB6's HScrollBar and VScrollBar are a ScrollBar with an `Orientation` of 1 (horizontal) and 0 (vertical).
 
+- `Orientation` is Horizontal, Vertical or Auto, the default. An Auto bar is horizontal where it is wider than it is tall, and vertical otherwise; it turns when its size changes from one to the other.
 - The component's `Value` is the bar's. Moving the thumb sets it, to a whole number, and a change from code moves the thumb.
 - Its arrows move it by `SmallChange`, and a click on its track by `LargeChange`. Each raises Changed, and so does a change from code.
 - Dragging the thumb raises Scroll at each whole number it reaches, and no Changed. Released, it raises one Changed.
@@ -53,7 +54,7 @@ Its behaviour is RDForms' own, not measured with MSForms. The arrows are drawn i
 |`Shape`|A rectangle or an oval fills the control. A square, a rounded square or a circle is as wide as the control's shorter side, centred. A rounded figure's corners have a radius of a tenth of its shorter side.|
 |`BackStyle`, `BackColor`|Opaque fills the figure with `BackColor`, under its fill.|
 |`FillStyle`, `FillColor`|Solid fills the figure. A line style draws one-pixel lines eight pixels apart, from the control's top left corner.|
-|`BorderStyle`, `BorderColor`, `BorderWidth`|The border is drawn inside the control, `BorderWidth` pixels wide. A one-pixel border is dashed as GDI dashes it; a wider one is solid. Inside Solid draws as Solid, and Transparent draws no border.|
+|`LineStyle`, `BorderColor`, `LineWidth`|The border is drawn inside the control, `LineWidth` pixels wide. A one-pixel border is dashed as GDI dashes it; a wider one is solid. Inside Solid draws as Solid, and Transparent draws no border.|
 
 ## Line
 
@@ -61,8 +62,8 @@ Its behaviour is RDForms' own, not measured with MSForms. The arrows are drawn i
 
 - `X1`, `Y1`, `X2` and `Y2` are in the container's scale: the form's or a PictureBox's `ScaleMode`, and twips in a Frame. A user scale's unit is the container's inside over its `ScaleWidth` and `ScaleHeight`, in single precision, from `ScaleLeft` and `ScaleTop`.
 - Each end is held as whole twips, rounded half to even, and drawn on the nearest pixel. The line follows its ends and its container's scale as they change.
-- A one-pixel line covers every pixel from its first end up to its second, the second left out. Its `BorderStyle` dashes it from the first end: Dash is 18 pixels on and 6 off, and Dot 3 and 3.
-- A wider line is solid whatever its `BorderStyle`, and covers both ends. Across, it covers `BorderWidth` rows centred on the end's row, the extra one above where the width is even. A vertical line covers as many columns, the extra one to the left.
+- A one-pixel line covers every pixel from its first end up to its second, the second left out. Its `LineStyle` dashes it from the first end: Dash is 18 pixels on and 6 off, and Dot 3 and 3.
+- A wider line is solid whatever its `LineStyle`, and covers both ends. Across, it covers `LineWidth` rows centred on the end's row, the extra one above where the width is even. A vertical line covers as many columns, the extra one to the left.
 - Inside Solid draws as Solid, and Transparent draws nothing. Every `DrawMode` draws as Copy Pen (13).
 
 ## Converting from MSForms
@@ -71,7 +72,7 @@ The names an MSForms ScrollBar and SpinButton take in RDForms (see [Converting f
 
 |MSForms|RDForms|
 |---|---|
-|`ScrollBar`|`RDForms.HScrollBar` or `RDForms.VScrollBar`, by its `Orientation`. A variable declared `As ScrollBar` is `As RDForms.Control` (RDC40009), and a `TypeName` compared with `"ScrollBar"` is RDC40012.|
+|`ScrollBar`|`RDForms.ScrollBar`, with its members of the same name.|
 |`SpinButton`|`RDForms.SpinButton`, with its members of the same name.|
 |`Value`, `Min`, `Max`, `SmallChange`, `LargeChange` and the other members of the same name|The same.|
 

@@ -266,8 +266,44 @@ public sealed class VB6FormReaderTests
         var import = VB6FormReader.Read(Form("   Begin VB.ListBox List1 ", "      List            =   \"Form1.frx\":0000", "   End"),
             Bytes(0x00, 0x00));
 
-        Assert.IsEmpty(import.Form!.Find("List1")!.Get(Properties.List));
+        Assert.IsEmpty(import.Form!.Find("List1")!.Get(Properties.Items));
         Assert.IsEmpty(import.Diagnostics);
+    }
+
+    // VB6 writes ItemData before List, and reads them in either order; an item the data does not reach has 0, and data past the items is no item's.
+    // An item's value is its number, unless every item's is 0.
+    [TestMethod]
+    [DataRow("ListBox", true, new[] { "1", "20" }, "Long 1, Long 20", DisplayName = "a ListBox")]
+    [DataRow("ComboBox", true, new[] { "1", "20" }, "Long 1, Long 20", DisplayName = "a ComboBox")]
+    [DataRow("ListBox", false, new[] { "1", "20" }, "Long 1, Long 20", DisplayName = "the List first")]
+    [DataRow("ListBox", true, new[] { "-7" }, "Long -7, Long 0", DisplayName = "ItemData shorter than the List")]
+    [DataRow("ListBox", true, new[] { "1", "20", "300" }, "Long 1, Long 20", DisplayName = "ItemData longer than the List")]
+    [DataRow("ListBox", true, new[] { "0", "20" }, "Long 0, Long 20", DisplayName = "a 0 beside another number")]
+    [DataRow("ListBox", true, new[] { "0", "0", "300" }, "String Oak, String Pine", DisplayName = "no item with a number but 0")]
+    public void AListsItems_HaveTheItemDataOfTheirPlaces(string className, bool dataFirst, string[] data, string expected)
+    {
+        static byte[] Record(string[] items) =>
+            [(byte)items.Length, 0, 0, 0, .. items.SelectMany(item => new byte[] { (byte)item.Length, 0 }.Concat(item.Select(c => (byte)c)))];
+        var texts = Record(["Oak", "Pine"]);
+        var list = "      List            =   \"Form1.frx\":0000";
+        var itemData = $"      ItemData        =   \"Form1.frx\":{texts.Length:X4}";
+
+        var import = VB6FormReader.Read(
+            Form([$"   Begin VB.{className} List1 ", .. dataFirst ? new[] { itemData, list } : [list, itemData], "   End"]), [.. texts, .. Record(data)]);
+
+        var component = import.Form!.Find("List1")!;
+        CollectionAssert.AreEqual(new[] { "Oak", "Pine" }, component.ItemTexts());
+        Assert.AreEqual(expected, string.Join(", ", component.Get(Properties.Items).Select(item => $"{item.Value.Kind} {item.Value.ToText(CultureInfo.InvariantCulture)}")));
+        Assert.IsEmpty(import.Diagnostics);
+        Assert.IsEmpty(component.UnmodelledProperties);
+    }
+
+    [TestMethod]
+    public void AListBoxsColumns_IsKeptAsText()
+    {
+        var import = VB6FormReader.Read(Form("   Begin VB.ListBox List1 ", "      Columns         =   2", "   End"));
+
+        CollectionAssert.AreEqual(new[] { new UnmodelledProperty("Columns", "2") }, import.Form!.Find("List1")!.UnmodelledProperties);
     }
 
     [TestMethod]
@@ -320,6 +356,18 @@ public sealed class VB6FormReaderTests
 
         Assert.AreEqual("say \"hi\"", label.Get(Properties.Caption));
         Assert.AreEqual(TextAlignment.RightJustify, label.Get(Properties.Alignment));
+    }
+
+    [TestMethod]
+    [DataRow("CheckBox")]
+    [DataRow("OptionButton")]
+    public void ADesignedAlignmentOfABox_IsItsCheckAlign(string type)
+    {
+        var import = VB6FormReader.Read(Form($"   Begin VB.{type} Box1 ", "      Alignment       =   1  'Right Justify", "   End"));
+
+        var box = import.Form!.Find("Box1")!;
+        Assert.AreEqual(CheckAlign.Right, box.Get(Properties.CheckAlign));
+        Assert.IsEmpty(box.UnmodelledProperties);
     }
 
     [TestMethod]
@@ -413,7 +461,7 @@ public sealed class VB6FormReaderTests
         Assert.IsTrue(text1.Get(Properties.MultiLine));
         Assert.AreEqual("*", text1.Get(Properties.PasswordChar));
         Assert.AreEqual(ScrollBars.Vertical, text1.Get(Properties.ScrollBars));
-        Assert.AreEqual("abcdef", text1.Get(Properties.Text));
+        Assert.AreEqual("abcdef", text1.Get(Properties.TextValue));
         Assert.IsEmpty(text1.UnmodelledProperties);
         Assert.AreEqual(VB6ImportDiagnosticKind.InvalidValue, import.Diagnostics.Single().Kind);
         Assert.AreEqual(new UnmodelledProperty("MaxLength", "70000"), text2.UnmodelledProperties.Single());
