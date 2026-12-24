@@ -9,7 +9,7 @@ namespace RDCore.Forms.Model;
 public sealed class ListItems : ItemCollection<ListItem>
 {
     private ListItems(ComponentInstance component)
-        : base(component, Properties.Items, item => item.Name.Length > 0 ? item.Name : null, FormError.InvalidPropertyArrayIndex)
+        : base(component, Properties.Items, FormError.InvalidPropertyArrayIndex)
     {
     }
 
@@ -26,18 +26,6 @@ public sealed class ListItems : ItemCollection<ListItem>
         if (!component.Class.Has(Properties.Items))
             throw new ArgumentException($"{component.Name} is neither a ListBox nor a ComboBox.", nameof(component));
         return new ListItems(component);
-    }
-
-    /// <summary>
-    /// The index of an item, as it is or as it was before it was changed or moved: the one that has its <see cref="ListItem.Identity"/>.
-    /// </summary>
-    /// <param name="item">The item.</param>
-    /// <returns>Its index, or -1 when the list does not have it.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="item"/> is <see langword="null"/>.</exception>
-    public int IndexOf(ListItem item)
-    {
-        ArgumentNullException.ThrowIfNull(item);
-        return IndexWhere(other => ReferenceEquals(other.Identity, item.Identity));
     }
 
     /// <inheritdoc/>

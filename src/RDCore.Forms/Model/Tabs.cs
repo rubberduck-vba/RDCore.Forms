@@ -10,7 +10,7 @@ namespace RDCore.Forms.Model;
 /// </remarks>
 public sealed class Tabs : ItemCollection<Tab>
 {
-    private Tabs(ComponentInstance tabStrip) : base(tabStrip, Properties.Tabs, tab => tab.Name, FormError.InvalidProcedureCall)
+    private Tabs(ComponentInstance tabStrip) : base(tabStrip, Properties.Tabs, FormError.InvalidProcedureCall)
     {
     }
 
@@ -85,6 +85,9 @@ public sealed class Tabs : ItemCollection<Tab>
         TabStrip.Set(Properties.Tabs, []);
         TabStrip.Set(Properties.SelectedIndex, -1);
     }
+
+    // A tab named "" is found by it.
+    private protected override bool IsName(string name) => true;
 
     private string FreeName()
     {

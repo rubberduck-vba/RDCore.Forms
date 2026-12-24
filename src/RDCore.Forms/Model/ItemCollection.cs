@@ -7,18 +7,16 @@ namespace RDCore.Forms.Model;
 /// are one of the component's properties, which every change sets anew, so that its view and its <c>PropertyChanged</c> follow.
 /// </summary>
 /// <typeparam name="T">The class of an item.</typeparam>
-public abstract class ItemCollection<T> : IReadOnlyList<T> where T : class
+public abstract class ItemCollection<T> : IReadOnlyList<T> where T : ComponentItem
 {
     private readonly PropertyDefinition<IReadOnlyList<T>> property;
-    private readonly Func<T, string?> nameOf;
     private readonly FormError notFound;
 
-    // The items of one property of a component. nameOf is null for an item that has no name; notFound is the error of an index or a name no item has.
-    private protected ItemCollection(ComponentInstance component, PropertyDefinition<IReadOnlyList<T>> property, Func<T, string?> nameOf, FormError notFound)
+    // The items of one property of a component. notFound is the error of an index or a name no item has.
+    private protected ItemCollection(ComponentInstance component, PropertyDefinition<IReadOnlyList<T>> property, FormError notFound)
     {
         Component = component;
         this.property = property;
-        this.nameOf = nameOf;
         this.notFound = notFound;
     }
 
@@ -60,7 +58,19 @@ public abstract class ItemCollection<T> : IReadOnlyList<T> where T : class
     public int IndexOf(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
-        return IndexWhere(item => string.Equals(nameOf(item), name, StringComparison.OrdinalIgnoreCase));
+        return IsName(name) ? IndexWhere(item => string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase)) : -1;
+    }
+
+    /// <summary>
+    /// The index of an item, as it is or as it was before it was changed or moved: the one that has its <see cref="ComponentItem.Identity"/>.
+    /// </summary>
+    /// <param name="item">The item.</param>
+    /// <returns>Its index, or -1 when it is none of these.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="item"/> is <see langword="null"/>.</exception>
+    public int IndexOf(T item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return IndexWhere(other => ReferenceEquals(other.Identity, item.Identity));
     }
 
     /// <summary>
@@ -92,7 +102,10 @@ public abstract class ItemCollection<T> : IReadOnlyList<T> where T : class
     // An item as it takes the place of the current one: its values checked, after its name is.
     private protected virtual T Checked(T item, T current) => item;
 
-    private protected int IndexWhere(Func<T, bool> matches)
+    // Whether a name finds an item: an empty one is no name.
+    private protected virtual bool IsName(string name) => name.Length > 0;
+
+    private int IndexWhere(Func<T, bool> matches)
     {
         var items = All;
         for (var index = 0; index < items.Count; index++)
@@ -134,7 +147,7 @@ public abstract class ItemCollection<T> : IReadOnlyList<T> where T : class
 
     private void RefuseNameOfAnother(T item, int index)
     {
-        if (nameOf(item) is { } name && IndexOf(name) is >= 0 and var named && named != index)
+        if (IndexOf(item.Name) is >= 0 and var named && named != index)
             throw new FormErrorException(FormError.InvalidProcedureCall);
     }
 }

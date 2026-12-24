@@ -11,7 +11,7 @@ namespace RDCore.Forms.Model;
 public sealed class StatusBarItems : ItemCollection<StatusBarItem>
 {
     private StatusBarItems(ComponentInstance component)
-        : base(component, Properties.StatusBarItems, item => item.Name.Length > 0 ? item.Name : null, FormError.InvalidPropertyArrayIndex)
+        : base(component, Properties.StatusBarItems, FormError.InvalidPropertyArrayIndex)
     {
     }
 
@@ -26,18 +26,6 @@ public sealed class StatusBarItems : ItemCollection<StatusBarItem>
     {
         ArgumentNullException.ThrowIfNull(component);
         return component.Class.Has(Properties.StatusBarItems) ? new(component) : throw new ArgumentException($"{component.Name} is not a StatusBar.", nameof(component));
-    }
-
-    /// <summary>
-    /// The index of an item, as it is or as it was before it was changed or moved: the one that has its <see cref="StatusBarItem.Identity"/>.
-    /// </summary>
-    /// <param name="item">The item.</param>
-    /// <returns>Its index, or -1 when the StatusBar does not have it.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="item"/> is <see langword="null"/>.</exception>
-    public int IndexOf(StatusBarItem item)
-    {
-        ArgumentNullException.ThrowIfNull(item);
-        return IndexWhere(other => ReferenceEquals(other.Identity, item.Identity));
     }
 
     /// <summary>
