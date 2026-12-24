@@ -26,7 +26,8 @@ public static class Events
     /// place, for the user and for code alike, except a TextBox and the lists below. A TextBox raises Click after its
     /// <see cref="MouseUp"/>, on any release of a press on it, and neither a key nor code raises it. A ListBox and a FileListBox raise Click
     /// as well, on every click on an item, the selected one included, and where a key or code moves the selection, after the
-    /// <see cref="Changed"/> and the <see cref="SelectionChanged"/> that it causes. A DirListBox raises it for a click on an item.
+    /// <see cref="Changed"/> and the <see cref="SelectionChanged"/> that it causes. A DirListBox raises it as a
+    /// ListBox does: on a press on an item, and where a key or code moves the selection.
     /// </summary>
     public static readonly EventDefinition Click = new("Click");
 
