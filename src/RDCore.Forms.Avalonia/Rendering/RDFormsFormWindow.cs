@@ -522,6 +522,9 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <c>SelectedIndex</c> is error 380 outside -1 to <c>ItemCount</c> - 1.
     /// </para>
     /// <para>
+    /// A StatusBar's <c>Items</c> is an object (<see cref="FormValue.FromObject"/>), its <see cref="StatusBarItems"/>.
+    /// </para>
+    /// <para>
     /// A DriveListBox's, a DirListBox's and a FileListBox's members are as <see cref="RDFormsDriveListBox"/>, <see cref="RDFormsDirListBox"/> and
     /// <see cref="RDFormsFileListBox"/> have them. <c>SelectedIndex</c> and <c>ItemCount</c> are Longs, and <c>SelectedIndex</c> is error 381 for no
     /// item of the list. <c>List</c> is read-only, and "" for no item of the list. <c>Drive</c> is error 380 for "" and 68 for no drive of the list,
@@ -576,6 +579,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             return read;
         else if (control is IFileSystemList files && FileSystemMember(files, method, given) is { } held)
             return held;
+        else if (ReferenceEquals(method, Methods.StatusBarItems))
+            return FormValue.FromObject(StatusBarItems.Of(component));
         else
             throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
         return FormValue.Empty;
@@ -642,7 +647,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             AssignGrid(grid, property, value);
             return;
         }
-        if (control is not (IRDFormsList or IFileSystemList))
+        if (control is not (IRDFormsList or IFileSystemList or RDFormsStatusBar))
             throw new FormErrorException(FormError.ObjectDoesntSupportPropertyOrMethod);
         if (property.IsReadOnly)
         {

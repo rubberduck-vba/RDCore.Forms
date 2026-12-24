@@ -100,7 +100,7 @@ public static class Properties
 
     /// <summary>
     /// The text of a form's title bar, a property page's tab, a button's face, a label, a frame's title or a menu item, or the text
-    /// beside a check box or an option button.
+    /// beside a check box or an option button. A StatusBar's covers its items, until it is "".
     /// </summary>
     public static readonly PropertyDefinition<string> Caption = new("Caption", PropertyCategory.Appearance, "");
 
@@ -208,7 +208,7 @@ public static class Properties
     public static readonly PropertyDefinition<bool> WordWrap = new("WordWrap", PropertyCategory.Misc);
 
     /// <summary>
-    /// The edge of its form a PictureBox, a Data control or an <c>Alignable</c> UserControl is docked to: see <see cref="AlignLayout"/>.
+    /// The edge of its form a PictureBox, a Data control, a StatusBar or an <c>Alignable</c> UserControl is docked to: see <see cref="AlignLayout"/>.
     /// Setting it on a box in another container, or to <see cref="Model.Align.None"/> on a box of an MDI form, leaves it as it was.
     /// </summary>
     public static readonly PropertyDefinition<Align> Align = new("Align", PropertyCategory.Position)
@@ -519,8 +519,17 @@ public static class Properties
     public static readonly PropertyDefinition<IReadOnlyList<ListItem>> Items = new("Items", PropertyCategory.List, [])
     {
         NotAvailableAtRunTime = true,
-        Valid = items => items.All(i => i is not null)
-                         && items.Where(i => i.Name.Length > 0).GroupBy(i => i.Name, StringComparer.OrdinalIgnoreCase).All(same => same.Count() == 1),
+        Valid = items => HaveUniqueNames(items, i => i.Name),
+    };
+
+    /// <summary>
+    /// A StatusBar's items, in their order: none by default. No two have the same name, compared without regard to case. A form's file sets
+    /// them, and a program reaches them through <see cref="Methods.StatusBarItems"/>.
+    /// </summary>
+    public static readonly PropertyDefinition<IReadOnlyList<StatusBarItem>> StatusBarItems = new("Items", PropertyCategory.List, [])
+    {
+        NotAvailableAtRunTime = true,
+        Valid = items => HaveUniqueNames(items, i => i.Name) && items.All(i => i.HasValidLayout),
     };
 
     /// <summary>
@@ -1007,8 +1016,7 @@ public static class Properties
     public static readonly PropertyDefinition<IReadOnlyList<Column>> Columns = new("Columns", PropertyCategory.List, [])
     {
         NotAvailableAtRunTime = true,
-        Valid = columns => columns.All(c => c is not null)
-                           && columns.Where(c => c.Name.Length > 0).GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase).All(same => same.Count() == 1),
+        Valid = columns => HaveUniqueNames(columns, c => c.Name),
     };
 
     /// <summary>
@@ -1030,6 +1038,11 @@ public static class Properties
     /// The height of an ImageList's pictures, in pixels; 0 by default, which takes the first picture's.
     /// </summary>
     public static readonly PropertyDefinition<short> ImageHeight = new("ImageHeight", PropertyCategory.Appearance) { Valid = static h => h >= 0 };
+
+    // Whether there is no null among the items, and no two have the same name, compared without regard to case: "" is no name.
+    private static bool HaveUniqueNames<T>(IReadOnlyList<T> items, Func<T, string> nameOf) where T : class =>
+        items.All(item => item is not null)
+        && items.Select(nameOf).Where(name => name.Length > 0).GroupBy(name => name, StringComparer.OrdinalIgnoreCase).All(same => same.Count() == 1);
 
     private static string CutToMaxLength(ComponentInstance component, string text) =>
         component.Class.Has(MaxLength) && component.Get(MaxLength) is > 0 and var length && text.Length > length ? text[..length] : text;

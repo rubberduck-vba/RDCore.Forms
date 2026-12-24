@@ -4,7 +4,7 @@
 
 ## Catalogue
 
-[`RDFormsControls.Create`](../api/RDCore.Forms.Avalonia.Controls.RDFormsControls.yml) makes the control for a component of an RDForms class: the classes Visual Basic 6.0's intrinsic controls and MSForms' controls port to, and the DataGrid. It makes none for an `RDForms.ImageList` (MSComctlLib's ImageList), which holds pictures for other controls and shows nothing.
+[`RDFormsControls.Create`](../api/RDCore.Forms.Avalonia.Controls.RDFormsControls.yml) makes the control for a component of an RDForms class: the classes Visual Basic 6.0's intrinsic controls and MSForms' controls port to, the DataGrid and the StatusBar. It makes none for an `RDForms.ImageList` (MSComctlLib's ImageList), which holds pictures for other controls and shows nothing.
 
 |Class|Control|Events raised|Page|
 |---|---|---|---|
@@ -33,6 +33,7 @@
 |`RDForms.MultiPage`|[`RDFormsMultiPage`](../api/RDCore.Forms.Avalonia.Controls.RDFormsMultiPage.yml)|Changed, DblClick, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, MouseDown, MouseMove, MouseUp, SelectionChanged, Validate, Validated|[Containers and pictures](containers.md#multipage)|
 |`RDForms.Page`|[`RDFormsPage`](../api/RDCore.Forms.Avalonia.Controls.RDFormsPage.yml)|None; its MultiPage raises its tab's|[Containers and pictures](containers.md#multipage)|
 |`RDForms.TabStrip`|[`RDFormsTabStrip`](../api/RDCore.Forms.Avalonia.Controls.RDFormsTabStrip.yml)|Changed, DblClick, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, MouseDown, MouseMove, MouseUp, SelectionChanged, Validate, Validated|[Containers and pictures](containers.md#tabstrip)|
+|`RDForms.StatusBar`|[`RDFormsStatusBar`](../api/RDCore.Forms.Avalonia.Controls.RDFormsStatusBar.yml)|DblClick, ItemClick, MouseDown, MouseMove, MouseUp|[StatusBar](status-bar.md)|
 |A placed UserControl, such as `Project1.Gauge`|[`RDFormsUserControl`](../api/RDCore.Forms.Avalonia.Controls.RDFormsUserControl.yml)|None of its own; its UserControl's root and controls raise theirs|[UserControls](usercontrols.md)|
 
 A `RDForms.Menu` has no control of its own, and `Create` returns `null` for it: a form's window shows its menus on its [menu bar](menus.md). It returns `null` for a UserControl that is invisible at run time too.
@@ -259,6 +260,7 @@ A screen reader or a test tool sees each control as the Win32 control VB6 draws 
 |Label|Text, named by its caption.|
 |Frame|Group, named by its caption.|
 |PictureBox, Image|Image.|
+|StatusBar|StatusBar. Each of its items is a Text, named by its caption, or by its tooltip where it has no caption.|
 |ListBox, DirListBox and FileListBox items|SelectionItem. Selecting an item raises the Click a mouse pick raises, once for each change. Selecting the item already selected raises none.|
 |ComboBox, DriveListBox|ExpandCollapse. Expanding drops the list and leaves the focus where it is: no item or control takes it, and no Validate, LostFocus or GotFocus is raised. A ComboBox raises DropDown, as it does whenever its list drops. Collapsing gives the focus to no control. A disabled one refuses both.|
 |The button of a ComboBox or a DriveListBox|Named "Open" in the user's language ("Ouvrir" in French).|

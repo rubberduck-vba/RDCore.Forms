@@ -397,12 +397,21 @@ public static class ComponentClasses
          Validate, Validated, TabBeforeDragOver, TabBeforeDropOrPaste, Error]);
 
     /// <summary>
+    /// <c>RDForms.StatusBar</c>: a bar of items, docked to the bottom of its form by default. A program reaches its items through its
+    /// <c>Items</c>, a <see cref="StatusBarItems"/>, and its <c>Caption</c> is shown over them all until it is "". It takes no focus, and has no
+    /// default member.
+    /// </summary>
+    public static readonly ComponentClass StatusBar = Control("RDForms.StatusBar", "StatusBar",
+        [P.StatusBarItems, P.Caption, P.Align, P.Font, P.Enabled, P.MousePointer, P.MouseIcon, P.ToolTipText],
+        [StatusBarItemClick, DblClick, MouseDown, MouseMove, MouseUp], Defaults((P.Align, Align.Bottom)), methods: [M.StatusBarItems]);
+
+    /// <summary>
     /// Every class of the catalog.
     /// </summary>
     public static IReadOnlyList<ComponentClass> All { get; } =
         [Form, MDIForm, UserControl, PropertyPage, CommandButton, TextBox, Label, CheckBox, OptionButton, Frame, ListBox, ComboBox, PictureBox, Image,
          Timer, ScrollBar, Shape, Line, Menu, DriveListBox, DirListBox, FileListBox, Data, ToggleButton, SpinButton, MultiPage, Page, TabStrip,
-         ImageList, DataGrid];
+         ImageList, StatusBar, DataGrid];
 
     private static readonly Dictionary<string, ComponentClass> byTypeName =
         All.ToDictionary(c => c.TypeName, StringComparer.OrdinalIgnoreCase);

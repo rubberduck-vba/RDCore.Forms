@@ -1165,7 +1165,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
         else if (ReferenceEquals(e.Property, P.Items))
         {
             var items = (IReadOnlyList<ListItem>)e.After!;
-            icons.Take(items);
+            icons.Take([.. items.Select(item => item.Icon)]);
             icons.ShowAll(this);
             ShowSelectedIcon();
             // With the texts it shows, as an item takes another tag or icon, or as the combo joins a tree or takes a new theme, it keeps its

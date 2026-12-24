@@ -115,6 +115,9 @@ internal static class FormXamlWriter
         if (component.Class.Has(P.Items) && component.IsSet(P.Items))
             WriteItems(writer, component, owner);
 
+        if (component.Class.Has(P.StatusBarItems) && component.IsSet(P.StatusBarItems))
+            WriteStatusBarItems(writer, component, owner);
+
         if (component.Class.Has(P.Tabs) && component.IsSet(P.Tabs))
             WriteTabs(writer, component, owner);
 
@@ -139,6 +142,13 @@ internal static class FormXamlWriter
         }
     }
 
+    // A member of an item, a tab, a picture or a column, where it is not the default.
+    private static void WriteMember<T>(XmlWriter writer, string name, T value, T byDefault) where T : notnull
+    {
+        if (!value.Equals(byDefault))
+            writer.WriteAttributeString(name, FormXamlValues.Format(value));
+    }
+
     // One ListItem for each item, with its Text, and its other members where they are not an item's defaults.
     private static void WriteItems(XmlWriter writer, ComponentInstance component, string owner)
     {
@@ -147,12 +157,35 @@ internal static class FormXamlWriter
         {
             writer.WriteStartElement("ListItem", Ns);
             writer.WriteAttributeString("Text", item.Text);
-            if (item.Name.Length > 0)
-                writer.WriteAttributeString("Name", item.Name);
-            if (item.Tag.Length > 0)
-                writer.WriteAttributeString("Tag", item.Tag);
+            WriteMember(writer, "Name", item.Name, "");
+            WriteMember(writer, "Tag", item.Tag, "");
             if (item.HasOwnValue)
                 writer.WriteAttributeString("Value", item.Value.ToText(CultureInfo.InvariantCulture));
+            if (item.Icon is { } icon)
+                writer.WriteAttributeString("Icon", Convert.ToBase64String(icon));
+            writer.WriteEndElement();
+        }
+
+        writer.WriteEndElement();
+    }
+
+    // One StatusBarItem for each item, with its Caption, and its other members where they are not an item's defaults.
+    private static void WriteStatusBarItems(XmlWriter writer, ComponentInstance component, string owner)
+    {
+        writer.WriteStartElement($"{owner}.Items", Ns);
+        foreach (var item in component.Get(P.StatusBarItems))
+        {
+            writer.WriteStartElement("StatusBarItem", Ns);
+            WriteMember(writer, "Name", item.Name, "");
+            writer.WriteAttributeString("Caption", item.Caption);
+            WriteMember(writer, "ToolTipText", item.ToolTipText, "");
+            WriteMember(writer, "Tag", item.Tag, "");
+            WriteMember(writer, "Enabled", item.Enabled, true);
+            WriteMember(writer, "Visible", item.Visible, true);
+            WriteMember(writer, "Width", item.Width, StatusBarItem.DefaultWidth);
+            WriteMember(writer, "AutoSize", item.AutoSize, false);
+            WriteMember(writer, "Spring", item.Spring, false);
+            WriteMember(writer, "Alignment", item.Alignment, TextAlignment.LeftJustify);
             if (item.Icon is { } icon)
                 writer.WriteAttributeString("Icon", Convert.ToBase64String(icon));
             writer.WriteEndElement();
@@ -170,14 +203,10 @@ internal static class FormXamlWriter
             writer.WriteStartElement("Tab", Ns);
             writer.WriteAttributeString("Name", tab.Name);
             writer.WriteAttributeString("Caption", tab.Caption);
-            if (tab.ToolTipText.Length > 0)
-                writer.WriteAttributeString("ToolTipText", tab.ToolTipText);
-            if (!tab.Enabled)
-                writer.WriteAttributeString("Enabled", "False");
-            if (!tab.Visible)
-                writer.WriteAttributeString("Visible", "False");
-            if (tab.Tag.Length > 0)
-                writer.WriteAttributeString("Tag", tab.Tag);
+            WriteMember(writer, "ToolTipText", tab.ToolTipText, "");
+            WriteMember(writer, "Enabled", tab.Enabled, true);
+            WriteMember(writer, "Visible", tab.Visible, true);
+            WriteMember(writer, "Tag", tab.Tag, "");
             writer.WriteEndElement();
         }
 
@@ -192,10 +221,8 @@ internal static class FormXamlWriter
         {
             writer.WriteStartElement("ListImage", Ns);
             writer.WriteAttributeString("Picture", Convert.ToBase64String(image.Picture));
-            if (image.Key.Length > 0)
-                writer.WriteAttributeString("Key", image.Key);
-            if (image.Tag.Length > 0)
-                writer.WriteAttributeString("Tag", image.Tag);
+            WriteMember(writer, "Key", image.Key, "");
+            WriteMember(writer, "Tag", image.Tag, "");
             writer.WriteEndElement();
         }
 
@@ -209,15 +236,11 @@ internal static class FormXamlWriter
         foreach (var column in component.Get(P.Columns))
         {
             writer.WriteStartElement("Column", Ns);
-            if (column.Name.Length > 0)
-                writer.WriteAttributeString("Name", column.Name);
+            WriteMember(writer, "Name", column.Name, "");
             writer.WriteAttributeString("Caption", column.Caption);
-            if (column.Alignment != TextAlignment.LeftJustify)
-                writer.WriteAttributeString("Alignment", FormXamlValues.Format(column.Alignment));
-            if (column.Width != 0)
-                writer.WriteAttributeString("Width", FormXamlValues.Format(column.Width));
-            if (column.Tag.Length > 0)
-                writer.WriteAttributeString("Tag", column.Tag);
+            WriteMember(writer, "Alignment", column.Alignment, TextAlignment.LeftJustify);
+            WriteMember(writer, "Width", column.Width, 0d);
+            WriteMember(writer, "Tag", column.Tag, "");
             writer.WriteEndElement();
         }
 

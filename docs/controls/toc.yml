@@ -14,6 +14,8 @@
   href: timers-scrollbars-shapes.md
 - name: Data control
   href: data.md
+- name: StatusBar
+  href: status-bar.md
 - name: Drawing
   href: drawing.md
 - name: Fonts

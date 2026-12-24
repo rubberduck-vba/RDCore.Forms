@@ -24,7 +24,7 @@ internal static class ListSearch
     }
 }
 
-// A list's item icons, decoded once for each picture, and shown before the text of their items.
+// The icons of a list's items, or of a StatusBar's, decoded once for each picture, and shown before the text of their items.
 internal sealed class ItemIcons
 {
     private Bitmap?[] pictures = [];
@@ -35,14 +35,14 @@ internal sealed class ItemIcons
 
     public Bitmap? At(int index) => index >= 0 && index < pictures.Length ? pictures[index] : null;
 
-    // Takes the icons of the component's items. A picture the decoder refuses is not drawn.
-    public void Take(IReadOnlyList<ListItem> items)
+    // Takes the icon of each of the component's items. A picture the decoder refuses is not drawn.
+    public void Take(IReadOnlyList<byte[]?> icons)
     {
         var kept = new Dictionary<byte[], Bitmap?>(ReferenceEqualityComparer.Instance);
-        pictures = new Bitmap?[items.Count];
-        for (var i = 0; i < items.Count; i++)
+        pictures = new Bitmap?[icons.Count];
+        for (var i = 0; i < icons.Count; i++)
         {
-            if (items[i].Icon is not { } bytes)
+            if (icons[i] is not { } bytes)
                 continue;
             if (!kept.TryGetValue(bytes, out var picture))
             {
