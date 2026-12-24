@@ -519,8 +519,7 @@ public static class Properties
     public static readonly PropertyDefinition<IReadOnlyList<ListItem>> Items = new("Items", PropertyCategory.List, [])
     {
         NotAvailableAtRunTime = true,
-        Valid = items => items.All(i => i is not null)
-                         && items.Where(i => i.Name.Length > 0).GroupBy(i => i.Name, StringComparer.OrdinalIgnoreCase).All(same => same.Count() == 1),
+        Valid = items => HaveUniqueNames(items, i => i.Name),
     };
 
     /// <summary>
@@ -1007,8 +1006,7 @@ public static class Properties
     public static readonly PropertyDefinition<IReadOnlyList<Column>> Columns = new("Columns", PropertyCategory.List, [])
     {
         NotAvailableAtRunTime = true,
-        Valid = columns => columns.All(c => c is not null)
-                           && columns.Where(c => c.Name.Length > 0).GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase).All(same => same.Count() == 1),
+        Valid = columns => HaveUniqueNames(columns, c => c.Name),
     };
 
     /// <summary>
@@ -1030,6 +1028,11 @@ public static class Properties
     /// The height of an ImageList's pictures, in pixels; 0 by default, which takes the first picture's.
     /// </summary>
     public static readonly PropertyDefinition<short> ImageHeight = new("ImageHeight", PropertyCategory.Appearance) { Valid = static h => h >= 0 };
+
+    // Whether there is no null among the items, and no two have the same name, compared without regard to case: "" is no name.
+    private static bool HaveUniqueNames<T>(IReadOnlyList<T> items, Func<T, string> nameOf) where T : class =>
+        items.All(item => item is not null)
+        && items.Select(nameOf).Where(name => name.Length > 0).GroupBy(name => name, StringComparer.OrdinalIgnoreCase).All(same => same.Count() == 1);
 
     private static string CutToMaxLength(ComponentInstance component, string text) =>
         component.Class.Has(MaxLength) && component.Get(MaxLength) is > 0 and var length && text.Length > length ? text[..length] : text;
