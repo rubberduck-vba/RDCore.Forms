@@ -183,4 +183,27 @@ public static class Methods
     /// or without a folder.
     /// </summary>
     public static readonly MethodDefinition FileName = new("FileName") { Value = new MethodParameter("FileName", "String") };
+
+    /// <summary>
+    /// <c>TextWidth(Str)</c>: the width of a text's longest line in a form's or a PictureBox's <c>Font</c>, a Single in the component's scale.
+    /// </summary>
+    public static readonly MethodDefinition TextWidth = new("TextWidth", new MethodParameter("Str", "String"));
+
+    /// <summary>
+    /// <c>TextHeight(Str)</c>: the height of a text's lines in a form's or a PictureBox's <c>Font</c>, a Single in the component's scale.
+    /// </summary>
+    public static readonly MethodDefinition TextHeight = new("TextHeight", new MethodParameter("Str", "String"));
+
+    /// <summary>
+    /// <c>ScaleX(Width, [FromScale], [ToScale])</c>: a width in one scale, as a Single in another. A scale is a <see cref="ScaleMode"/>'s number, 0
+    /// for the component's own scale, or 8 for himetric, 0.01 mm. <c>FromScale</c> left out is himetric, and <c>ToScale</c> the component's own scale.
+    /// </summary>
+    public static readonly MethodDefinition ScaleX = new("ScaleX", new MethodParameter("Width", "Single"),
+        new MethodParameter("FromScale", "Variant", IsOptional: true), new MethodParameter("ToScale", "Variant", IsOptional: true));
+
+    /// <summary>
+    /// <c>ScaleY(Height, [FromScale], [ToScale])</c>: a height in one scale, as a Single in another. The scales are <see cref="ScaleX"/>'s.
+    /// </summary>
+    public static readonly MethodDefinition ScaleY = new("ScaleY", new MethodParameter("Height", "Single"),
+        new MethodParameter("FromScale", "Variant", IsOptional: true), new MethodParameter("ToScale", "Variant", IsOptional: true));
 }

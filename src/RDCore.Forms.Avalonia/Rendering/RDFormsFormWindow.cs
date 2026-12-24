@@ -417,7 +417,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <exception cref="FormErrorException">
     /// The call is refused with VB's error, and changes nothing:
     /// <list type="bullet">
-    /// <item><description>450 for too many arguments, 449 for a required one left out, 448 for one left out before one given;</description></item>
+    /// <item><description>450 for too many arguments, 449 for a required one left out, 448 for one left out before one given, but for <c>ScaleX</c>
+    /// and <c>ScaleY</c>;</description></item>
     /// <item><description>13 for a value that is not a number, 94 for Null where <c>Move</c> takes a number, and 6 for a number out of range;</description></item>
     /// <item><description>5 for a value the method refuses, and for <c>SetFocus</c> where nothing can take the focus;</description></item>
     /// <item><description>438 for a method of the class that the window does not run.</description></item>
@@ -452,6 +453,14 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <c>Refresh</c> draws the component and its contents again. On the root or a PictureBox whose <c>AutoRedraw</c> is False, it raises
     /// Paint inside the call. VB6's <c>Refresh</c> was not measured: RDForms sets this rule. A DriveListBox, a DirListBox and a FileListBox
     /// read the file system again first.
+    /// </para>
+    /// <para>
+    /// <c>TextWidth</c> and <c>TextHeight</c> of the root and of a PictureBox are as <see cref="IDrawingSurface.TextWidth"/> and
+    /// <see cref="IDrawingSurface.TextHeight"/>, in the component's scale, and <c>ScaleX</c> and <c>ScaleY</c> convert a length from one scale to
+    /// another. Each returns a Single, which <paramref name="unit"/> does not change, and is error 6 past a Single's range. A scale is an Integer,
+    /// rounded half to even: 0 is the component's own scale, 1 to 7 are a <see cref="ScaleMode"/>'s units, 8 is himetric, 0.01 mm, and another number is error 5.
+    /// The scale to convert from is himetric where it is left out, and the one to convert to is the component's own. A length has no place in a scale:
+    /// <c>ScaleLeft</c> and <c>ScaleTop</c> do not count, and a scale that runs backwards does not change its sign.
     /// </para>
     /// <para>
     /// A Data control's <c>UpdateRecord</c> and <c>UpdateControls</c> are as <see cref="RDFormsData.UpdateRecord"/> and
@@ -514,6 +523,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             updating.UpdateControls();
         else if (ReferenceEquals(method, Methods.Modified))
             return FormValue.FromBoolean(edits.Contains(control));
+        else if (ScaleMember(component, control, method, given) is { } length)
+            return length;
         else if (control is IRDFormsList list && ListMember(component, list, method, given) is { } result)
             return result;
         else if (control is RDFormsDataGrid grid && GridMember(grid, method) is { } read)
@@ -847,6 +858,48 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
             1 => false,
             _ => throw new FormErrorException(FormError.InvalidProcedureCall),
         };
+
+    // A length that a form or a PictureBox measures or converts in its scale, or null for a method that is not one.
+    private static FormValue? ScaleMember(ComponentInstance component, Control control, MethodDefinition method, FormValue?[] given)
+    {
+        var across = ReferenceEquals(method, Methods.ScaleX);
+        if (across || ReferenceEquals(method, Methods.ScaleY))
+        {
+            var length = MethodArguments.Single(given[0]!.Value);
+            var from = TwipsPerUnit(component, given[1], Himetric, across);
+            var to = TwipsPerUnit(component, given[2], (short)ScaleMode.User, across);
+            return LengthOf(length * from / to);
+        }
+        if ((control is RDFormsFormView view ? view.Drawing : (control as RDFormsPictureBox)?.Drawing) is not { } surface)
+            return null;
+        return ReferenceEquals(method, Methods.TextWidth) ? LengthOf(surface.TextWidth(MethodArguments.String(given[0]!.Value)))
+            : ReferenceEquals(method, Methods.TextHeight) ? LengthOf(surface.TextHeight(MethodArguments.String(given[0]!.Value)))
+            : null;
+    }
+
+    // vbHimetric, a scale of ScaleX and ScaleY that no ScaleMode is: 2540 to the inch.
+    private const short Himetric = 8;
+
+    // The twips in one unit of a scale ScaleX or ScaleY is given. 0, User, is the component's own scale, whatever its ScaleMode.
+    private static double TwipsPerUnit(ComponentInstance component, FormValue? given, short leftOut, bool across)
+    {
+        var number = given is { } value ? MethodArguments.Integer(value, ofNull: FormError.InvalidUseOfNull) : leftOut;
+        if (number == Himetric)
+            return Units.TwipsPerDip * 96 / 2540;
+        if (number == (short)ScaleMode.User)
+        {
+            var own = DrawingScale.Of(component);
+            return Math.Abs(across ? own.TwipsAcross : own.TwipsDown);
+        }
+        if (!Enum.IsDefined((ScaleMode)number))
+            throw new FormErrorException(FormError.InvalidProcedureCall);
+        var (width, height) = ((ScaleMode)number).TwipsPerUnit();
+        return across ? width : height;
+    }
+
+    // A Single, or error 6 for a length past its range, as one is in a user scale over an inside of no size.
+    private static FormValue LengthOf(double length) =>
+        Math.Abs(length) <= float.MaxValue ? FormValue.FromSingle((float)length) : throw new FormErrorException(FormError.Overflow);
 
     private static void Refresh(ComponentInstance component, Control control)
     {

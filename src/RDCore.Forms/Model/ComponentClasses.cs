@@ -66,7 +66,7 @@ public static class ComponentClasses
          P.FillStyle, P.ContextMenu, .. ScrollingProperties],
         [.. KeyAndMouse, Initialize, Load, Resize, Activate, Deactivate, GotFocus, LostFocus, Paint, QueryUnload, Unload, Terminate, ViewScroll,
          ContainerBeforeDragOver, ContainerBeforeDropOrPaste, Error],
-        [M.Move, M.Refresh, M.SetFocus]);
+        [M.Move, M.Refresh, M.SetFocus, .. ScaleMethods]);
 
     /// <summary>
     /// <c>RDForms.MDIForm</c>: an MDI form's designer root. Its background defaults to the application workspace's colour. It has no font,
@@ -253,7 +253,7 @@ public static class ComponentClasses
          P.DrawStyle, P.LineWidth,
          .. ScaleProperties],
         [Changed, Click, DblClick, GotFocus, LostFocus, KeyDown, KeyPress, KeyUp, MouseDown, MouseMove, MouseUp, Paint, Resize, Validate],
-        Defaults((P.BorderStyle, BorderStyle.FixedSingle)), isContainer: true);
+        Defaults((P.BorderStyle, BorderStyle.FixedSingle)), isContainer: true, methods: ScaleMethods);
 
     /// <summary>
     /// <c>RDForms.Image</c>, windowless: it shows a picture, and holds no controls.
@@ -428,6 +428,10 @@ public static class ComponentClasses
         [P.ContainerScrollBars, P.KeepScrollBarsVisible, P.ScrollHeight, P.ScrollWidth, P.ScrollLeft, P.ScrollTop];
 
     private static PropertyDefinition[] ScaleProperties => [P.ScaleMode, P.ScaleLeft, P.ScaleTop, P.ScaleWidth, P.ScaleHeight];
+
+    // What a component with a drawing surface measures and converts in its scale. VB6's UserControl and PropertyPage have them too, and no
+    // surface here.
+    private static MethodDefinition[] ScaleMethods => [M.TextWidth, M.TextHeight, M.ScaleX, M.ScaleY];
 
     private static ComponentClass Root(string typeName, string defaultName, PropertyDefinition[] properties, EventDefinition[] events,
         MethodDefinition[] methods, IReadOnlyDictionary<PropertyDefinition, object?>? defaults = null) =>

@@ -496,6 +496,27 @@ public sealed class RDFormsLibrariesTests
 
     private static ClassDescription Own(string name) => RDForms().Classes.Single(declared => declared.Name == name);
 
+    // Me.TextWidth("x") and ScaleX(1, vbTwips), in a VB6 form's code and an RDForms form's: what the library declares is what the window takes.
+    [TestMethod]
+    [DataRow("Form")]
+    [DataRow("PictureBox")]
+    public void AMeasureAndAConversion_AreDeclaredAsTheWindowTakesThem_AndGiveASingle(string name)
+    {
+        var modelled = ComponentClasses.ByTypeName($"RDForms.{name}")!;
+        foreach (var declared in new[] { VB().Classes.Single(candidate => candidate.Name == name), Own(name) })
+        {
+            foreach (var member in new[] { "TextWidth", "TextHeight", "ScaleX", "ScaleY" })
+            {
+                var method = modelled.Method(member);
+                Assert.IsNotNull(method, member);
+                var described = declared.Members.Single(candidate => candidate.Name == member);
+                Assert.AreEqual((MemberKind.Method, "Single"), (described.Kind, described.Type), member);
+                CollectionAssert.AreEqual(method.Parameters.Select(parameter => (parameter.Name, parameter.TypeName, parameter.IsOptional)).ToList(),
+                    described.Parameters.Select(parameter => (parameter.Name, parameter.Type, parameter.IsOptional)).ToList(), member);
+            }
+        }
+    }
+
     private static bool Has(ClassDescription declared, string member) => declared.Members.Any(candidate => candidate.Name == member);
 
     // The checked state is one shape in RDForms: a CheckBox's Value is a Variant, True, False or Null, as a ToggleButton's, not VB's Integer; and a
