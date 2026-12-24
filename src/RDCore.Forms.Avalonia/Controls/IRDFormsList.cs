@@ -41,7 +41,7 @@ internal interface IRDFormsList
     void SetItemIcon(int index, byte[]? picture);
 }
 
-// What a ListBox's and a ComboBox's list members share.
+// What a ListBox's and a ComboBox's list members share, and the search for a value a TreeView shares with them.
 internal static class ListMembers
 {
     // The text of the item at the index, or "" outside the items.
@@ -74,14 +74,13 @@ internal static class ListMembers
 
     // The index of the item a value selects, or -1 for a value with no text: the selected item where it has the value, and else the first
     // that has it. Two values are the same where their texts are, without regard to case. No such item is 380, and an object or an array 13.
-    public static int IndexOfValue(ComponentInstance instance, int selected, FormValue value)
+    public static int IndexOfValue(IReadOnlyList<TextItem> items, int selected, FormValue value)
     {
         if (value.Kind is FormValueKind.Object or FormValueKind.Array)
             throw new FormErrorException(FormError.TypeMismatch);
         var culture = CultureInfo.CurrentCulture;
         var text = value.ToText(culture);
-        bool Has(ListItem item) => string.Equals(item.Value.ToText(culture), text, StringComparison.OrdinalIgnoreCase);
-        var items = instance.Get(Properties.Items);
+        bool Has(TextItem item) => string.Equals(item.Value.ToText(culture), text, StringComparison.OrdinalIgnoreCase);
         if (selected >= 0 && selected < items.Count && Has(items[selected]))
             return selected;
         for (var index = 0; index < items.Count; index++)

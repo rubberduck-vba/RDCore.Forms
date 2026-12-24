@@ -226,7 +226,7 @@ public sealed class RDFormsListBox : ListBox, IRaisesKeyEvents, IMultiSelectList
     public new FormValue SelectedValue
     {
         get => ListMembers.ValueAt(instance, ListIndex);
-        set => ListIndex = ListMembers.IndexOfValue(instance, ListIndex, value);
+        set => ListIndex = ListMembers.IndexOfValue(instance.Get(P.Items), ListIndex, value);
     }
 
     /// <summary>

@@ -95,6 +95,8 @@ public static class RDFormsControls
             return new RDFormsTabStrip(instance);
         if (ReferenceEquals(type, ComponentClasses.StatusBar))
             return new RDFormsStatusBar(instance);
+        if (ReferenceEquals(type, ComponentClasses.TreeView))
+            return new RDFormsTreeView(instance);
         if (ReferenceEquals(type, ComponentClasses.DataGrid))
             return new RDFormsDataGrid(instance);
         if (UserControlClasses.DefinitionOf(type) is not null)

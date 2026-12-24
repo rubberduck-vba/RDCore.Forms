@@ -416,7 +416,7 @@ public sealed class RDFormsComboBox : ComboBox, IRaisesKeyEvents, IRDFormsList
     public new FormValue SelectedValue
     {
         get => ListMembers.ValueAt(instance, ListIndex);
-        set => ListIndex = ListMembers.IndexOfValue(instance, ListIndex, value);
+        set => ListIndex = ListMembers.IndexOfValue(instance.Get(P.Items), ListIndex, value);
     }
 
     /// <summary>
