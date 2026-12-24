@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Immutable;
 
 namespace RDCore.Forms.Model;
 
@@ -25,7 +26,14 @@ public abstract class ItemCollection<T> : IReadOnlyList<T> where T : ComponentIt
     /// </summary>
     public ComponentInstance Component { get; }
 
-    private protected IReadOnlyList<T> All => Component.Get(property);
+    // The items as they are now.
+    private protected virtual IReadOnlyList<T> All => Component.Get(property);
+
+    // Makes others the items: with one added, with one in the place of the one it replaces, or without the one removed.
+    private protected virtual void Store(IReadOnlyList<T> items, T? added, T? removed) => Component.Set(property, items);
+
+    // The items, as what gives them again with one changed: a tree's share all but the change with the ones before, and an array is copied.
+    private IImmutableList<T> Kept => All as IImmutableList<T> ?? ImmutableArray.CreateRange(All);
 
     /// <summary>
     /// How many items there are.
@@ -55,7 +63,7 @@ public abstract class ItemCollection<T> : IReadOnlyList<T> where T : ComponentIt
     /// <param name="name">The item's name.</param>
     /// <returns>Its index, or -1 when no item has the name.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="name"/> is <see langword="null"/>.</exception>
-    public int IndexOf(string name)
+    public virtual int IndexOf(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
         return IsName(name) ? IndexWhere(item => string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase)) : -1;
@@ -67,7 +75,7 @@ public abstract class ItemCollection<T> : IReadOnlyList<T> where T : ComponentIt
     /// <param name="item">The item.</param>
     /// <returns>Its index, or -1 when it is none of these.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="item"/> is <see langword="null"/>.</exception>
-    public int IndexOf(T item)
+    public virtual int IndexOf(T item)
     {
         ArgumentNullException.ThrowIfNull(item);
         return IndexWhere(other => ReferenceEquals(other.Identity, item.Identity));
@@ -87,11 +95,9 @@ public abstract class ItemCollection<T> : IReadOnlyList<T> where T : ComponentIt
     {
         ArgumentNullException.ThrowIfNull(item);
         var current = this[index];
-        RefuseNameOfAnother(item, index);
+        RefuseNameOfAnother(item, current);
         item = Checked(item, current);
-        var items = All.ToArray();
-        items[index] = item;
-        Component.Set(property, items);
+        Store(Kept.SetItem(index, item), item, current);
     }
 
     /// <inheritdoc/>
@@ -120,27 +126,27 @@ public abstract class ItemCollection<T> : IReadOnlyList<T> where T : ComponentIt
     // Adds an item at an index, or last. An index past the end is the error of an item there is none of, and a name taken is 5.
     private protected T Insert(T item, int? index)
     {
-        var items = All.ToList();
+        var items = Kept;
         var at = index ?? items.Count;
         if (at < 0 || at > items.Count)
             throw new FormErrorException(notFound);
-        RefuseNameOfAnother(item, -1);
-        items.Insert(at, item);
-        Component.Set(property, items);
+        RefuseNameOfAnother(item, null);
+        Store(items.Insert(at, item), item, null);
         return item;
     }
 
     private protected void RemoveAt(int index)
     {
-        _ = this[index];
-        var items = All.ToList();
-        items.RemoveAt(index);
-        Component.Set(property, items);
+        var removed = this[index];
+        Store(Kept.RemoveAt(index), null, removed);
     }
 
-    private void RefuseNameOfAnother(T item, int index)
+    // The item that has a name, among all those that can't have the same one.
+    private protected virtual T? Named(string name) => IndexOf(name) is >= 0 and var index ? All[index] : null;
+
+    private void RefuseNameOfAnother(T item, T? current)
     {
-        if (IndexOf(item.Name) is >= 0 and var named && named != index)
+        if (Named(item.Name) is { } named && !ReferenceEquals(named, current))
             throw new FormErrorException(FormError.InvalidProcedureCall);
     }
 }
