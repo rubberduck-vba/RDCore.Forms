@@ -1022,6 +1022,18 @@ public sealed class RDFormsLibrariesTests
         Assert.IsFalse(written.Contains("\"isAddition\"", StringComparison.Ordinal));
     }
 
+    // RD-VBA code names Clipboard with nothing before it: it is a function of a module, whose key RDCore answers.
+    [TestMethod]
+    public void Clipboard_IsAFunctionOfAModule_ThatGivesADataObject()
+    {
+        var clipboard = new LibrarySymbolReader(new Uri("file:///c:/ws/"), true).Read([RDForms()]).OfType<VBFunctionMemberSymbol>()
+            .Single(declared => declared.Name == "Clipboard");
+
+        Assert.AreEqual("RDForms.Globals.Clipboard/method", clipboard.GetProperty(SymbolProperties.ExternalTarget));
+        Assert.AreEqual("DataObject", clipboard.ResolvedType.Name);
+        Assert.IsEmpty(clipboard.Parameters);
+    }
+
     [TestMethod]
     public void APortedFormsSymbol_HasItsCaptionAndShow()
     {

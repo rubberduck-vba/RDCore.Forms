@@ -39,7 +39,8 @@ namespace RDCore.Forms.Libraries;
 /// <c>RDForms.DataObject</c>. It has the objects a ListBox's and a ComboBox's <c>Items</c> gives too, <c>RDForms.ListItems</c> and
 /// <c>RDForms.ListItem</c>, those of a StatusBar's, <c>RDForms.StatusBarItems</c> and <c>RDForms.StatusBarItem</c>, those of a TreeView's,
 /// <c>RDForms.TreeItems</c> and <c>RDForms.TreeItem</c>, and those an ImageList's <c>ListImages</c> gives, <c>RDForms.ListImages</c> and
-/// <c>RDForms.ListImage</c>, which no legacy class ports to. Every other class has, in this order and each only where a member of its name is not there already:
+/// <c>RDForms.ListImage</c>, which no legacy class ports to, and a module, <c>RDForms.Globals</c>, whose <c>Clipboard</c> is the
+/// system's clipboard, an <c>RDForms.DataObject</c>. Every other class has, in this order and each only where a member of its name is not there already:
 /// </para>
 /// <list type="bullet">
 /// <item>the members and events of the class of <c>VB</c> that VB6's port map ports to it, as <c>VB</c> describes them, its additions
@@ -195,8 +196,25 @@ public sealed class RDFormsLibraries : ILibrarySource
                 .DistinctBy(dependency => dependency.Name, StringComparer.OrdinalIgnoreCase)],
             Enums = [.. enums.Select(declared => declared with { IsAddition = false })],
             Classes = [.. classNames.Select(name => Owned(OwnClass(name, vb, exported, msforms))), .. itemClasses.Select(Owned)],
+            Modules = [Globals],
         };
     }
+
+    // The names a program uses with no object before them, in any project that has RDForms.
+    private static readonly ModuleDescription Globals = new()
+    {
+        Name = "Globals",
+        Description = "The objects of RDForms that a program has without creating them.",
+        Members =
+        [
+            new MemberDescription
+            {
+                Name = "Clipboard",
+                Type = "DataObject",
+                Description = "The system's clipboard.",
+            },
+        ],
+    };
 
     // The items of a ListBox or ComboBox and one of them (Model.ListItems, Model.ListItem), a StatusBar's (Model.StatusBarItems,
     // Model.StatusBarItem), a TreeView's (Model.TreeItems, Model.TreeItem) and an ImageList's (Model.ListImages, Model.ListImage). An item's
