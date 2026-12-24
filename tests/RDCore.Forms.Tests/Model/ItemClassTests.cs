@@ -216,10 +216,11 @@ public sealed class ItemClassTests
 
         var assigned = ItemClass.Of(held).Member("Tag")!.Assign(component, held, FormValue.FromString("x"));
 
+        // first, since going through the items gives each its place again.
+        Assert.AreEqual(FormValue.FromLong(1), ItemClass.Of(held).Member("Index")!.Read(component, held));
         Assert.AreEqual("new a b", string.Join(" ", Enumerable.Range(0, ItemsOf(component).Count).Select(index => ItemsOf(component)[index].Name)));
         Assert.AreSame(held.Identity, assigned.Identity);
         Assert.AreEqual("x", assigned.Tag);
-        Assert.AreEqual(FormValue.FromLong(1), ItemClass.Of(held).Member("Index")!.Read(component, held));
     }
 
     // The names of the tabs, the selected index, then the properties that changed.
