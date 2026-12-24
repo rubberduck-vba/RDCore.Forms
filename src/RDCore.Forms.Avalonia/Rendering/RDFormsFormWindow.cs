@@ -23,8 +23,8 @@ namespace RDCore.Forms.Avalonia.Rendering;
 /// <remarks>
 /// <para>
 /// The window's client area is the form's: its size is the root's <c>Width</c> and <c>Height</c>, in pixels, and follows them. A user
-/// who resizes the window sets them. A program's <c>Left</c>, <c>Top</c>, <c>Width</c> and <c>Height</c> of the form are the whole
-/// window's, with its title bar, borders and menu bar, as measured with VB6: a host reads and sets them with <see cref="ExtentOf"/> and
+/// who resizes, maximises, restores or snaps the window sets them, except under X11. A program's <c>Left</c>, <c>Top</c>,
+/// <c>Width</c> and <c>Height</c> of the form are the whole window's, with its title bar, borders and menu bar, as measured with VB6: a host reads and sets them with <see cref="ExtentOf"/> and
 /// <see cref="SetExtent"/>. The client area scrolls in its <see cref="Scroller"/>, by the root's <c>ScrollLeft</c> and
 /// <c>ScrollTop</c>, over at least its <c>ScrollWidth</c> by <c>ScrollHeight</c>, and raises the root's Scroll. The form's menus are on its
 /// <see cref="MenuBar"/>, above the client area, and a menu item's shortcut chooses it before a control or the root sees the key. Enter clicks the
@@ -84,6 +84,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     private bool activatePending;
     // Set while the window's size goes to the root, so that the two values raise one Resize.
     private bool following;
+    // The client size the window system last reported.
+    private Size clientAt;
     // Set while QueryUnload and Unload are raised, and once the form has unloaded.
     private bool unloading;
     // Where the pointer was last seen, in the client area's pixels: where a menu pops up when no point is given.
@@ -860,24 +862,39 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <inheritdoc/>
     protected override void OnResized(WindowResizedEventArgs e)
     {
+        var before = clientAt;
+        clientAt = e.ClientSize;
         base.OnResized(e);
         if (opened && !frameKnown && FrameSize is not null)
         {
             frameKnown = true;
             Settle();
         }
-        if (!opened || e.Reason != WindowResizeReason.User)
+        // A drag is the User's. Maximised, restored or snapped, the window says Unspecified, and so does X11 as it confirms a size code set:
+        // X11's are not followed. The other reasons answer the form's own layout, or a change of scaling.
+        var dragged = e.Reason == WindowResizeReason.User;
+        if (!opened || !(dragged || e.Reason == WindowResizeReason.Unspecified && TryGetPlatformHandle()?.HandleDescriptor != "XID"))
             return;
         following = true;
         try
         {
-            Root.Set(P.Width, Math.Round(e.ClientSize.Width)).Set(P.Height, Math.Max(0, Math.Round(e.ClientSize.Height - BarHeight())));
+            Follow(P.Width, before.Width, e.ClientSize.Width, 0);
+            Follow(P.Height, before.Height, e.ClientSize.Height, BarHeight());
         }
         finally
         {
             following = false;
         }
         RaiseResize();
+
+        // Unless it is dragged, a side the window did not change keeps the root's value, and so does one within a screen pixel of it: the
+        // root can hold a fraction, and the window has whole screen pixels.
+        void Follow(PropertyDefinition<double> property, double last, double client, double bar)
+        {
+            var inside = client - bar;
+            if (dragged || client != last && Math.Abs(inside - Root.Get(property)) >= 1 / RenderScaling)
+                Root.Set(property, Math.Max(0, Math.Round(inside)));
+        }
     }
 
     // The form's components other than its root.
