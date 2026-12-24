@@ -1028,14 +1028,15 @@ public sealed class RDFormsLibrariesTests
         Assert.IsFalse(written.Contains("\"isAddition\"", StringComparison.Ordinal));
     }
 
-    // RD-VBA code names Clipboard and Screen with nothing before them: each is a function of a module, whose key RDCore answers.
+    // RD-VBA code names Clipboard and Screen with nothing before them: each is a read-only property of a module, as VB's are of its
+    // Global, whose key RDCore answers.
     [TestMethod]
     [DataRow("Clipboard", "DataObject")]
     [DataRow("Screen", "VB.Screen")]
-    public void AGlobalObject_IsAFunctionOfAModule_ThatGivesIt(string name, string type)
+    public void AGlobalObject_IsAReadOnlyPropertyOfAModule(string name, string type)
     {
-        var declared = new LibrarySymbolReader(new Uri("file:///c:/ws/"), true).Read([RDForms(), VB()]).OfType<VBFunctionMemberSymbol>()
-            .Single(member => member.GetProperty(SymbolProperties.ExternalTarget) == $"RDForms.Globals.{name}/method");
+        var declared = new LibrarySymbolReader(new Uri("file:///c:/ws/"), true).Read([RDForms(), VB()]).OfType<VBPropertyGetMemberSymbol>()
+            .Single(member => member.GetProperty(SymbolProperties.ExternalTarget) == $"RDForms.Globals.{name}/get");
 
         Assert.AreEqual(name, declared.Name);
         Assert.IsNotInstanceOfType<RDCore.SDK.Model.Types.VBUnresolvedType>(declared.ResolvedType);

@@ -223,12 +223,14 @@ public sealed class RDFormsLibraries : ILibrarySource
             new MemberDescription
             {
                 Name = "Clipboard",
+                Kind = MemberKind.PropertyGet,
                 Type = "DataObject",
                 Description = "The system's clipboard.",
             },
             new MemberDescription
             {
                 Name = "Screen",
+                Kind = MemberKind.PropertyGet,
                 Type = "VB.Screen",
                 Description = "The primary screen, as VB6's Screen object.",
             },
