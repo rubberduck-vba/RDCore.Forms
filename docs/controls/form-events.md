@@ -10,10 +10,13 @@ Initialize, Load and Terminate are the program's: the window raises none of them
 |---|---|
 |The window is shown for the first time|Resize, inside `Show`, then Activate. It is raised whatever the size, even one a Resize was raised for before the window was shown.|
 |The root's `Width` or `Height` changes|One Resize for each change, inside the assignment; one for a `Move` that sets both. A size the root already has raises nothing.|
-|The user resizes the window|The root's `Width` and `Height` take the size of the inside, in whole pixels, and one Resize is raised for both. The form's code reads the whole window's.|
+|The user resizes the window, or on Windows maximises, restores or snaps it|The root's `Width` and `Height` take the size of the inside, in whole pixels, and one Resize is raised for both. The form's code reads the whole window's.|
 |The window is shown again after `Hide`|No Resize.|
 
 The root raises Resize for a change of size whether its window is shown, hidden, or not shown yet (a form that is loaded and not shown), as in VB6. With `AutoRedraw` False, Paint follows Resize as the window is shown and as its client area grows: see [Drawing](drawing.md).
+
+> [!NOTE]
+> **Not implemented.** On Linux, a window the user resizes, maximises, restores or snaps leaves the root's `Width` and `Height` as they are and raises no Resize. Minimising a window raises no Resize on any system, and neither does bringing it back at the same size.
 
 ## Activation
 
