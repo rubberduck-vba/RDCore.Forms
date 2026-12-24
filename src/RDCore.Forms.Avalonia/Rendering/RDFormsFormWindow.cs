@@ -23,8 +23,9 @@ namespace RDCore.Forms.Avalonia.Rendering;
 /// <remarks>
 /// <para>
 /// The window's client area is the form's: its size is the root's <c>Width</c> and <c>Height</c>, in pixels, and follows them. A user
-/// who resizes, maximises, restores or snaps the window sets them, except under X11. A program's <c>Left</c>, <c>Top</c>,
-/// <c>Width</c> and <c>Height</c> of the form are the whole window's, with its title bar, borders and menu bar, as measured with VB6: a host reads and sets them with <see cref="ExtentOf"/> and
+/// who resizes the window sets them, and so does one who maximises, restores or snaps it on Windows; under X11 a size the user gives the
+/// window does not set them. A program's <c>Left</c>, <c>Top</c>, <c>Width</c> and <c>Height</c> of the form are the whole
+/// window's, with its title bar, borders and menu bar, as measured with VB6: a host reads and sets them with <see cref="ExtentOf"/> and
 /// <see cref="SetExtent"/>. The client area scrolls in its <see cref="Scroller"/>, by the root's <c>ScrollLeft</c> and
 /// <c>ScrollTop</c>, over at least its <c>ScrollWidth</c> by <c>ScrollHeight</c>, and raises the root's Scroll. The form's menus are on its
 /// <see cref="MenuBar"/>, above the client area, and a menu item's shortcut chooses it before a control or the root sees the key. Enter clicks the
