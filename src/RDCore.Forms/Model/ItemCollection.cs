@@ -177,10 +177,7 @@ public abstract class ItemCollection<T> : ItemCollection, IReadOnlyList<T> where
     {
         get
         {
-            var items = All;
-            if (index < 0 || index >= items.Count)
-                throw new FormErrorException(notFound);
-            var item = items[index];
+            var item = index >= 0 && index < Count ? All[index] : throw new FormErrorException(notFound);
             ((ItemIdentity)item.Identity).LastIndex = index;
             return item;
         }
@@ -217,11 +214,8 @@ public abstract class ItemCollection<T> : ItemCollection, IReadOnlyList<T> where
     {
         ArgumentNullException.ThrowIfNull(item);
         var (identity, items) = ((ItemIdentity)item.Identity, All);
-        if (identity.LastIndex < items.Count && ReferenceEquals(items[identity.LastIndex].Identity, identity))
-            return identity.LastIndex;
-        var index = IndexWhere(other => ReferenceEquals(other.Identity, identity));
-        identity.LastIndex = Math.Max(index, 0);
-        return index;
+        return identity.LastIndex < items.Count && ReferenceEquals(items[identity.LastIndex].Identity, identity) ? identity.LastIndex
+            : IndexWhere(other => ReferenceEquals(other.Identity, identity));
     }
 
     /// <summary>
