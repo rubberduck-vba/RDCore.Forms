@@ -261,14 +261,14 @@ public sealed class ListControlTests
             ComponentClasses.CommandButton, ComponentClasses.TextBox, ComponentClasses.Label, ComponentClasses.Frame, ComponentClasses.CheckBox, ComponentClasses.OptionButton,
             ComponentClasses.ListBox, ComponentClasses.ComboBox, ComponentClasses.PictureBox, ComponentClasses.Image, ComponentClasses.Timer, ComponentClasses.ScrollBar,
             ComponentClasses.Shape, ComponentClasses.Line, ComponentClasses.DriveListBox, ComponentClasses.DirListBox,
-            ComponentClasses.FileListBox, ComponentClasses.Menu,
+            ComponentClasses.FileListBox, ComponentClasses.ProgressBar, ComponentClasses.Menu,
         }.Select(type => RDFormsControls.Create(new ComponentInstance(type, "x"))?.GetType().Name ?? "none").ToArray());
 
         Expect.Lines(new[]
         {
             "RDFormsCommandButton", "RDFormsTextBox", "RDFormsLabel", "RDFormsFrame", "RDFormsCheckBox", "RDFormsOptionButton",
             "RDFormsListBox", "RDFormsComboBox", "RDFormsPictureBox", "RDFormsImage", "RDFormsTimer", "RDFormsScrollBar",
-            "RDFormsShape", "RDFormsLine", "RDFormsDriveListBox", "RDFormsDirListBox", "RDFormsFileListBox", "none",
+            "RDFormsShape", "RDFormsLine", "RDFormsDriveListBox", "RDFormsDirListBox", "RDFormsFileListBox", "RDFormsProgressBar", "none",
         }, made);
     }
 

@@ -129,11 +129,12 @@ public sealed class RDFormsLibraries : ILibrarySource
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Select(name => $"{declared.Name}.{name}"));
 
-    // Whether a class of a legacy library (VB or MSForms) declares an event, as its type library does, before RDForms' additions.
+    // Whether a class of a legacy library (VB, MSForms or MSComctlLib) declares an event, as its type library does, before RDForms' additions.
     internal static bool DeclaresEvent(string library, string className, string eventName)
     {
         var exported = string.Equals(library, VB, StringComparison.OrdinalIgnoreCase) ? Instance.exportedVB.Value
             : string.Equals(library, MSForms, StringComparison.OrdinalIgnoreCase) ? Instance.msforms.Value
+            : string.Equals(library, MSComctlLib, StringComparison.OrdinalIgnoreCase) ? Instance.commonControls.Value
             : null;
         return exported is not null && ClassOf(exported, className) is { } declared
             && declared.Events.Any(raised => string.Equals(raised.Name, eventName, StringComparison.OrdinalIgnoreCase));
@@ -577,10 +578,12 @@ public sealed class RDFormsLibraries : ILibrarySource
         "Project1"));
 
     // A property's accessors: those of a member of its name on another of VB6.OLB's classes, or a Property Get with a Property Let (or Set) of the
-    // model's type.
+    // model's type. A property that shares a name only has the model's type: a ProgressBar's Value is no Boolean, as a CommandButton's is, its Min and
+    // Max are no Integer, as a scroll bar's are, and an Orientation is not the Printer's.
     private static IEnumerable<MemberDescription> PropertyAccessors(PropertyDefinition property, bool readOnly, LibraryDescription exported)
     {
-        if (SharedAccessors(property.Name, exported) is { } shared)
+        if (SharedAccessors(property.Name, exported) is { } shared && property.ValueType != typeof(ControlOrientation)
+            && (property.ValueType != typeof(double) || TypeOf(Primary(shared)) == "Single"))
             return shared.Where(accessor => !readOnly || accessor.Kind == MemberKind.PropertyGet).Select(accessor => accessor with { Name = property.Name, DispId = null });
 
         var type = TypeOf(property.ValueType);
@@ -636,6 +639,7 @@ public sealed class RDFormsLibraries : ILibrarySource
         // The model's enums whose values an fm enum has are typed as it, so one concept has one type on every class.
         var type when type == typeof(PictureSizeMode) => "fmPictureSizeMode",
         var type when type == typeof(PicturePosition) => "fmPicturePosition",
+        var type when type == typeof(ControlOrientation) => "fmOrientation",
         var type when type.IsEnum => "Long",
         _ => "Variant",
     };

@@ -37,6 +37,7 @@ public static class ComponentClasses
         ["RDForms.CheckBox"] = "Value",
         ["RDForms.OptionButton"] = "Value",
         ["RDForms.ScrollBar"] = "Value",
+        ["RDForms.ProgressBar"] = "Value",
         ["RDForms.TextBox"] = "Value",
         ["RDForms.ComboBox"] = "Value",
         ["RDForms.ListBox"] = "Value",
@@ -304,6 +305,15 @@ public static class ComponentClasses
         [Changed, GotFocus, KeyDown, KeyPress, KeyUp, LostFocus, Scroll, Validate, Validated, BeforeDragOver, BeforeDropOrPaste, Error]);
 
     /// <summary>
+    /// <c>RDForms.ProgressBar</c>, MSComctlLib's: a bar that fills as its <c>Value</c> goes from <c>Min</c> to <c>Max</c>, horizontal or vertical by
+    /// its <c>Orientation</c>, and docked to an edge of its form by its <c>Align</c>. It takes no focus and has no Click.
+    /// </summary>
+    public static readonly ComponentClass ProgressBar = Control("RDForms.ProgressBar", "ProgressBar",
+        [P.ProgressBarMin, P.ProgressBarMax, P.ProgressBarValue, P.Orientation, P.Align, P.Appearance, P.BorderStyle, P.Enabled, P.MousePointer,
+         P.MouseIcon, P.ToolTipText],
+        [Changed, MouseDown, MouseMove, MouseUp]);
+
+    /// <summary>
     /// <c>RDForms.Shape</c>, windowless. It raises no events.
     /// </summary>
     public static readonly ComponentClass Shape = Control("RDForms.Shape", "Shape",
@@ -401,7 +411,7 @@ public static class ComponentClasses
     /// </summary>
     public static IReadOnlyList<ComponentClass> All { get; } =
         [Form, MDIForm, UserControl, PropertyPage, CommandButton, TextBox, Label, CheckBox, OptionButton, Frame, ListBox, ComboBox, PictureBox, Image,
-         Timer, ScrollBar, Shape, Line, Menu, DriveListBox, DirListBox, FileListBox, Data, ToggleButton, SpinButton, MultiPage, Page, TabStrip,
+         Timer, ScrollBar, ProgressBar, Shape, Line, Menu, DriveListBox, DirListBox, FileListBox, Data, ToggleButton, SpinButton, MultiPage, Page, TabStrip,
          ImageList, DataGrid];
 
     private static readonly Dictionary<string, ComponentClass> byTypeName =

@@ -345,7 +345,7 @@ public sealed class RDFormsLibrariesTests
         var extender = UserControlClasses.Of(new FormDefinition(new ComponentInstance(ComponentClasses.UserControl, "UserControl1")
             .Set(P.CanGetFocus, true).Set(P.DefaultCancel, true).Set(P.Alignable, true)), "Project1");
         // the model's classes that VB6's port map names a class of VB6.OLB for
-        var ported = FormsPortMap.VB6.Types.Where(port => port.Kind == TypePortKind.Class)
+        var ported = FormsPortMap.VB6.Types.Where(port => port is { Kind: TypePortKind.Class, LegacyLibrary: "VB" })
             .Select(port => (port.LegacyName, Modelled: ComponentClasses.ByTypeName(port.RDFormsName)))
             .Where(pair => pair.Modelled is not null)
             .Select(pair => (pair.LegacyName, pair.Modelled!));
@@ -876,6 +876,11 @@ public sealed class RDFormsLibrariesTests
     [DataRow("ToggleButton", "Font", "Font")]
     [DataRow("MultiPage", "SelectedItem", "Page")]
     [DataRow("SpinButton", "Orientation", "fmOrientation")]
+    [DataRow("ProgressBar", "Orientation", "fmOrientation")]
+    [DataRow("ProgressBar", "Value", "Double")]
+    [DataRow("ProgressBar", "Min", "Double")]
+    [DataRow("ProgressBar", "Max", "Double")]
+    [DataRow("ScrollBar", "Max", "Integer")]
     public void AMembersType_IsRDFormsOwn_OrQualifiedWithItsLibrary(string className, string member, string type)
         => Assert.AreEqual(type, Own(className).Members.First(candidate => candidate.Name == member).Type);
 
@@ -924,7 +929,7 @@ public sealed class RDFormsLibrariesTests
     [TestMethod]
     public void AClassVBPortsNoClassTo_HasWhatAProgramReachesOnTheModelsClass()
     {
-        var ported = FormsPortMap.VB6.Types.Where(port => port.Kind == TypePortKind.Class).Select(port => port.RDFormsName).ToHashSet();
+        var ported = FormsPortMap.VB6.Types.Where(port => port is { Kind: TypePortKind.Class, LegacyLibrary: "VB" }).Select(port => port.RDFormsName).ToHashSet();
         var unported = ComponentClasses.All.Where(modelled => !ported.Contains(modelled.TypeName)).ToList();
         Assert.IsNotEmpty(unported);
         foreach (var modelled in unported)

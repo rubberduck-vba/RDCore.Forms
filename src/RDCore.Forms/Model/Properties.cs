@@ -208,7 +208,7 @@ public static class Properties
     public static readonly PropertyDefinition<bool> WordWrap = new("WordWrap", PropertyCategory.Misc);
 
     /// <summary>
-    /// The edge of its form a PictureBox, a Data control or an <c>Alignable</c> UserControl is docked to: see <see cref="AlignLayout"/>.
+    /// The edge of its form a PictureBox, a Data control, a ProgressBar or an <c>Alignable</c> UserControl is docked to: see <see cref="AlignLayout"/>.
     /// Setting it on a box in another container, or to <see cref="Model.Align.None"/> on a box of an MDI form, leaves it as it was.
     /// </summary>
     public static readonly PropertyDefinition<Align> Align = new("Align", PropertyCategory.Position)
@@ -880,8 +880,33 @@ public static class Properties
     public static readonly PropertyDefinition<int> SpinButtonSmallChange = new("SmallChange", PropertyCategory.Behavior, 1);
 
     /// <summary>
-    /// Whether a ScrollBar or a SpinButton is vertical or horizontal. Auto, the default, follows the control's shape: horizontal where it
-    /// is wider than it is tall.
+    /// A ProgressBar's value, a Double to a program; 0 by default. A program sets it from <see cref="ProgressBarMin"/> to
+    /// <see cref="ProgressBarMax"/>, both included, or between them where the first is the greater: another value is refused (380 for a program).
+    /// </summary>
+    public static readonly PropertyDefinition<double> ProgressBarValue =
+        new("Value", PropertyCategory.Misc) { Valid = double.IsFinite, ValidOn = IsInTheRange };
+
+    /// <summary>
+    /// A ProgressBar's value where it is empty, a Double to a program; 0 by default. Setting it leaves <see cref="ProgressBarValue"/> as it
+    /// is.
+    /// </summary>
+    public static readonly PropertyDefinition<double> ProgressBarMin = new("Min", PropertyCategory.Behavior) { Valid = double.IsFinite };
+
+    /// <summary>
+    /// A ProgressBar's value where it is full, a Double to a program; 100 by default. Setting it leaves <see cref="ProgressBarValue"/> as it
+    /// is.
+    /// </summary>
+    public static readonly PropertyDefinition<double> ProgressBarMax = new("Max", PropertyCategory.Behavior, 100) { Valid = double.IsFinite };
+
+    private static bool IsInTheRange(ComponentInstance bar, double value)
+    {
+        var (min, max) = (bar.Get(ProgressBarMin), bar.Get(ProgressBarMax));
+        return value >= Math.Min(min, max) && value <= Math.Max(min, max);
+    }
+
+    /// <summary>
+    /// Whether a ScrollBar, a ProgressBar or a SpinButton is vertical or horizontal. Auto, the default, follows the control's shape: horizontal
+    /// where it is wider than it is tall.
     /// </summary>
     public static readonly PropertyDefinition<ControlOrientation> Orientation =
         new("Orientation", PropertyCategory.Appearance, ControlOrientation.Auto);
