@@ -197,7 +197,7 @@ public sealed class GoldenRoundTripTests
             return [(IReadOnlyList<TreeItem>)[new("a <&>") { Name = "n <&>", Tag = "t \"x\"", Expanded = true, Value = FormValue.FromLong(7),
                 Items = [new("b") { Items = [new("c")] }, new("")] }, new("d")]];
         if (type == typeof(IReadOnlyList<ListImage>))
-            return [(IReadOnlyList<ListImage>)[new(TestPictures.Bitmap2x2) { Key = "k <&>", Tag = "t \"x\"" }, new(TestPictures.Gif1x1)]];
+            return [(IReadOnlyList<ListImage>)[new(TestPictures.Bitmap2x2) { Name = "k <&>", Tag = "t \"x\"" }, new(TestPictures.Gif1x1)]];
         if (type == typeof(IReadOnlyList<Tab>))
             return [(IReadOnlyList<Tab>)[new("First", "&One <é>") { ToolTipText = "tip \"x\"", Tag = "t" }, new("Second", "") { Enabled = false, Visible = false }]];
         if (type == typeof(IReadOnlyList<Column>))

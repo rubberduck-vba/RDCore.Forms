@@ -486,7 +486,7 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
         instance.Set(P.Tabs, [.. tabs]);
     }
 
-    // A member of a tab, or of an item of a StatusBar or a tree: its default where it is not written, or is not a value of its own.
+    // A member of a tab, of an item of a StatusBar or a tree, or of a picture: its default where it is not written, or is not a value of its own.
     private T Member<T>(XElement item, string name, T byDefault, string place, ComponentInstance instance, Func<T, bool>? isValid = null)
     {
         var value = byDefault;
@@ -496,8 +496,9 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
         return byDefault;
     }
 
-    // One ListImage for each picture, with its Picture, and its Key and Tag where it has them. A ListImage with no picture, or one that
-    // is not a picture's bytes, is kept as text.
+    // One ListImage for each picture, with its Picture, and its Name and Tag where it has them. A ListImage with no picture, or one that
+    // is not a picture's bytes, is kept as text. A name another one has is reported, and left at its default. An older version wrote the
+    // Name as Key.
     private void ReadListImages(XElement element, ComponentInstance instance)
     {
         var images = new List<ListImage>();
@@ -510,7 +511,12 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
                 continue;
             }
 
-            images.Add(new ListImage(picture) { Key = (string?)item.Attribute("Key") ?? "", Tag = (string?)item.Attribute("Tag") ?? "" });
+            images.Add(new ListImage(picture)
+            {
+                Name = Member(item, item.Attribute("Name") is null ? "Key" : "Name", "", $"ListImages({images.Count})", instance,
+                    name => name.Length == 0 || !images.Any(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase))),
+                Tag = (string?)item.Attribute("Tag") ?? "",
+            });
         }
 
         instance.Set(P.ListImages, [.. images]);

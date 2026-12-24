@@ -18,6 +18,8 @@
   href: status-bar.md
 - name: TreeView
   href: tree-view.md
+- name: ImageList
+  href: image-list.md
 - name: Drawing
   href: drawing.md
 - name: Fonts

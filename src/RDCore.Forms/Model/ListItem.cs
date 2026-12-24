@@ -31,12 +31,14 @@ public sealed record ListItem(string Text) : TextItem(Text)
             : [.. items.Select((item, index) => item.HasOwnValue ? item : item with { Value = FormValue.FromLong(DataOf(index)) })];
     }
 
-    // A property's value as a copy of its component takes it: the items of a list, a StatusBar or a tree are new ones, with the same values.
+    // A property's value as a copy of its component takes it: the items of a list, a StatusBar, a tree or an ImageList are new ones, with the
+    // same values.
     internal static object? ForCopy(object? value) => value switch
     {
         IReadOnlyList<ListItem> items => items.Select(item => item with { Identity = new object() }).ToArray(),
         IReadOnlyList<StatusBarItem> items => items.Select(item => item with { Identity = new object() }).ToArray(),
         IReadOnlyList<TreeItem> items => TreeItem.Copied(items),
+        IReadOnlyList<ListImage> items => items.Select(item => item with { Identity = new object() }).ToArray(),
         _ => value,
     };
 }

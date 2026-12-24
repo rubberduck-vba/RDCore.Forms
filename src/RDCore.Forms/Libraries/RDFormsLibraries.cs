@@ -37,7 +37,9 @@ namespace RDCore.Forms.Libraries;
 /// <c>RDForms</c> has a class for each of the model's forms and controls, named as the model names it (<c>RDForms.Form</c>,
 /// <c>RDForms.TextBox</c>), and one for each other class a port map ports a legacy class to, such as <c>RDForms.Control</c> and
 /// <c>RDForms.DataObject</c>. It has the objects a ListBox's and a ComboBox's <c>Items</c> gives too, <c>RDForms.ListItems</c> and
-/// <c>RDForms.ListItem</c>, and those of a StatusBar's, <c>RDForms.StatusBarItems</c> and <c>RDForms.StatusBarItem</c>, and of a TreeView's, <c>RDForms.TreeItems</c> and <c>RDForms.TreeItem</c>, which no legacy class ports to. Every other class has, in this order and each only where a member of its name is not there already:
+/// <c>RDForms.ListItem</c>, those of a StatusBar's, <c>RDForms.StatusBarItems</c> and <c>RDForms.StatusBarItem</c>, those of a TreeView's,
+/// <c>RDForms.TreeItems</c> and <c>RDForms.TreeItem</c>, and those an ImageList's <c>ListImages</c> gives, <c>RDForms.ListImages</c> and
+/// <c>RDForms.ListImage</c>, which no legacy class ports to. Every other class has, in this order and each only where a member of its name is not there already:
 /// </para>
 /// <list type="bullet">
 /// <item>the members and events of the class of <c>VB</c> that VB6's port map ports to it, as <c>VB</c> describes them, its additions
@@ -195,8 +197,9 @@ public sealed class RDFormsLibraries : ILibrarySource
         };
     }
 
-    // The items of a ListBox or ComboBox and one of them (Model.ListItems, Model.ListItem), and a StatusBar's (Model.StatusBarItems,
-    // Model.StatusBarItem) and a TreeView's (Model.TreeItems, Model.TreeItem). An item's Icon is read, let and set as VB6's Picture is.
+    // The items of a ListBox or ComboBox and one of them (Model.ListItems, Model.ListItem), a StatusBar's (Model.StatusBarItems,
+    // Model.StatusBarItem), a TreeView's (Model.TreeItems, Model.TreeItem) and an ImageList's (Model.ListImages, Model.ListImage). An item's
+    // Icon or Picture is read, let and set as VB6's Picture is.
     private static ClassDescription[] ItemClasses(LibraryDescription exported)
     {
         static MemberDescription Get(string name, string type) => new() { Name = name, Kind = MemberKind.PropertyGet, Type = type };
@@ -288,6 +291,25 @@ public sealed class RDFormsLibraries : ILibrarySource
                         Method("EnsureVisible"),
                     ]),
                 ],
+            },
+            new ClassDescription
+            {
+                Name = "ListImages",
+                Description = "The pictures of an ImageList.",
+                Members =
+                [
+                    .. Collection("ListImage"),
+                    Method("Add", Parameter("Name", "Variant", byVal: true, optional: true), Parameter("Picture", "Variant", byVal: true, optional: true),
+                        Parameter("Index", "Variant", byVal: true, optional: true)) with { Type = "ListImage" },
+                    Method("Remove", Parameter("Index", "Variant", byVal: true)),
+                    Method("Clear"),
+                ],
+            },
+            new ClassDescription
+            {
+                Name = "ListImage",
+                Description = "A picture of an ImageList.",
+                Members = [.. Item([.. icon.Select(accessor => accessor with { Name = "Picture" })])],
             },
         ];
     }

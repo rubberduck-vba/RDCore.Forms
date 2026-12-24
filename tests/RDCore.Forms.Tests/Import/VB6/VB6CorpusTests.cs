@@ -60,7 +60,7 @@ public sealed class VB6CorpusTests
         Assert.IsEmpty(import.Diagnostics);
         Assert.IsEmpty(import.Form.Root.UnmodelledContents);
         Assert.AreEqual(((short)16, (short)16), (imageList.Get(Properties.ImageWidth), imageList.Get(Properties.ImageHeight)));
-        CollectionAssert.AreEqual(new[] { ("red", "t1"), ("blue", ""), ("ico", "t3") }, images.Select(i => (i.Key, i.Tag)).ToArray());
+        CollectionAssert.AreEqual(new[] { ("red", "t1"), ("blue", ""), ("ico", "t3") }, images.Select(i => (i.Name, i.Tag)).ToArray());
         CollectionAssert.AreEqual(new[] { 0x336, 0x336, 0x1BE }, images.Select(i => i.Picture.Length).ToArray());
         CollectionAssert.AreEqual(new[] { "424D", "424D", "0000" }, images.Select(i => Convert.ToHexString(i.Picture, 0, 2)).ToArray());
         Assert.IsFalse(imageList.UnmodelledProperties.Any(p => p.Name == "Images"));

@@ -522,7 +522,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <c>SelectedIndex</c> is error 380 outside -1 to <c>ItemCount</c> - 1.
     /// </para>
     /// <para>
-    /// A StatusBar's <c>Items</c> is an object (<see cref="FormValue.FromObject"/>), its <see cref="StatusBarItems"/>.
+    /// A StatusBar's <c>Items</c> is an object (<see cref="FormValue.FromObject"/>), its <see cref="StatusBarItems"/>, and so is an ImageList's
+    /// <c>ListImages</c>, its <see cref="ListImages"/>.
     /// </para>
     /// <para>
     /// A TreeView's members are as <see cref="RDFormsTreeView"/> and <see cref="TreeItems"/> have them. <c>Items</c>, <c>SelectedItem</c> and what
@@ -546,7 +547,8 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         {
             MethodArguments.Of(method, arguments);
             return ReferenceEquals(method, Methods.Count) ? Integer(View.Form.Controls.Count)
-                : FormValue.FromObject(ReferenceEquals(method, Methods.ActiveControl) ? ActiveControl
+                : FormValue.FromObject(ReferenceEquals(method, Methods.ListImages) ? ListImages.Of(component)
+                    : ReferenceEquals(method, Methods.ActiveControl) ? ActiveControl
                     : unit == CodeUnit.VB6 ? Root : component.Container);
         }
         var control = ReferenceEquals(component, Root) ? View : View.ControlOf(component)
@@ -593,10 +595,12 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         return FormValue.Empty;
     }
 
-    // Whether the form itself answers a property of a component of it, one with no control among them: a Timer's Parent. All three are read-only.
+    // Whether the form itself answers a property of a component of it, one with no control among them: a Timer's Parent, an ImageList's
+    // ListImages. All four are read-only.
     private bool IsAnsweredByTheForm(ComponentInstance component, MethodDefinition method)
     {
-        if (!(ReferenceEquals(method, Methods.Parent) || ReferenceEquals(method, Methods.ActiveControl) || ReferenceEquals(method, Methods.Count))
+        if (!(ReferenceEquals(method, Methods.Parent) || ReferenceEquals(method, Methods.ActiveControl) || ReferenceEquals(method, Methods.Count)
+                || ReferenceEquals(method, Methods.ListImages))
             || !ReferenceEquals(component.Class.Method(method.Name), method))
             return false;
         var outermost = component;
