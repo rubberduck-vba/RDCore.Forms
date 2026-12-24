@@ -64,7 +64,11 @@ public sealed record ListItem(string Text)
             : [.. items.Select((item, index) => item.HasOwnValue ? item : item with { Value = FormValue.FromLong(DataOf(index)) })];
     }
 
-    // A property's value as a copy of its component takes it: the items of a list are new ones, with the same values.
-    internal static object? ForCopy(object? value) =>
-        value is IReadOnlyList<ListItem> items ? items.Select(item => item with { Identity = new object() }).ToArray() : value;
+    // A property's value as a copy of its component takes it: the items of a list or a StatusBar are new ones, with the same values.
+    internal static object? ForCopy(object? value) => value switch
+    {
+        IReadOnlyList<ListItem> items => items.Select(item => item with { Identity = new object() }).ToArray(),
+        IReadOnlyList<StatusBarItem> items => items.Select(item => item with { Identity = new object() }).ToArray(),
+        _ => value,
+    };
 }

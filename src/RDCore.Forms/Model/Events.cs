@@ -36,6 +36,11 @@ public static class Events
     public static readonly EventDefinition DblClick = new("DblClick", Cancel);
 
     /// <summary>
+    /// The user clicked an item of a StatusBar. <c>Item</c> is an object (<see cref="FormValue.FromObject"/>): its <see cref="StatusBarItem"/>.
+    /// </summary>
+    public static readonly EventDefinition StatusBarItemClick = new("ItemClick", new EventParameter("Item", "RDForms.StatusBarItem", IsByVal: true));
+
+    /// <summary>
     /// The component received the focus: a control, or a form none of whose controls can take it.
     /// </summary>
     public static readonly EventDefinition GotFocus = new("GotFocus");

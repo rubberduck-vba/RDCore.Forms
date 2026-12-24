@@ -137,6 +137,9 @@ public sealed class GoldenRoundTripTests
     private static List<string> SetEveryPropertyOffItsDefault(ComponentInstance component)
     {
         var unvaried = new List<string>();
+        // A StatusBar is docked by default.
+        if (component.Class.Has(P.Align))
+            component.Set(P.Align, Align.None);
         foreach (var property in component.Class.Properties.Where(p => !p.RunTimeOnly).OrderBy(p => ReferenceEquals(p, P.Align)))
         {
             var varied = false;
@@ -187,6 +190,9 @@ public sealed class GoldenRoundTripTests
         if (type == typeof(IReadOnlyList<ListItem>))
             return [(IReadOnlyList<ListItem>)[new("a") { Value = FormValue.FromLong(7) },
                 new("b <&>") { Name = "n <&>", Tag = "t \"x\"", Value = FormValue.FromString("v <&>"), Icon = TestPictures.Gif1x1 }]];
+        if (type == typeof(IReadOnlyList<StatusBarItem>))
+            return [(IReadOnlyList<StatusBarItem>)[new() { Caption = "a <&>" }, new() { Name = "n <&>", Caption = "b", ToolTipText = "tip \"x\"", Tag = "t", Enabled = false,
+                Visible = false, Width = 12.5, AutoSize = true, Spring = true, Alignment = TextAlignment.Center, Icon = TestPictures.Gif1x1 }]];
         if (type == typeof(IReadOnlyList<ListImage>))
             return [(IReadOnlyList<ListImage>)[new(TestPictures.Bitmap2x2) { Key = "k <&>", Tag = "t \"x\"" }, new(TestPictures.Gif1x1)]];
         if (type == typeof(IReadOnlyList<Tab>))

@@ -115,6 +115,12 @@ public static class Methods
     public static readonly MethodDefinition Items = new("Items") { Value = new MethodParameter("Items", "ListItems"), IsReadOnly = true };
 
     /// <summary>
+    /// <c>Items</c>, a read-only property: the items of a StatusBar. The window gives it as an object (<see cref="FormValue.FromObject"/>):
+    /// the component's <see cref="Model.StatusBarItems"/>.
+    /// </summary>
+    public static readonly MethodDefinition StatusBarItems = new("Items") { Value = new MethodParameter("Items", "StatusBarItems"), IsReadOnly = true };
+
+    /// <summary>
     /// <c>SelectedItem</c>, a read-only property, an RD-VBA addition: the item of a ListBox or ComboBox at its <c>SelectedIndex</c>, or
     /// <c>Nothing</c> where that is -1. The window gives it as an object (<see cref="FormValue.FromObject"/>): a <see cref="ListItem"/>.
     /// </summary>

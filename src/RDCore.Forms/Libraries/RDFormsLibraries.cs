@@ -37,7 +37,7 @@ namespace RDCore.Forms.Libraries;
 /// <c>RDForms</c> has a class for each of the model's forms and controls, named as the model names it (<c>RDForms.Form</c>,
 /// <c>RDForms.TextBox</c>), and one for each other class a port map ports a legacy class to, such as <c>RDForms.Control</c> and
 /// <c>RDForms.DataObject</c>. It has the objects a ListBox's and a ComboBox's <c>Items</c> gives too, <c>RDForms.ListItems</c> and
-/// <c>RDForms.ListItem</c>, which no legacy class ports to. Every other class has, in this order and each only where a member of its name is not there already:
+/// <c>RDForms.ListItem</c>, and those of a StatusBar's, <c>RDForms.StatusBarItems</c> and <c>RDForms.StatusBarItem</c>, which no legacy class ports to. Every other class has, in this order and each only where a member of its name is not there already:
 /// </para>
 /// <list type="bullet">
 /// <item>the members and events of the class of <c>VB</c> that VB6's port map ports to it, as <c>VB</c> describes them, its additions
@@ -161,8 +161,8 @@ public sealed class RDFormsLibraries : ILibrarySource
                 .Where(port => port.Kind == TypePortKind.Class).Select(port => Unqualified(port.RDFormsName)))
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var enums = msforms.Enums.Where(declared => declared.Name != MSFormsPortData.UndeclaredEnumeration).ToList();
-        var listClasses = ListClasses(exported);
-        var own = classNames.Concat(listClasses.Select(declared => declared.Name)).Concat(enums.Select(declared => declared.Name))
+        var itemClasses = ItemClasses(exported);
+        var own = classNames.Concat(itemClasses.Select(declared => declared.Name)).Concat(enums.Select(declared => declared.Name))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         // A legacy type whose name RDForms does not declare, by its library: VB's where both have one.
         var legacyTypes = vb.Classes.Select(declared => (declared.Name, Library: VB)).Concat(vb.Enums.Select(declared => (declared.Name, Library: VB)))
@@ -191,28 +191,33 @@ public sealed class RDFormsLibraries : ILibrarySource
             DependsOn = [.. new[] { LibraryIdentity.Of(vb) }.Concat(vb.DependsOn).Append(LibraryIdentity.Of(msforms)).Concat(msforms.DependsOn)
                 .DistinctBy(dependency => dependency.Name, StringComparer.OrdinalIgnoreCase)],
             Enums = [.. enums.Select(declared => declared with { IsAddition = false })],
-            Classes = [.. classNames.Select(name => Owned(OwnClass(name, vb, exported, msforms))), .. listClasses.Select(Owned)],
+            Classes = [.. classNames.Select(name => Owned(OwnClass(name, vb, exported, msforms))), .. itemClasses.Select(Owned)],
         };
     }
 
-    // The items of a ListBox or ComboBox and one of them (Model.ListItems, Model.ListItem). An item's Icon is read, let and set as VB6's Picture is.
-    private static ClassDescription[] ListClasses(LibraryDescription exported)
+    // The items of a ListBox or ComboBox and one of them (Model.ListItems, Model.ListItem), and a StatusBar's (Model.StatusBarItems,
+    // Model.StatusBarItem). An item's Icon is read, let and set as VB6's Picture is.
+    private static ClassDescription[] ItemClasses(LibraryDescription exported)
     {
         static MemberDescription Get(string name, string type) => new() { Name = name, Kind = MemberKind.PropertyGet, Type = type };
         static MemberDescription[] GetAndLet(string name, string type) =>
             [Get(name, type), new MemberDescription { Name = name, Kind = MemberKind.PropertyLet, Parameters = [Parameter("Value", type, byVal: true)] }];
+        static MemberDescription Method(string name, params ParameterDescription[] parameters) =>
+            new() { Name = name, Kind = MemberKind.Method, Parameters = [.. parameters] };
+        MemberDescription[] icon = [.. SharedAccessors("Picture", exported)!.Select(accessor => accessor with { Name = "Icon", DispId = null, Description = null })];
+        static MemberDescription[] Collection(string itemClass) =>
+        [
+            Get("Count", "Long"),
+            Get("Item", itemClass) with { DispId = 0, Parameters = [Parameter("Index", "Variant", byVal: true)] },
+            Get("_NewEnum", "Object") with { DispId = -4, IsHidden = true },
+        ];
         return
         [
             new ClassDescription
             {
                 Name = "ListItems",
                 Description = "The items of a ListBox or ComboBox.",
-                Members =
-                [
-                    Get("Count", "Long"),
-                    Get("Item", "ListItem") with { DispId = 0, Parameters = [Parameter("Index", "Variant", byVal: true)] },
-                    Get("_NewEnum", "Object") with { DispId = -4, IsHidden = true },
-                ],
+                Members = [.. Collection("ListItem")],
             },
             new ClassDescription
             {
@@ -224,7 +229,40 @@ public sealed class RDFormsLibraries : ILibrarySource
                     .. GetAndLet("Value", "Variant"),
                     .. GetAndLet("Name", "String"),
                     .. GetAndLet("Tag", "String"),
-                    .. SharedAccessors("Picture", exported)!.Select(accessor => accessor with { Name = "Icon", DispId = null, Description = null }),
+                    .. icon,
+                    Get("Index", "Long"),
+                ],
+            },
+            new ClassDescription
+            {
+                Name = "StatusBarItems",
+                Description = "The items of a StatusBar.",
+                Members =
+                [
+                    .. Collection("StatusBarItem"),
+                    Method("Add", Parameter("Name", "Variant", byVal: true, optional: true), Parameter("Caption", "Variant", byVal: true, optional: true),
+                        Parameter("Index", "Variant", byVal: true, optional: true)) with { Type = "StatusBarItem" },
+                    Method("Remove", Parameter("Index", "Variant", byVal: true)),
+                    Method("Clear"),
+                ],
+            },
+            new ClassDescription
+            {
+                Name = "StatusBarItem",
+                Description = "An item of a StatusBar.",
+                Members =
+                [
+                    .. GetAndLet("Name", "String"),
+                    .. GetAndLet("Tag", "String"),
+                    .. GetAndLet("Caption", "String"),
+                    .. GetAndLet("ToolTipText", "String"),
+                    .. GetAndLet("Enabled", "Boolean"),
+                    .. GetAndLet("Visible", "Boolean"),
+                    .. GetAndLet("Width", "Double"),
+                    .. GetAndLet("AutoSize", "Boolean"),
+                    .. GetAndLet("Spring", "Boolean"),
+                    .. GetAndLet("Alignment", "Integer"),
+                    .. icon,
                     Get("Index", "Long"),
                 ],
             },
@@ -506,7 +544,7 @@ public sealed class RDFormsLibraries : ILibrarySource
         events.AddRange(modelled.Events.Where(modelledEvent => raised.Add(modelledEvent.Name)).Select(modelledEvent => new EventDescription
         {
             Name = modelledEvent.Name,
-            Parameters = [.. modelledEvent.Parameters.Select(parameter => Parameter(parameter.Name, parameter.TypeName))],
+            Parameters = [.. modelledEvent.Parameters.Select(parameter => Parameter(parameter.Name, parameter.TypeName, parameter.IsByVal))],
         }));
     }
 

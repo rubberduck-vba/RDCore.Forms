@@ -247,10 +247,32 @@ public sealed class RDFormsLibrariesTests
     [DataRow("ListItems", "Count PropertyGet Long, Item PropertyGet ListItem @0, _NewEnum PropertyGet Object @-4")]
     [DataRow("ListItem", "Text PropertyGet String, Value PropertyGet Variant, Value PropertyLet Variant, Name PropertyGet String, Name PropertyLet String, Tag PropertyGet String, Tag PropertyLet String, "
         + "Icon PropertyGet stdole.StdPicture, Icon PropertyLet stdole.StdPicture, Icon PropertySet stdole.StdPicture, Index PropertyGet Long")]
-    public void AListsItemsClass_HasTheMembersAProgramReaches(string className, string expected)
+    [DataRow("StatusBarItem", "Name PropertyGet String, Name PropertyLet String, Tag PropertyGet String, Tag PropertyLet String, "
+        + "Caption PropertyGet String, Caption PropertyLet String, ToolTipText PropertyGet String, ToolTipText PropertyLet String, "
+        + "Enabled PropertyGet Boolean, Enabled PropertyLet Boolean, Visible PropertyGet Boolean, Visible PropertyLet Boolean, "
+        + "Width PropertyGet Double, Width PropertyLet Double, AutoSize PropertyGet Boolean, AutoSize PropertyLet Boolean, "
+        + "Spring PropertyGet Boolean, Spring PropertyLet Boolean, Alignment PropertyGet Integer, Alignment PropertyLet Integer, "
+        + "Icon PropertyGet stdole.StdPicture, Icon PropertyLet stdole.StdPicture, Icon PropertySet stdole.StdPicture, Index PropertyGet Long")]
+    public void AnItemsClass_HasTheMembersAProgramReaches(string className, string expected)
         => Assert.AreEqual(expected, string.Join(", ", Own(className).Members.Select(member =>
             $"{member.Name} {member.Kind} {(member.Kind == MemberKind.PropertyGet ? member.Type : member.Parameters.Single().Type)}"
             + (member.DispId is { } id ? $" @{id}" : ""))));
+
+    // Each member as "Name(parameters) type", an optional parameter in brackets.
+    [TestMethod]
+    public void AStatusBarsItems_AreAddedAndRemovedByAProgram_AndItsItemClickTakesOneByVal()
+    {
+        var members = Own("StatusBarItems").Members.Select(member =>
+            $"{member.Name}({string.Join(", ", member.Parameters.Select(p => p.IsOptional ? $"[{p.Name}]" : p.Name))}) {member.Type}".TrimEnd());
+        var bar = Own("StatusBar");
+        var item = bar.Events.Single(raised => raised.Name == "ItemClick").Parameters.Single();
+
+        Assert.AreEqual("Count() Long; Item(Index) StatusBarItem; _NewEnum() Object; Add([Name], [Caption], [Index]) StatusBarItem; Remove(Index); Clear()",
+            string.Join("; ", members));
+        Assert.AreEqual("StatusBarItems", bar.Members.Single(member => member.Name == "Items").Type);
+        Assert.AreEqual(("Item", "RDForms.StatusBarItem", true), (item.Name, item.Type, item.IsByVal));
+        Assert.IsFalse(bar.Events.Single(raised => raised.Name == "DblClick").Parameters.Single().IsByVal);
+    }
 
     // RDForms names a Style for what it styles: its class has the new name only, with VB's type, and VB's class keeps Style and gains nothing.
     [TestMethod]
@@ -628,7 +650,7 @@ public sealed class RDFormsLibrariesTests
 
         Assert.AreSame(library, RDForms());
         CollectionAssert.AreEqual(ComponentClasses.All.Select(modelled => modelled.ClassName).ToArray(), names.Take(ComponentClasses.All.Count).ToArray());
-        CollectionAssert.AreEquivalent(new[] { "Control", "Controls", "Tab", "Tabs", "Pages", "DataObject", "ReturnEffect", "Font", "ListItems", "ListItem" },
+        CollectionAssert.AreEquivalent(new[] { "Control", "Controls", "Tab", "Tabs", "Pages", "DataObject", "ReturnEffect", "Font", "ListItems", "ListItem", "StatusBarItems", "StatusBarItem" },
             names.Skip(ComponentClasses.All.Count).ToArray());
         Assert.IsNull(library.Origin);
         Assert.IsTrue(library.Classes.All(declared => declared.DefaultInterface is null));
