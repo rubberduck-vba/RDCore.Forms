@@ -58,6 +58,21 @@ public sealed class VB6FormReaderTests
     }
 
     [TestMethod]
+    [DataRow("Label", DisplayName = "a control")]
+    [DataRow("Form", DisplayName = "a root")]
+    public void AClassWithoutItsLibrary_IsKeptAsText(string typeName)
+    {
+        var block = $"Begin {typeName} Thing1 \r\nEnd";
+        var asRoot = VB6FormReader.Read($"VERSION 5.00\r\n{block}\r\n");
+        var inAForm = VB6FormReader.Read(Form($"   Begin {typeName} Thing1 ", "   End")).Form!;
+
+        Assert.IsNull(asRoot.Form);
+        Assert.AreEqual(new UnmodelledComponent(typeName, "Thing1", 0, block), asRoot.UnmodelledRoot);
+        Assert.IsNull(inAForm.Find("Thing1"));
+        Assert.AreEqual(typeName, inAForm.Root.UnmodelledContents.Single().TypeName);
+    }
+
+    [TestMethod]
     public void PropertyAndClassNames_AreReadWithoutRegardToCase()
     {
         var import = VB6FormReader.Read(Form("   begin vb.label Label1 ", "      CAPTION = \"x\"", "   End"));

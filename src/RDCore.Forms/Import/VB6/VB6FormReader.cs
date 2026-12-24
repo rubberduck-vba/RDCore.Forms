@@ -214,7 +214,7 @@ public static partial class VB6FormReader
         // The RDForms class a class of VB6's port map ports to: VB.TextBox is RDForms.TextBox. A name VB's library does not have, such as
         // VB.MultiPage, has none: RDForms has a MultiPage, which MSForms' ports to. MSComctlLib's ImageList is read, and the map does not have
         // it. VB's two scroll bars are one class of RDForms, each with an orientation. A ProgressBar is horizontal unless its file says
-        // otherwise, whatever its shape.
+        // otherwise, whatever its shape. A file names a class with its library: a name without one has none, though the map would find it.
         private static ComponentClass? PortedClass(string typeName, out ControlOrientation? orientation)
         {
             orientation = null;
@@ -223,7 +223,7 @@ public static partial class VB6FormReader
                 return ComponentClasses.ImageList;
             }
 
-            if (FormsPortMap.VB6.TypeOf(typeName) is not { Kind: TypePortKind.Class } port)
+            if (!typeName.Contains('.') || FormsPortMap.VB6.TypeOf(typeName) is not { Kind: TypePortKind.Class } port)
             {
                 return null;
             }
