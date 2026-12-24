@@ -67,6 +67,7 @@ A property element is named for its component's element and the property, such a
 |`<Class>.Items`|One `ListItem` for each item of a ListBox or ComboBox: its `Text`, and its `Name`, `Tag`, `Value` and `Icon` where it has them. A `Value` written exactly as a Long is one, such as `12`, and any other is a String, such as `007`. An item with no `Value` has its `Text` for one, and an item with no `Icon` has none. A `Name` another item has, without regard to case, is kept as text, and the item has none.|
 |`StatusBar.Items`|One `StatusBarItem` for each item of a StatusBar: its `Caption`, and its `Name`, `ToolTipText`, `Tag`, `Icon`, `Enabled`, `Visible`, `Width`, `AutoSize`, `Spring` and `Alignment` where they differ from an item's default. A `Name` another item has, without regard to case, is kept as text, and the item has none.|
 |`<Class>.Tabs`|One `Tab` for each tab of a TabStrip: its `Name` and `Caption`, and its `ToolTipText`, `Enabled`, `Visible` and `Tag` where they differ from a tab's default. A TabStrip with no `Tabs` element has the two default tabs, and an empty one has none.|
+|`ImageList.ListImages`|One `ListImage` for each picture of an ImageList: its `Picture`, and its `Name` and `Tag` where it has them. A `ListImage` with no picture is kept as text. A `Name` another one has, without regard to case, is kept as text, and the picture has none.|
 |`<Class>.Columns`|One `Column` for each column of a DataGrid: its `Caption`, and its `Name`, `Alignment`, `Width` and `Tag` where it has them. A column with no `Caption`, or with another column's `Name`, is kept as text.|
 |`<Root>.ControlLibraries`|One `ControlLibrary` for each control library the form lists: its `Id`, `Version` and `FileName`.|
 |`<Class>.UnmodelledProperties`|One `UnmodelledProperty` for each property the model does not have: its `Name` and `Text`.|
@@ -107,6 +108,8 @@ A document RDCore.Forms 0.2 wrote has a list's items as `<ListBox.List>`, one `I
 An `ItemData` in a document that RDCore.Forms 0.3 or earlier wrote is read as the item's `Value`, with nothing reported, and is written as `Value`. Such a document leaves out an `ItemData` of 0: where one item of the list has another number, the items with none have the `Value` 0.
 
 A TextBox's or a ComboBox's `Text` in a document that RDCore.Forms 0.3 or earlier wrote is read as its `Value`, with nothing reported, and is written as `Value`.
+
+The `Key` of a `ListImage` in a document that RDCore.Forms 0.3 or earlier wrote is read as its `Name`, with nothing reported, and is written as `Name`. RDCore.Forms 0.3 does not read a `ListImage`'s `Name`.
 
 ## Implementation
 
