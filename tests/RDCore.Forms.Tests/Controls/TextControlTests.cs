@@ -215,7 +215,7 @@ public sealed class TextControlTests
     }
 
     [TestMethod]
-    public void ATextBox_RaisesClick_ForTheRightButton()
+    public void ATextBox_RaisesNoClick_ForTheRightButton()
     {
         var raised = UI.Run(() =>
         {
@@ -230,7 +230,6 @@ public sealed class TextControlTests
         {
             "Text1.MouseDown(Integer 2, Integer 0, Single 150, Single 75)",
             "Text1.MouseUp(Integer 2, Integer 0, Single 150, Single 75)",
-            "Text1.Click",
         }, raised);
     }
 }

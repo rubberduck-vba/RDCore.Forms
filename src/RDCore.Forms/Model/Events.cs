@@ -25,7 +25,7 @@ public static class Events
     /// Image, a Frame, a PictureBox or the form. Code never raises it on them. A control that has a value raises <see cref="Changed"/> in its
     /// place, for the user and for code alike, except a TextBox and the lists below. A TextBox raises Click after its
     /// <see cref="MouseUp"/>, on any release of a press on it, and neither a key nor code raises it. A double click's
-    /// second release raises none. A ListBox and a FileListBox raise Click
+    /// second release raises none, nor does a right click. A ListBox and a FileListBox raise Click
     /// as well, on every click on an item, the selected one included, and where a key or code moves the selection, after the
     /// <see cref="Changed"/> and the <see cref="SelectionChanged"/> that it causes. A DirListBox raises it as a
     /// ListBox does: on a press on an item, and where a key or code moves the selection.

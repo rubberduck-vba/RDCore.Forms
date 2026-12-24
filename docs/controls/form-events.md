@@ -103,7 +103,7 @@ A host whose program raises QueryUnload and Unload itself sets the window's `Unl
 |---|---|---|
 |Form, CommandButton, Menu|Yes|Activating it does a thing.|
 |Label, Image, Frame, PictureBox|Yes|A Caption or a Picture is not a value that the user sets.|
-|TextBox|Yes|On the release of a press on the box, after MouseUp.|
+|TextBox|Yes|On the release of a press on the box, after MouseUp, but not for the right button.|
 |ListBox, FileListBox, DirListBox|Yes|The user clicks an item of the list.|
 |DriveListBox, ComboBox|No|A choice raises Changed, and a ComboBox's SelectionChanged.|
 |CheckBox, OptionButton, ToggleButton|No|A choice raises Changed.|
