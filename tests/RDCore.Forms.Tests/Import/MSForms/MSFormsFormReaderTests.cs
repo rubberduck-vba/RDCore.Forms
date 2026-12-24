@@ -580,7 +580,7 @@ public sealed class MSFormsFormReaderTests
         Assert.AreEqual("2", Find(import, name).UnmodelledProperties.Single(p => p.Name == "MatchEntry").Text);
     }
 
-    // Go is a CommandButton, Picture1 an Image, Entry a TextBox, Page1 a Page.
+    // Go is a CommandButton, Picture1 an Image, Entry a TextBox, Page1 a Page, Option1 an OptionButton, Scroller a ScrollBar.
     [TestMethod]
     [DataRow("Go", "ForeColor", 0x80000012u, true, false, DisplayName = "a CommandButton's ForeColor by default")]
     [DataRow("Go", "ForeColor", 0x000000FFu, true, true, DisplayName = "a CommandButton's red ForeColor")]
@@ -592,8 +592,12 @@ public sealed class MSFormsFormReaderTests
     [DataRow("Page1", "PictureSizeMode", 1, true, true, DisplayName = "a Page's stretched picture")]
     [DataRow("Page1", "ScrollWidth", 113.4, false, false, DisplayName = "the logical size a Page does not store")]
     [DataRow("Page1", "ScrollWidth", 200.0, true, true, DisplayName = "a Page's stored ScrollWidth")]
-    [DataRow("Entry", "SelectionMargin", false, true, true, DisplayName = "a name with no known default, stored")]
-    [DataRow("Entry", "SelectionMargin", true, false, false, DisplayName = "a name with no known default, not stored")]
+    [DataRow("Scroller", "BackColor", 0x000000FFu, true, true, DisplayName = "a name with no known default, stored")]
+    [DataRow("Scroller", "BackColor", 0x8000000Fu, false, false, DisplayName = "a name with no known default, not stored")]
+    [DataRow("Entry", "SelectionMargin", true, true, false, DisplayName = "a TextBox's SelectionMargin by default")]
+    [DataRow("Entry", "SelectionMargin", false, true, true, DisplayName = "a TextBox with no SelectionMargin")]
+    [DataRow("Option1", "Alignment", 1, true, false, DisplayName = "an OptionButton's Alignment by default")]
+    [DataRow("Option1", "Alignment", 0, true, true, DisplayName = "an OptionButton's caption on the left")]
     [DataRow("Go", "Nonsense", 1, true, false, DisplayName = "a name MSForms does not declare")]
     public void APropertyRDFormsDoesNotHave_IsReported_WhereItsValueIsNotTheDesignersDefault(string name, string property, object value,
         bool isStored, bool reported)
@@ -648,8 +652,27 @@ public sealed class MSFormsFormReaderTests
     }
 
     [TestMethod]
+    public void ADesignerBlocksTag_IsTheFormsTag()
+    {
+        var import = MSFormsFormReader.Read(UserForm("UserForm1", "Tag             =   \"main\""));
+
+        Assert.AreEqual("main", import.Form!.Root.Get(P.Tag));
+        Assert.IsEmpty(Unmodelled(import));
+    }
+
+    [TestMethod]
+    public void ColumnWidths_AreReportedAsTheDesignerWritesThem_AndNotWhereNoneIsSet()
+    {
+        var set = With("Choices", "ColumnWidths", new double[] { 36, -1, 71.998 });
+
+        Assert.Contains("The ColumnWidths of Choices, 36 pt;;72 pt, is not", set.Diagnostics.Single().Message);
+        Assert.IsEmpty(Unmodelled(With("Choices", "ColumnWidths", new double[] { -1, -1 })));
+    }
+
+    [TestMethod]
     [DataRow("Caption         =   5", "Caption")]
     [DataRow("StartUpPosition =   9", "StartUpPosition")]
+    [DataRow("Tag             =   5", "Tag")]
     public void ADesignerBlockValueThatCannotBeRead_IsAnInvalidValue(string line, string property)
     {
         var import = MSFormsFormReader.Read(UserForm("UserForm1", line));

@@ -151,7 +151,7 @@ public static class MSFormsFormReader
         private static readonly string[] ClientRectangle = ["ClientLeft", "ClientTop", "ClientWidth", "ClientHeight"];
 
         // The designer block's lines the reader reads into the form.
-        private static readonly string[] BlockProperties = ["Caption", "StartUpPosition", .. ClientRectangle];
+        private static readonly string[] BlockProperties = ["Caption", "StartUpPosition", "Tag", .. ClientRectangle];
 
         public FormDefinition? Import(DesignerBlock rootBlock, Func<string, MSFormsDesign?> readDesign)
         {
@@ -191,7 +191,8 @@ public static class MSFormsFormReader
             return form;
         }
 
-        // The designer block's own properties: the caption, the client rectangle in twips (the .frm writes it so), the start-up position.
+        // The designer block's own properties: the caption, the client rectangle in twips (the .frm writes it so), the start-up position and
+        // the tag.
         private void ReadDesignerBlock(ComponentInstance root, DesignerBlock block)
         {
             foreach (var property in block.Properties)
@@ -205,6 +206,7 @@ public static class MSFormsFormReader
                         Enum.IsDefined((StartUpPosition)(int)position.Value) && root.TryRead(P.StartUpPosition, (StartUpPosition)(int)position.Value),
                     (_, ValueLiteral.Number twips) when Array.FindIndex(ClientRectangle, c => c.Equals(name, StringComparison.OrdinalIgnoreCase)) is >= 0 and var axis =>
                         root.TryRead(axis switch { 0 => P.Left, 1 => P.Top, 2 => P.Width, _ => P.Height }, Units.FromTwips(twips.Value)),
+                    ("tag", ValueLiteral.Text tag) => root.TryRead(P.Tag, tag.Value),
                     ("oleobjectblob", _) => true,
                     _ => false,
                 };
@@ -521,8 +523,9 @@ public static class MSFormsFormReader
 
         // A property of a control or of the form's data that its RDForms class does not have. It is reported where MSForms declares it,
         // for the class or for Control, and its value is not the designer's default, stored or not: the file's default is not always the
-        // designer's, as a ComboBox's MatchEntry. A name with no known default is reported when stored. A page stores no logical size
-        // where its scroll sizes are the designer's, so theirs are reported only when stored.
+        // designer's, as a ComboBox's MatchEntry. A name with no known default is reported when stored. The designer stores a logical size of
+        // 0 x 0: a scroll size the data does not store is the file format's 4000 x 3000 HIMETRIC, which no sample shows a designer leaving,
+        // so it is not reported.
         private void KeepUnported(ComponentInstance instance, string legacyClass, string name, object value, bool stored)
         {
             var declared = RDFormsLibraries.DeclaresProperty(RDFormsLibraries.MSForms, legacyClass, name)
@@ -716,6 +719,9 @@ public static class MSFormsFormReader
             uint ole => string.Create(CultureInfo.InvariantCulture, $"&H{ole:X8}&"),
             MSFormsFont font => string.Create(CultureInfo.InvariantCulture, $"{font.Name} {font.Size}"),
             MSFormsPicture picture => string.Create(CultureInfo.InvariantCulture, $"{picture.Format} ({picture.Data.Length} bytes)"),
+            // ColumnWidths as the designer writes it: a column whose width is not set is empty.
+            IReadOnlyList<double> widths => string.Join(";", widths.Select(width =>
+                width < 0 ? "" : string.Create(CultureInfo.InvariantCulture, $"{width:0.##} pt"))),
             System.Collections.ICollection items => string.Create(CultureInfo.InvariantCulture, $"({items.Count})"),
             IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
             _ => value.ToString() ?? "",

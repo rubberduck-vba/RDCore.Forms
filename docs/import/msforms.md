@@ -60,12 +60,12 @@ The designer's values, which are not always the file format's defaults (a new Co
 |Default|Properties|
 |---|---|
 |False|`AutoSize`, `AutoTab`, `EnterKeyBehavior`, `TabKeyBehavior`, `ColumnHeads`, `MatchRequired`, `Locked`, `PictureTiling`, `TripleState`; a CommandButton's `WordWrap`.|
-|True|`AutoWordSelect`, `HideSelection`, `IntegralHeight`, `TakeFocusOnClick`, `ProportionalThumb`; `WordWrap` elsewhere.|
-|0|`BorderStyle`, `Cycle`, `PictureSizeMode`, `VerticalScrollBarSide`, `ListStyle`, `ListWidth`, `MaxLength`, `EnterFieldBehavior`, `DragBehavior`, `TransitionEffect`, `TransitionPeriod`, `ScrollBars`, `ScrollLeft`, `ScrollTop`, `ScrollWidth`, `ScrollHeight`, `IMEMode`; a ListBox's `MatchEntry`.|
-|1|`BackStyle`, `BoundColumn`, `ColumnCount`, `DropButtonStyle`, `TextAlign`; a ComboBox's `MatchEntry`.|
+|True|`AutoWordSelect`, `HideSelection`, `IntegralHeight`, `TakeFocusOnClick`, `ProportionalThumb`, `SelectionMargin`; `WordWrap` elsewhere.|
+|0|`BorderStyle`, `Cycle`, `PictureSizeMode`, `ListStyle`, `ListWidth`, `MaxLength`, `EnterFieldBehavior`, `DragBehavior`, `TransitionEffect`, `TransitionPeriod`, `ScrollBars`, `ScrollLeft`, `ScrollTop`, `ScrollWidth`, `ScrollHeight`, `IMEMode`; a ListBox's `MatchEntry`.|
+|1|`Alignment`, `BackStyle`, `BoundColumn`, `ColumnCount`, `DropButtonStyle`, `TextAlign`; a ComboBox's `MatchEntry`.|
 |Other|A ToggleButton's `TextAlign` 2, `PictureAlignment` 2, `ShowDropButtonWhen` 2, `KeepScrollBarsVisible` 3, `PicturePosition` 7, `ListRows` 8, `Delay` 50, `Zoom` 100, `TextColumn` -1, `ColumnWidths` and `GroupName` empty, `BorderColor` `&H80000006&` (`&H80000012&` on a UserForm or a Frame), a CommandButton's `ForeColor` `&H80000012&`, an Image's `BackColor` `&H8000000F&`.|
 
-A property this table does not name is reported when the designer data stores it. A Page's `ScrollWidth` and `ScrollHeight` are reported only when the data stores them.
+A property this table does not name is reported when the designer data stores it. A Page's `ScrollWidth` and `ScrollHeight` are reported only when the data stores them. `VerticalScrollBarSide` and `TripleState` are not read from the designer data, so they are not reported.
 
 |Diagnostic|Severity|What the reader does|
 |---|---|---|
@@ -73,7 +73,7 @@ A property this table does not name is reported when the designer data stores it
 |`MalformedLine`|Warning|The line is left out.|
 |`MissingCompanion`, `UnreadableDesignerData`|Warning|The form is read from its designer block alone, with no controls.|
 |`UnmodelledClass`|Information|The control is kept as an `UnmodelledComponent`, with no text: its designer data is binary. The controls it holds are left out.|
-|`InvalidValue`|Warning|A value the RDForms property cannot hold, such as a colour outside the OLE colours, or a designer block's `Caption`, `StartUpPosition` or client rectangle that cannot be read, is kept as text.|
+|`InvalidValue`|Warning|A value the RDForms property cannot hold, such as a colour outside the OLE colours, or a designer block's `Caption`, `StartUpPosition`, `Tag` or client rectangle that cannot be read, is kept as text.|
 |`ValueNotPorted`|Warning|A value with no RDForms equivalent, such as a raised `SpecialEffect`, a `GroupName`, or a CheckBox's or an OptionButton's picture, is kept as text.|
 |`NotImplemented`|Warning|A `Zoom` or an `IMEMode` other than its default is kept as text.|
 |`MetafilePicture`|Warning|The picture is kept and not drawn.|
