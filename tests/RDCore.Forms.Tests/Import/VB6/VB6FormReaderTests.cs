@@ -497,6 +497,24 @@ public sealed class VB6FormReaderTests
         Assert.IsEmpty(import.Diagnostics);
     }
 
+    // Its file has no Orientation where it is horizontal, and 1 where it is vertical, whatever its shape.
+    [TestMethod]
+    [DataRow("MSComctlLib.ProgressBar", null, ControlOrientation.Horizontal)]
+    [DataRow("MSComctlLib.ProgressBar", "0", ControlOrientation.Horizontal)]
+    [DataRow("MSComctlLib.ProgressBar", "1", ControlOrientation.Vertical)]
+    [DataRow("ComctlLib.ProgressBar", null, ControlOrientation.Horizontal)]
+    public void AProgressBar_IsReadWithItsOrientation_AndItsScrollingIsKeptAsText(string typeName, string? stored, ControlOrientation expected)
+    {
+        string[] orientation = stored is null ? [] : [$"      Orientation     =   {stored}"];
+        var import = VB6FormReader.Read(Form([$"   Begin {typeName} Bar1 ", "      Height          =   3000", "      Width           =   300",
+            .. orientation, "      Scrolling       =   1", "   End"]));
+        var bar = import.Form!.Find("Bar1")!;
+
+        Assert.AreSame(ComponentClasses.ProgressBar, bar.Class);
+        Assert.AreEqual(expected, bar.Get(Properties.Orientation));
+        Assert.AreEqual(new UnmodelledProperty("Scrolling", "1"), bar.UnmodelledProperties.Single());
+    }
+
     [TestMethod]
     public void AMessage_IsInTheCurrentUICulture()
     {

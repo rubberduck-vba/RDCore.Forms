@@ -105,7 +105,8 @@ public sealed class FormsPortMapTests
     {
         var classes = VB6.Types.Where(type => type is { Kind: TypePortKind.Class, Orientation: null }).ToList();
         Assert.IsNotEmpty(classes);
-        foreach (var port in classes)
+        // Two ProgressBars port to RDForms.ProgressBar: the first in Types.
+        foreach (var port in classes.DistinctBy(port => port.RDFormsName))
             Assert.AreSame(port, VB6.LegacyTypeOf(port.RDFormsName), port.RDFormsName);
         Assert.AreSame(VB6.TypeOf("Label"), VB6.LegacyTypeOf("rdforms.label"));
         // NewFont and Font both port to RDForms.Font: the first in Types.
@@ -903,6 +904,8 @@ public sealed class FormsPortMapTests
     [DataRow("RDForms.ListBox", "Click", "Click")]
     [DataRow("RDForms.ComboBox", "Click", "Click")]
     [DataRow("RDForms.FileListBox", "Click", "Click")]
+    [DataRow("RDForms.ProgressBar", "Changed", null)]
+    [DataRow("RDForms.ProgressBar", "MouseDown", "MouseDown")]
     public void LegacyNameOf_IsNotChangedByTheRows(string typeName, string eventName, string? expected)
     {
         // A Click is an event of a ListBox and a FileListBox, and of no other class that passes it: those controls raise it for a VB6 form
@@ -1118,6 +1121,38 @@ public sealed class FormsPortMapTests
         Assert.AreEqual("RDForms.Timer", VB6.ProgIdOf("VB.Timer"));
         Assert.IsNull(VB6.ProgIdOf("Forms.TextBox.1"));
         Assert.IsNull(VB6.ProgIdOf("MSComctlLib.TreeCtrl.2"));
+    }
+
+    // The ProgressBar of MSCOMCTL.OCX and of COMCTL32.OCX. A project can have its own class of the name, so its library is needed.
+    [TestMethod]
+    [DataRow("MSComctlLib", "MSComctlLib.ProgCtrl.2")]
+    [DataRow("ComctlLib", "COMCTL.ProgCtrl.1")]
+    public void AProgressBar_IsFoundByItsNameWithItsLibrary_AndByItsProgID(string library, string progId)
+    {
+        var name = library + ".ProgressBar";
+        var port = VB6.TypeOf(name.ToUpperInvariant());
+
+        Assert.AreEqual(new TypePort(library, "ProgressBar", "RDForms.ProgressBar", TypePortKind.Class), port);
+        Assert.AreEqual("RDForms.ProgressBar", VB6.ProgIdOf(progId));
+        Assert.IsNull(VB6.TypeOf("ProgressBar"));
+        Assert.IsNull(MSForms.TypeOf(name));
+        // Horizontal is 0 there, and 1 in RDForms.
+        var orientation = VB6.MemberOf(name, "Orientation")!.Value!;
+        Assert.AreEqual<object?>(1, orientation.Convert(0).Value);
+        Assert.AreEqual<object?>(0, orientation.Convert(1).Value);
+        Assert.AreEqual("1", orientation.Constants["ccOrientationHorizontal"]);
+        Assert.AreEqual("0", orientation.Constants["ccOrientationVertical"]);
+        Assert.AreEqual(PortUnit.ContainerLength, VB6.MemberOf(name, "Left")?.Unit);
+    }
+
+    // The code port warns about a name in the map that its RDForms class does not have.
+    [TestMethod]
+    public void AProgressBarsScrollingAndClick_AreInTheMap_AndNotOnTheRDFormsClass()
+    {
+        Assert.AreEqual("Scrolling", VB6.MemberOf("MSComctlLib.ProgressBar", "Scrolling")?.RDFormsName);
+        Assert.IsNull(ComponentClasses.ProgressBar.Property("Scrolling"));
+        Assert.AreEqual("Click", VB6.EventOf("MSComctlLib.ProgressBar", "Click")?.RDFormsName);
+        Assert.IsFalse(ComponentClasses.ProgressBar.Events.Any(raised => raised.Name == "Click"));
     }
 
     [TestMethod]
