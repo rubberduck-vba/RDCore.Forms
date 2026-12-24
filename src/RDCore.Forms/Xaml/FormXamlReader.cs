@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using System.Collections.Immutable;
+using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
 using RDCore.Forms.Model;
@@ -271,6 +272,9 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
             case "Items" when instance.Class.Has(P.StatusBarItems):
                 ReadStatusBarItems(element, instance);
                 return;
+            case "Items" when instance.Class.Has(P.TreeItems):
+                instance.Set(P.TreeItems, ReadTreeItems(element, instance, "Items", new(StringComparer.OrdinalIgnoreCase), 0));
+                return;
             case "Tabs" when instance.Class.Has(P.Tabs):
                 ReadTabs(element, instance);
                 return;
@@ -427,6 +431,33 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
         instance.Set(P.StatusBarItems, items);
     }
 
+    // One TreeItem for each item, with the members it has and the items under it. A value that is not one, or a name another item of the tree has,
+    // is reported and left at its default. An item nested too deep is kept as text.
+    private ImmutableList<TreeItem> ReadTreeItems(XElement element, ComponentInstance instance, string place, HashSet<string> names, int depth)
+    {
+        var items = ImmutableList.CreateBuilder<TreeItem>();
+        foreach (var written in element.Elements())
+        {
+            if (written.Name != Ns + "TreeItem" || depth >= FormXaml.MaxNestingDepth)
+            {
+                Unmodelled(written, instance);
+                continue;
+            }
+
+            var at = $"{place}({items.Count})";
+            var item = new TreeItem((string?)written.Attribute("Text") ?? "")
+            {
+                Name = Member(written, "Name", "", at, instance, name => name.Length == 0 || names.Add(name)),
+                Tag = (string?)written.Attribute("Tag") ?? "",
+                Expanded = Member(written, "Expanded", false, at, instance),
+                Items = ReadTreeItems(written, instance, $"{at}.Items", names, depth + 1),
+            };
+            items.Add(written.Attribute("Value") is { } value ? item with { Value = FormXamlValues.ParseItemValue(value.Value) } : item);
+        }
+
+        return items.ToImmutable();
+    }
+
     // One Tab for each tab, with its Name and Caption, and its ToolTipText, Enabled, Visible and Tag where it has them. A tab with no
     // name, or with another tab's, is kept as text, and so is a value that is not one.
     private void ReadTabs(XElement element, ComponentInstance instance)
@@ -455,7 +486,7 @@ internal sealed class FormXamlReader(FormXamlDiagnosticBag diagnostics, Action<X
         instance.Set(P.Tabs, [.. tabs]);
     }
 
-    // A member of a tab or of a StatusBar's item: its default where it is not written, or is not a value of its own.
+    // A member of a tab, or of an item of a StatusBar or a tree: its default where it is not written, or is not a value of its own.
     private T Member<T>(XElement item, string name, T byDefault, string place, ComponentInstance instance, Func<T, bool>? isValid = null)
     {
         var value = byDefault;
