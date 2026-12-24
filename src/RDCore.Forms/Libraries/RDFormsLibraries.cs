@@ -328,14 +328,7 @@ public sealed class RDFormsLibraries : ILibrarySource
             {
                 Name = "ListImages",
                 Description = "The pictures of an ImageList.",
-                Members =
-                [
-                    .. Collection("ListImage"),
-                    Method("Add", Parameter("Name", "Variant", byVal: true, optional: true), Parameter("Picture", "Variant", byVal: true, optional: true),
-                        Parameter("Index", "Variant", byVal: true, optional: true)) with { Type = "ListImage" },
-                    Method("Remove", Parameter("Index", "Variant", byVal: true)),
-                    Method("Clear"),
-                ],
+                Members = [.. Collection("ListImage"), .. AddRemoveAndClear("ListImage", "Picture")],
             },
             new ClassDescription
             {
