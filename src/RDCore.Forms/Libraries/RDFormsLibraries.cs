@@ -205,6 +205,8 @@ public sealed class RDFormsLibraries : ILibrarySource
         static MemberDescription Method(string name, params ParameterDescription[] parameters) =>
             new() { Name = name, Kind = MemberKind.Method, Parameters = [.. parameters] };
         MemberDescription[] icon = [.. SharedAccessors("Picture", exported)!.Select(accessor => accessor with { Name = "Icon", DispId = null, Description = null })];
+        static MemberDescription[] Item(params MemberDescription[] own) =>
+            [.. GetAndLet("Name", "String"), .. GetAndLet("Tag", "String"), .. own, Get("Index", "Long")];
         static MemberDescription[] Collection(string itemClass) =>
         [
             Get("Count", "Long"),
@@ -227,10 +229,7 @@ public sealed class RDFormsLibraries : ILibrarySource
                 [
                     Get("Text", "String"),
                     .. GetAndLet("Value", "Variant"),
-                    .. GetAndLet("Name", "String"),
-                    .. GetAndLet("Tag", "String"),
-                    .. icon,
-                    Get("Index", "Long"),
+                    .. Item(icon),
                 ],
             },
             new ClassDescription
@@ -252,18 +251,18 @@ public sealed class RDFormsLibraries : ILibrarySource
                 Description = "An item of a StatusBar.",
                 Members =
                 [
-                    .. GetAndLet("Name", "String"),
-                    .. GetAndLet("Tag", "String"),
-                    .. GetAndLet("Caption", "String"),
-                    .. GetAndLet("ToolTipText", "String"),
-                    .. GetAndLet("Enabled", "Boolean"),
-                    .. GetAndLet("Visible", "Boolean"),
-                    .. GetAndLet("Width", "Double"),
-                    .. GetAndLet("AutoSize", "Boolean"),
-                    .. GetAndLet("Spring", "Boolean"),
-                    .. GetAndLet("Alignment", "Integer"),
-                    .. icon,
-                    Get("Index", "Long"),
+                    .. Item(
+                    [
+                        .. GetAndLet("Caption", "String"),
+                        .. GetAndLet("ToolTipText", "String"),
+                        .. GetAndLet("Enabled", "Boolean"),
+                        .. GetAndLet("Visible", "Boolean"),
+                        .. GetAndLet("Width", "Double"),
+                        .. GetAndLet("AutoSize", "Boolean"),
+                        .. GetAndLet("Spring", "Boolean"),
+                        .. GetAndLet("Alignment", "Integer"),
+                        .. icon,
+                    ]),
                 ],
             },
         ];
