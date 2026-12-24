@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Reflection.Metadata;
 using RDCore.Forms.Avalonia.Controls;
 using RDCore.Forms.Model;
+using EventDefinition = RDCore.Forms.Model.EventDefinition;
 
 namespace RDCore.Forms.Tests.Model;
 
