@@ -1,6 +1,7 @@
 ﻿// Derived from HexIDE (https://github.com/hexide-io/HexIDE), commit ae17f1db.
 // Copyright (c) 2024 Bartosz Korczyński. Copyright (c) 2026 The HexIDE Authors. MIT License; see NOTICE.md.
 
+using System.Collections.Immutable;
 using RDCore.Forms.Menus;
 using RDCore.SDK.Workspace.Pictures;
 
@@ -531,6 +532,22 @@ public static class Properties
         NotAvailableAtRunTime = true,
         Valid = items => HaveUniqueNames(items, i => i.Name) && items.All(i => i.HasValidLayout),
     };
+
+    /// <summary>
+    /// A TreeView's items that are under no other, in their order, each with the items under it: none by default. No two items of the tree have
+    /// the same name, compared without regard to case. A form's file sets them, and a program reaches them through <see cref="Methods.TreeItems"/>.
+    /// </summary>
+    public static readonly PropertyDefinition<IReadOnlyList<TreeItem>> TreeItems = new("Items", PropertyCategory.List, ImmutableList<TreeItem>.Empty)
+    {
+        NotAvailableAtRunTime = true,
+        Valid = items => HaveUniqueNames<TreeItem>([.. TreeItem.Everything(items).Select(i => i.Item)], i => i.Name),
+        Coerce = (_, items) => items.ToImmutableList(),
+    };
+
+    /// <summary>
+    /// What a TreeView puts between the texts of an item's <c>FullPath</c>: a backslash by default.
+    /// </summary>
+    public static readonly PropertyDefinition<string> PathSeparator = new("PathSeparator", PropertyCategory.Behavior, @"\");
 
     /// <summary>
     /// The milliseconds between a Timer's events. 0 stops the Timer.

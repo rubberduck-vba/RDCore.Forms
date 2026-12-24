@@ -509,7 +509,7 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
     /// <see cref="FormPictures.Inspect"/> refuses is error 481. <c>ItemData</c> is error 13 for an item whose value is not a number, and
     /// error 94 for one whose value is <c>Null</c>. <c>Items</c>, an RD-VBA addition, is an object, the component's
     /// <see cref="ListItems"/>, and so is <c>SelectedItem</c>: the <see cref="ListItem"/> at <c>SelectedIndex</c>, or <c>Nothing</c> where
-    /// that is -1. <c>SelectedValue</c>, an RD-VBA addition, is that item's <see cref="ListItem.Value"/>, or <c>Null</c> for none, and is
+    /// that is -1. <c>SelectedValue</c>, an RD-VBA addition, is that item's <see cref="TextItem.Value"/>, or <c>Null</c> for none, and is
     /// assigned the value of the item to select: error 380 for a value no item has, and error 13 for an object or an array (see
     /// <see cref="RDFormsListBox.SelectedValue"/> and <see cref="RDFormsComboBox.SelectedValue"/>).
     /// <c>SelectedIndex</c> and <c>ItemCount</c> are Longs. <c>NewIndex</c>, <c>SelCount</c> and <c>TopIndex</c> are Integers,

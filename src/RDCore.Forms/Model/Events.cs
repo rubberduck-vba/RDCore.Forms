@@ -41,6 +41,11 @@ public static class Events
     public static readonly EventDefinition StatusBarItemClick = new("ItemClick", new EventParameter("Item", "RDForms.StatusBarItem", IsByVal: true));
 
     /// <summary>
+    /// The user clicked an item of a TreeView. <c>Item</c> is an object (<see cref="FormValue.FromObject"/>): its <see cref="TreeItem"/>.
+    /// </summary>
+    public static readonly EventDefinition TreeItemClick = new("ItemClick", new EventParameter("Item", "RDForms.TreeItem", IsByVal: true));
+
+    /// <summary>
     /// The component received the focus: a control, or a form none of whose controls can take it.
     /// </summary>
     public static readonly EventDefinition GotFocus = new("GotFocus");
