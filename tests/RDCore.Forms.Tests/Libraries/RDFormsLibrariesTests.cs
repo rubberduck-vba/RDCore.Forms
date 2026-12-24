@@ -274,6 +274,31 @@ public sealed class RDFormsLibrariesTests
         Assert.IsFalse(bar.Events.Single(raised => raised.Name == "DblClick").Parameters.Single().IsByVal);
     }
 
+    // Each member as "Name kind(parameters) type", an optional parameter in brackets.
+    [TestMethod]
+    [DataRow("TreeItems", "Count PropertyGet() Long, Item PropertyGet(Index) TreeItem, _NewEnum PropertyGet() Object, Add Method([Name] [Text] [Index]) TreeItem, "
+        + "Remove Method(Index), Clear Method()")]
+    [DataRow("TreeItem", "Name PropertyGet() String, Name PropertyLet(Value), Tag PropertyGet() String, Tag PropertyLet(Value), Text PropertyGet() String, Text PropertyLet(Value), "
+        + "Value PropertyGet() Variant, Value PropertyLet(Value), Expanded PropertyGet() Boolean, Expanded PropertyLet(Value), Items PropertyGet() TreeItems, "
+        + "Parent PropertyGet() TreeItem, FullPath PropertyGet() String, EnsureVisible Method(), Index PropertyGet() Long")]
+    public void ATreesItemsClass_HasTheMembersAProgramReaches(string className, string expected) =>
+        Assert.AreEqual(expected, string.Join(", ", Own(className).Members.Select(Shape)));
+
+    [TestMethod]
+    public void ATreeView_GivesItsItems_FindsOne_AndItsSelectedItemIsSet()
+    {
+        var tree = Own("TreeView");
+        var item = tree.Events.Single(raised => raised.Name == "ItemClick").Parameters.Single();
+
+        Assert.AreEqual("Items PropertyGet() TreeItems", string.Join(", ", tree.Members.Where(member => member.Name == "Items").Select(Shape)));
+        Assert.AreEqual("FindItem Method(Name) TreeItem", string.Join(", ", tree.Members.Where(member => member.Name == "FindItem").Select(Shape)));
+        Assert.AreEqual("PropertyGet PropertySet", string.Join(" ", tree.Members.Where(member => member.Name == "SelectedItem").Select(member => member.Kind)));
+        Assert.AreEqual(("Item", "RDForms.TreeItem", true), (item.Name, item.Type, item.IsByVal));
+    }
+
+    private static string Shape(MemberDescription member) =>
+        $"{member.Name} {member.Kind}({string.Join(" ", member.Parameters.Select(p => p.IsOptional ? $"[{p.Name}]" : p.Name))}) {member.Type}".TrimEnd();
+
     // RDForms names a Style for what it styles: its class has the new name only, with VB's type, and VB's class keeps Style and gains nothing.
     [TestMethod]
     [DataRow("ComboBox", "DropDownStyle")]
@@ -650,7 +675,7 @@ public sealed class RDFormsLibrariesTests
 
         Assert.AreSame(library, RDForms());
         CollectionAssert.AreEqual(ComponentClasses.All.Select(modelled => modelled.ClassName).ToArray(), names.Take(ComponentClasses.All.Count).ToArray());
-        CollectionAssert.AreEquivalent(new[] { "Control", "Controls", "Tab", "Tabs", "Pages", "DataObject", "ReturnEffect", "Font", "ListItems", "ListItem", "StatusBarItems", "StatusBarItem" },
+        CollectionAssert.AreEquivalent(new[] { "Control", "Controls", "Tab", "Tabs", "Pages", "DataObject", "ReturnEffect", "Font", "ListItems", "ListItem", "StatusBarItems", "StatusBarItem", "TreeItems", "TreeItem" },
             names.Skip(ComponentClasses.All.Count).ToArray());
         Assert.IsNull(library.Origin);
         Assert.IsTrue(library.Classes.All(declared => declared.DefaultInterface is null));
