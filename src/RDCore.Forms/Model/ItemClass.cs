@@ -21,7 +21,7 @@ public sealed class ItemClass
                     (item, value) => item with { Icon = MethodArguments.Picture(value) })),
             ]),
         new(nameof(StatusBarItem), "An item of a StatusBar.", nameof(StatusBarItems), "The items of a StatusBar.",
-            Properties.StatusBarItems, StatusBarItems.Of, new("Caption", "String"),
+            Properties.StatusBarItems, StatusBarItems.Of, new("Caption", "String", IsOptional: true),
             OfEveryItem(
                 Text<StatusBarItem>("Caption", item => item.Caption, (item, text) => item with { Caption = text }),
                 Text<StatusBarItem>("ToolTipText", item => item.ToolTipText, (item, text) => item with { ToolTipText = text }),
@@ -36,7 +36,7 @@ public sealed class ItemClass
                 Property<StatusBarItem>("Icon", "Picture", item => FormValue.FromObject(item.Icon),
                     (item, value) => item with { Icon = MethodArguments.Picture(value) }))),
         new(nameof(TreeItem), "An item of a TreeView.", nameof(TreeItems), "The items of a TreeView, or those under one of its items.",
-            Properties.TreeItems, component => TreeItems.Of(component), new("Text", "String"),
+            Properties.TreeItems, component => TreeItems.Of(component), new("Text", "String", IsOptional: true),
             OfEveryItem(
                 Text<TreeItem>("Text", item => item.Text, (item, text) => item with { Text = text }),
                 Value,
@@ -46,16 +46,17 @@ public sealed class ItemClass
                 new("FullPath", "String", (items, item) => FormValue.FromString(((TreeItems)items).FullPathOf((TreeItem)item))),
                 EnsureVisible)),
         new(nameof(ListImage), "A picture of an ImageList.", nameof(ListImages), "The pictures of an ImageList.",
-            Properties.ListImages, ListImages.Of, new("Picture", "Picture"),
+            Properties.ListImages, ListImages.Of, new("Picture", "Picture", IsOptional: true),
             OfEveryItem(Property<ListImage>("Picture", "Picture", item => FormValue.FromObject(item.Picture),
                 (item, value) => item with { Picture = MethodArguments.Picture(value) ?? [] }))),
         new(nameof(Tab), "A tab of a TabStrip.", nameof(Tabs), "The tabs of a TabStrip.",
-            Properties.Tabs, Tabs.Of, new("Caption", "String"),
+            Properties.Tabs, Tabs.Of, new("Caption", "String", IsOptional: true),
             OfEveryItem(
                 Text<Tab>("Caption", item => item.Caption, (item, text) => item with { Caption = text }),
                 Text<Tab>("ToolTipText", item => item.ToolTipText, (item, text) => item with { ToolTipText = text }),
                 Flag<Tab>("Enabled", item => item.Enabled, (item, flag) => item with { Enabled = flag }),
-                Flag<Tab>("Visible", item => item.Visible, (item, flag) => item with { Visible = flag }))),
+                Flag<Tab>("Visible", item => item.Visible, (item, flag) => item with { Visible = flag }),
+                Index((tabs, item, value) => ((Tabs)tabs).Move((Tab)item, MethodArguments.Long(value))))),
     ];
 
     private readonly PropertyDefinition property;
@@ -65,7 +66,13 @@ public sealed class ItemClass
         Func<ComponentInstance, ItemCollection> itemsOf, MethodParameter? shown, ItemMember[] members)
     {
         (Name, Description, CollectionName, CollectionDescription) = (name, description, collectionName, collectionDescription);
-        (this.property, this.itemsOf, Shown, Members) = (property, itemsOf, shown, members);
+        (this.property, this.itemsOf, Members) = (property, itemsOf, members);
+        Add = shown is null ? null
+            : new MethodDefinition("Add", new MethodParameter("Name", "String", IsOptional: true), shown,
+                new MethodParameter("Index", "Long", IsOptional: true))
+            {
+                ReturnType = name,
+            };
     }
 
     /// <summary>
@@ -79,10 +86,10 @@ public sealed class ItemClass
     public string CollectionName { get; }
 
     /// <summary>
-    /// What an item shows, as the second parameter of the collection's <c>Add</c>, or <see langword="null"/> where a program adds none through the
-    /// collection.
+    /// The collection's <c>Add</c>, whose arguments <see cref="ItemCollection.Add"/> takes, or <see langword="null"/> where a program adds no item
+    /// through the collection. A program can leave out any of them.
     /// </summary>
-    public MethodParameter? Shown { get; }
+    public MethodDefinition? Add { get; }
 
     internal string Description { get; }
 
@@ -123,9 +130,12 @@ public sealed class ItemClass
     [
         Text<ComponentItem>("Name", item => item.Name, (item, text) => item with { Name = text }),
         Text<ComponentItem>("Tag", item => item.Tag, (item, text) => item with { Tag = text }),
-        .. own,
-        new("Index", "Long", (items, item) => FormValue.FromLong(items.IndexOf(item))),
+        .. own.Any(member => member.Name == "Index") ? own : [.. own, Index()],
     ];
+
+    // Its place among the others, read-only where nothing moves it.
+    private static ItemMember Index(Func<ItemCollection, ComponentItem, FormValue, ComponentItem>? move = null) =>
+        new("Index", "Long", (items, item) => FormValue.FromLong(items.IndexOf(item)), move);
 
     private static ItemMember Text<T>(string name, Func<T, string> read, Func<T, string, T> change) where T : ComponentItem =>
         Property<T>(name, "String", item => FormValue.FromString(read(item)), (item, value) => change(item, MethodArguments.String(value)));
@@ -135,7 +145,8 @@ public sealed class ItemClass
 
     // A property whose value is the item's own. It is read-only where nothing makes the item with another value.
     private static ItemMember Property<T>(string name, string typeName, Func<T, FormValue> read, Func<T, FormValue, T>? change = null) where T : ComponentItem =>
-        new(name, typeName, (_, item) => read((T)item), change is null ? null : (item, value) => change((T)item, value));
+        new(name, typeName, (_, item) => read((T)item),
+            change is null ? null : (items, item, value) => items.Replace(items.IndexOf(item), change((T)item, value)));
 }
 
 /// <summary>
@@ -144,14 +155,14 @@ public sealed class ItemClass
 public sealed class ItemMember
 {
     private readonly Func<ItemCollection, ComponentItem, FormValue>? read;
-    private readonly Func<ComponentItem, FormValue, ComponentItem>? change;
+    private readonly Func<ItemCollection, ComponentItem, FormValue, ComponentItem>? change;
 
     // A method.
     internal ItemMember(string name) => Definition = new(name);
 
-    // A property: read from an item and the items it is among, and read-only where nothing makes the item with another value.
+    // A property: read from an item and the items it is among, and read-only where nothing changes them for a value.
     internal ItemMember(string name, string typeName, Func<ItemCollection, ComponentItem, FormValue> read,
-        Func<ComponentItem, FormValue, ComponentItem>? change = null)
+        Func<ItemCollection, ComponentItem, FormValue, ComponentItem>? change = null)
     {
         Definition = new(name) { Value = new MethodParameter("Value", typeName), IsReadOnly = change is null };
         (this.read, this.change) = (read, change);
@@ -190,12 +201,16 @@ public sealed class ItemMember
     }
 
     /// <summary>
-    /// Assigns the property of an item, as a program's code does: the component's items change, and its view follows.
+    /// Assigns the property of an item, as a program's code does: the component's items change, and its view follows. The item has another value, or for
+    /// the <c>Index</c> of a <see cref="Tab"/>, another place among them.
     /// </summary>
     /// <param name="component">The component that has the item.</param>
     /// <param name="item">The item, as it is or as it was before it was changed or moved.</param>
     /// <param name="value">The value, of the property's type. A number is rounded and checked here.</param>
-    /// <returns>The item as it is now.</returns>
+    /// <returns>
+    /// The item as the assignment made it, whatever a handler of an event that the assignment raises does to the items: the same item, with the same
+    /// <see cref="ComponentItem.Identity"/>.
+    /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="component"/> or <paramref name="item"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="component"/> holds no items.</exception>
     /// <exception cref="FormErrorException">
@@ -213,8 +228,6 @@ public sealed class ItemMember
         var items = ItemCollection.Holding(component, item);
         if (change is null)
             throw new FormErrorException(read is null ? FormError.ObjectDoesntSupportPropertyOrMethod : FormError.PropertyIsReadOnly(Name));
-        var index = items.IndexOf(item);
-        items.Replace(index, change(items[index], value));
-        return items[index];
+        return change(items, items[items.IndexOf(item)], value);
     }
 }

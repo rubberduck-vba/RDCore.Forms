@@ -415,6 +415,28 @@ public sealed class TreeViewTests
         Assert.AreEqual("Changed SelectionChanged Changed SelectionChanged", events);
     }
 
+    // Collapsing the item above the selected one selects it, and the handler of that adds an item before it.
+    [TestMethod]
+    public void AnItemCollapsedAboveTheSelectedOne_IsWhatItsAssignmentGives_WhereAHandlerAddsOneBeforeIt()
+    {
+        var (same, expanded, items) = Show([Open("a", Item("b"))], shown =>
+        {
+            shown.View.SelectedItem = shown.Items.FindItem("b");
+            shown.Sink.Handler = (_, raised, _) =>
+            {
+                if (raised.Name == "SelectionChanged")
+                    shown.Items.Add("new", index: 0);
+            };
+            var held = shown.Items[0];
+            var assigned = (TreeItem)ItemClass.Of(held).Member("Expanded")!.Assign(shown.Tree, held, FormValue.FromBoolean(false));
+            return (ReferenceEquals(held.Identity, assigned.Identity), assigned.Expanded, string.Join(" ", shown.Items.Select(item => item.Name)));
+        });
+
+        Assert.AreEqual("new a", items);
+        Assert.IsTrue(same);
+        Assert.IsFalse(expanded);
+    }
+
     // A program fills the tree in a loop: the rows are made after it, and only those in view have a control.
     [TestMethod]
     public void AThousandItemsAdded_ChangeTheRowsOnce_AndOnlyThoseInViewHaveAControl()

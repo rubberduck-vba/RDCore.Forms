@@ -40,9 +40,9 @@ The items of a list, a StatusBar, a TreeView, an ImageList and a TabStrip are da
 
 |A program|A host|
 |---|---|
-|Counts, finds, adds and removes items|`Count`, the item at an index or of a name, `Add`, `Remove` and `Clear` of the `ItemCollection`. A ListBox's and a ComboBox's items are added and removed by the control's own `AddItem`, `RemoveItem` and `Clear`: these three are error 438 on its `Items`.|
+|Counts, finds, adds and removes items|`Count`, the item at an index or of a name, `Add`, `Remove` and `Clear` of the `ItemCollection`. `Add` takes one argument for each parameter of the `Add` of the items' [`ItemClass`](../api/RDCore.Forms.Model.ItemClass.yml), `null` for one left out. A ListBox's and a ComboBox's items are added and removed by the control's own `AddItem`, `RemoveItem` and `Clear`: these three are error 438 on its `Items`.|
 |Names a member of an item|`ItemClass.Of(item).Member(name)`: an [`ItemMember`](../api/RDCore.Forms.Model.ItemMember.yml), or none (error 438). Its `Value` has the type to coerce a program's value to, and is `null` for a method.|
-|Reads or assigns a property of an item|`Read(component, item)` and `Assign(component, item, value)` of the `ItemMember`. A read-only property is error 383.|
+|Reads or assigns a property of an item|`Read(component, item)` and `Assign(component, item, value)` of the `ItemMember`. A read-only property is error 383. Assigning a tab's `Index` moves the tab.|
 |Calls a method of an item, `EnsureVisible`|`InvokeItem(component, item, member)` of the form's window.|
 |Compares two items, or two collections, with `Is`|The `Identity` of each, by reference. An item keeps its own when it is changed or moved.|
 

@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace RDCore.Forms.Model;
 
 /// <summary>
@@ -10,6 +12,9 @@ namespace RDCore.Forms.Model;
 /// </remarks>
 public sealed class Tabs : ItemCollection<Tab>
 {
+    // The tabs of a TabStrip that has been given none: its own, for no other to have an item of the same identity.
+    private static readonly ConditionalWeakTable<ComponentInstance, IReadOnlyList<Tab>> defaults = [];
+
     private Tabs(ComponentInstance tabStrip) : base(tabStrip, Properties.Tabs, FormError.InvalidProcedureCall)
     {
     }
@@ -55,7 +60,11 @@ public sealed class Tabs : ItemCollection<Tab>
     }
 
     /// <inheritdoc/>
-    public override ComponentItem Add(string? name, FormValue? shown, int? index) => Add(name, MethodArguments.StringOrNone(shown), index);
+    public override ComponentItem Add(IReadOnlyList<FormValue?> arguments)
+    {
+        var given = Given(arguments);
+        return Add(MethodArguments.StringOrNone(given[0]), MethodArguments.StringOrNone(given[1]), MethodArguments.LongOrNone(given[2]));
+    }
 
     /// <inheritdoc/>
     public override void Remove(int index)
@@ -70,6 +79,24 @@ public sealed class Tabs : ItemCollection<Tab>
         base.Clear();
         Component.Set(Properties.SelectedIndex, -1);
     }
+
+    // Moves a tab to the index of one of the tabs. The others keep their order, and the selected tab stays selected.
+    internal Tab Move(Tab tab, int index)
+    {
+        if (index < 0 || index >= Count)
+            throw new FormErrorException(FormError.InvalidPropertyValue);
+        var from = IndexOf(tab);
+        if (index == from)
+            return tab;
+        var selected = SelectedItem;
+        Store(Kept.RemoveAt(from).Insert(index, tab), tab, null);
+        if (selected is not null && IndexOf(selected) is >= 0 and var at && at != Component.Get(Properties.SelectedIndex))
+            Component.Set(Properties.SelectedIndex, at);
+        return tab;
+    }
+
+    private protected override IReadOnlyList<Tab> All => Component.IsSet(Properties.Tabs) ? base.All
+        : defaults.GetValue(Component, static tabStrip => Copied(tabStrip.Class.DefaultOf(Properties.Tabs)));
 
     // A tab named "" is found by it.
     private protected override bool IsName(string name) => true;

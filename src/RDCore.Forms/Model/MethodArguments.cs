@@ -6,9 +6,8 @@ namespace RDCore.Forms.Model;
 // gives an item's members.
 internal static class MethodArguments
 {
-    // One argument per parameter, null where one is left out. Too many is 450 and a required one left out 449. One left out before one
-    // given is 448, as VB6's Move 600, , 4800 is, but for ScaleX and ScaleY, each of whose scales has a default of its own.
-    internal static FormValue?[] Of(MethodDefinition method, IReadOnlyList<FormValue?> arguments)
+    // One argument per parameter, null where one is left out. Too many is 450 and a required one left out 449.
+    internal static FormValue?[] Given(MethodDefinition method, IReadOnlyList<FormValue?> arguments)
     {
         if (arguments.Count > method.Parameters.Count)
             throw new FormErrorException(FormError.WrongNumberOfArguments);
@@ -20,6 +19,14 @@ internal static class MethodArguments
             if (given[i] is null)
                 throw new FormErrorException(FormError.ArgumentNotOptional);
         }
+        return given;
+    }
+
+    // The arguments, where one left out before one given is 448, as VB6's Move 600, , 4800 is, but for ScaleX and ScaleY, each of whose scales has
+    // a default of its own.
+    internal static FormValue?[] Of(MethodDefinition method, IReadOnlyList<FormValue?> arguments)
+    {
+        var given = Given(method, arguments);
         if (ReferenceEquals(method, Methods.ScaleX) || ReferenceEquals(method, Methods.ScaleY))
             return given;
         var last = Array.FindLastIndex(given, argument => argument is not null);
@@ -60,6 +67,9 @@ internal static class MethodArguments
             throw new FormErrorException(FormError.Overflow);
         return (int)number;
     }
+
+    // A Long that a program may leave out.
+    internal static int? LongOrNone(FormValue? value) => value is { } given ? Long(given) : null;
 
     // A Boolean: True for a number other than 0, and for the string "True" without regard to case, False for "False" (MS-VBAL §5.5.1.2.2).
     // Null is 94, and another value with no number 13.

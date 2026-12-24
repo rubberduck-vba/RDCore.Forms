@@ -68,7 +68,11 @@ public sealed class TreeItems : ItemCollection<TreeItem>
         Insert(new TreeItem(text ?? name ?? "") { Name = name ?? "" }, index);
 
     /// <inheritdoc/>
-    public override ComponentItem Add(string? name, FormValue? shown, int? index) => Add(name, MethodArguments.StringOrNone(shown), index);
+    public override ComponentItem Add(IReadOnlyList<FormValue?> arguments)
+    {
+        var given = Given(arguments);
+        return Add(MethodArguments.StringOrNone(given[0]), MethodArguments.StringOrNone(given[1]), MethodArguments.LongOrNone(given[2]));
+    }
 
     /// <inheritdoc/>
     public override void Clear()

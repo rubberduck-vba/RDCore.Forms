@@ -175,9 +175,9 @@ public sealed class RDFormsLibraries : ILibrarySource
         var classNames = ComponentClasses.All.Select(modelled => modelled.ClassName)
             .Concat(new[] { FormsPortMap.VB6, FormsPortMap.MSForms }.SelectMany(map => map.Types)
                 .Where(port => port.Kind == TypePortKind.Class).Select(port => Unqualified(port.RDFormsName)))
-            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            .Except(ItemClass.All.SelectMany(items => new[] { items.Name, items.CollectionName }), StringComparer.OrdinalIgnoreCase).ToList();
         var enums = msforms.Enums.Where(declared => declared.Name != MSFormsPortData.UndeclaredEnumeration).ToList();
-        var itemClasses = ItemClasses(exported).Where(declared => !classNames.Contains(declared.Name)).ToList();
+        var itemClasses = ItemClasses(exported).ToList();
         var own = classNames.Concat(itemClasses.Select(declared => declared.Name)).Concat(enums.Select(declared => declared.Name))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         // A legacy type whose name RDForms does not declare, by its library: VB's where both have one.
@@ -240,10 +240,10 @@ public sealed class RDFormsLibraries : ILibrarySource
         static MemberDescription Get(string name, string type) => new() { Name = name, Kind = MemberKind.PropertyGet, Type = type };
         static MemberDescription Method(string name, params ParameterDescription[] parameters) =>
             new() { Name = name, Kind = MemberKind.Method, Parameters = [.. parameters] };
-        static MemberDescription[] AddRemoveAndClear(string itemClass, string shown) =>
+        static MemberDescription[] AddRemoveAndClear(MethodDefinition add) =>
         [
-            Method("Add", Parameter("Name", "Variant", byVal: true, optional: true), Parameter(shown, "Variant", byVal: true, optional: true),
-                Parameter("Index", "Variant", byVal: true, optional: true)) with { Type = itemClass },
+            Method("Add", [.. add.Parameters.Select(parameter => Parameter(parameter.Name, "Variant", byVal: true, optional: parameter.IsOptional))])
+                with { Type = add.ReturnType },
             Method("Remove", Parameter("Index", "Variant", byVal: true)),
             Method("Clear"),
         ];
@@ -258,7 +258,7 @@ public sealed class RDFormsLibraries : ILibrarySource
                     Get("Count", "Long"),
                     Get("Item", items.Name) with { DispId = 0, Parameters = [Parameter("Index", "Variant", byVal: true)] },
                     Get("_NewEnum", "Object") with { DispId = -4, IsHidden = true },
-                    .. items.Shown is { } shown ? AddRemoveAndClear(items.Name, shown.Name) : [],
+                    .. items.Add is { } add ? AddRemoveAndClear(add) : [],
                 ],
             };
             yield return new ClassDescription

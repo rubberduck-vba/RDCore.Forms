@@ -1,3 +1,4 @@
+using System.Collections;
 using RDCore.Forms.Libraries;
 using RDCore.Forms.Model;
 using RDCore.SDK.Runtime.Libraries;
@@ -32,6 +33,7 @@ public sealed class ItemClassTests
         "Boolean" => FormValue.FromBoolean(!current.AsBoolean()),
         "Double" => FormValue.FromDouble(12.5),
         "Integer" => FormValue.FromInteger(2),
+        "Long" => FormValue.FromLong(0),
         "Variant" => FormValue.FromDouble(7.5),
         "Picture" => FormValue.FromObject(TestPictures.Bitmap2x2),
         _ => FormValue.Nothing,
@@ -72,13 +74,14 @@ public sealed class ItemClassTests
             Assert.AreEqual(kind, before.Kind, member.Name);
 
             var value = Another(typeName, before);
-            // MSForms declares a Property Let for a Tab's Index, which no item's Index has here.
-            if (member.Name != "Index" && described.Any(declared => declared.Name == member.Name && declared.Kind == MemberKind.PropertyLet))
+            if (described.Any(declared => declared.Name == member.Name && declared.Kind == MemberKind.PropertyLet))
             {
                 var changed = member.Assign(component, held, value);
                 Assert.AreEqual(value, member.Read(component, held), member.Name);
-                Assert.AreSame(changed, ItemsOf(component)[1], member.Name);
-                Assert.AreSame(other, ItemsOf(component)[0], member.Name);
+                // A tab's Index moves it before the other.
+                var place = member.Name == "Index" ? 0 : 1;
+                Assert.AreSame(changed, ItemsOf(component)[place], member.Name);
+                Assert.AreSame(other, ItemsOf(component)[1 - place], member.Name);
             }
             else
                 Assert.AreEqual(383, CodeOf(() => member.Assign(component, held, value)), member.Name);
@@ -118,16 +121,22 @@ public sealed class ItemClassTests
     {
         var component = Components[className]();
         var items = ItemsOf(component);
-        var shown = Another(items.Class.Shown!.TypeName, default);
+        var parameters = items.Class.Add!.Parameters;
+        var shown = Another(parameters[1].TypeName, default);
 
-        var added = items.Add("c", shown, 0);
+        var added = items.Add([FormValue.FromString("c"), shown, FormValue.FromDouble(0.4)]);
         items.Remove(1);
 
-        Assert.AreEqual(shownBy, items.Class.Shown!.Name);
+        Assert.AreEqual($"Name String, {shownBy} {items.Class.Member(shownBy)!.Value!.TypeName}, Index Long",
+            string.Join(", ", parameters.Select(each => $"{each.Name} {each.TypeName}")));
+        Assert.IsTrue(parameters.All(each => each.IsOptional));
         Assert.AreEqual(shown, items.Class.Member(shownBy)!.Read(component, added));
         Assert.AreEqual("c b", string.Join(" ", Enumerable.Range(0, items.Count).Select(index => items[index].Name)));
-        Assert.AreEqual(13, CodeOf(() => items.Add("d", FormValue.FromObject(new object()), null)));
-        Assert.AreEqual(5, CodeOf(() => items.Add("B", shown, null)));
+        Assert.AreEqual(13, CodeOf(() => items.Add([null, FormValue.FromObject(new object())])));
+        Assert.AreEqual(5, CodeOf(() => items.Add([FormValue.FromString("B"), shown])));
+        Assert.AreEqual(450, CodeOf(() => items.Add([null, shown, null, null])));
+        // One left out before one given.
+        Assert.AreSame(items.Add([null, shown, FormValue.FromLong(1)]), items[1]);
         items.Clear();
         Assert.AreEqual(0, items.Count);
     }
@@ -137,9 +146,9 @@ public sealed class ItemClassTests
     {
         var items = ItemsOf(Components["ListItem"]());
 
-        Assert.IsNull(items.Class.Shown);
-        Assert.AreEqual("438 438 438 438", string.Join(" ", CodeOf(() => items.Add("c", null, null)), CodeOf(() => items.Remove(0)), CodeOf(() => items.Remove("a")),
-            CodeOf(items.Clear)));
+        Assert.IsNull(items.Class.Add);
+        Assert.AreEqual("438 438 438 438", string.Join(" ", CodeOf(() => items.Add([FormValue.FromString("c")])), CodeOf(() => items.Remove(0)),
+            CodeOf(() => items.Remove("a")), CodeOf(items.Clear)));
         Assert.AreEqual(2, items.Count);
     }
 
@@ -154,8 +163,8 @@ public sealed class ItemClassTests
         FormValue Read(string member, ComponentItem item) => itemClass.Member(member)!.Read(tree, item);
 
         var identity = Under().Identity;
-        var first = Under().Add("c", null, null);
-        var second = Under().Add("d", null, null);
+        var first = Under().Add([FormValue.FromString("c")]);
+        var second = Under().Add([FormValue.FromString("d")]);
         itemClass.Member("Text")!.Assign(tree, second, FormValue.FromString("changed"));
 
         Assert.AreSame(identity, Under().Identity);
@@ -181,7 +190,122 @@ public sealed class ItemClassTests
             Refused("Enabled", FormValue.Null), Refused("Icon", FormValue.FromObject(TestPictures.Hex("89504E47"))), Refused("Name", FormValue.FromString("B"))));
         Assert.AreSame(item, ItemsOf(bar)[0]);
         ItemClass.Of(item).Member("Alignment")!.Assign(bar, item, FormValue.FromDouble(1.6));
-        Assert.AreEqual(TextAlignment.Center, bar.Get(P.StatusBarItems)[0].Alignment);
+        ItemClass.Of(item).Member("Spring")!.Assign(bar, item, FormValue.FromBoolean(true));
+        var assigned = bar.Get(P.StatusBarItems)[0];
+        Assert.AreEqual((TextAlignment.Center, true, false), (assigned.Alignment, assigned.Spring, assigned.AutoSize));
+    }
+
+    [TestMethod]
+    [DataRow("StatusBarItem")]
+    [DataRow("TreeItem")]
+    [DataRow("ListImage")]
+    [DataRow("Tab")]
+    public void AnAssignment_GivesItsItem_WhereAHandlerAddsOneBeforeIt(string className)
+    {
+        var component = Components[className]();
+        var held = ItemsOf(component)[0];
+        var added = false;
+        component.PropertyChanged += (_, _) =>
+        {
+            if (added)
+                return;
+            added = true;
+            FormValue? shown = className == "ListImage" ? FormValue.FromObject(TestPictures.Gif1x1) : null;
+            ItemsOf(component).Add([FormValue.FromString("new"), shown, FormValue.FromLong(0)]);
+        };
+
+        var assigned = ItemClass.Of(held).Member("Tag")!.Assign(component, held, FormValue.FromString("x"));
+
+        Assert.AreEqual("new a b", string.Join(" ", Enumerable.Range(0, ItemsOf(component).Count).Select(index => ItemsOf(component)[index].Name)));
+        Assert.AreSame(held.Identity, assigned.Identity);
+        Assert.AreEqual("x", assigned.Tag);
+        Assert.AreEqual(FormValue.FromLong(1), ItemClass.Of(held).Member("Index")!.Read(component, held));
+    }
+
+    // The names of the tabs, the selected index, then the properties that changed.
+    [TestMethod]
+    [DataRow(0, 2, "b c a", 0, "Tabs SelectedIndex")]
+    [DataRow(2, 0, "c a b", 2, "Tabs SelectedIndex")]
+    [DataRow(1, 2, "a c b", 2, "Tabs SelectedIndex")]
+    [DataRow(0, 0, "a b c", 1, "")]
+    public void ATabsIndex_MovesIt_AndTheSelectedTabStaysSelected(int from, int to, string names, int selectedIndex, string changed)
+    {
+        var strip = new ComponentInstance(ComponentClasses.TabStrip, "Tabs1")
+            .Set(P.Tabs, new Tab[] { new("a", "a"), new("b", "b"), new("c", "c") }).Set(P.SelectedIndex, 1);
+        var tab = ItemsOf(strip)[from];
+        var index = ItemClass.Of(tab).Member("Index")!;
+        var raised = new List<string>();
+        strip.PropertyChanged += (_, e) => raised.Add(e.Property.Name);
+
+        var moved = index.Assign(strip, tab, FormValue.FromLong(to));
+
+        Assert.AreSame(tab, moved);
+        Assert.AreEqual(names, string.Join(" ", strip.Get(P.Tabs).Select(each => each.Name)));
+        Assert.AreEqual(selectedIndex, strip.Get(P.SelectedIndex));
+        Assert.AreEqual(changed, string.Join(" ", raised));
+        foreach (var outside in new[] { -1, 3 })
+            Assert.AreEqual(380, CodeOf(() => index.Assign(strip, tab, FormValue.FromLong(outside))));
+        index.Assign(strip, tab, FormValue.FromLong(from));
+        Assert.AreEqual("a b c 1", $"{string.Join(" ", strip.Get(P.Tabs).Select(each => each.Name))} {strip.Get(P.SelectedIndex)}");
+    }
+
+    // The tabs a TabStrip has by default, and those a copy of it has, are its own.
+    [TestMethod]
+    public void TwoTabStrips_HaveNoTabOfTheSameIdentity()
+    {
+        var first = Tabs.Of(new ComponentInstance(ComponentClasses.TabStrip, "Tabs1"));
+        var second = Tabs.Of(new ComponentInstance(ComponentClasses.TabStrip, "Tabs2"));
+        var held = first[0];
+        var root = new ComponentInstance(ComponentClasses.Form, "Form1");
+        var strip = Components["Tab"]();
+        strip.SetContainer(root);
+        var copy = new FormDefinition(root).Copy().Find("Tabs1")!;
+
+        Assert.AreNotSame(held.Identity, second[0].Identity);
+        Assert.AreSame(held.Identity, first[0].Identity);
+        first.Add();
+        Assert.AreSame(held.Identity, first[0].Identity);
+        Assert.AreEqual(strip.Get(P.Tabs)[0], copy.Get(P.Tabs)[0]);
+        Assert.AreNotSame(strip.Get(P.Tabs)[0].Identity, copy.Get(P.Tabs)[0].Identity);
+    }
+
+    // A For Each that reads a member of each item looks at a few items for each, not at all those before it.
+    [TestMethod]
+    public void EachItemOfAList_IsFoundWhereItWasReached()
+    {
+        var items = new CountedItems(100);
+        var list = new ComponentInstance(ComponentClasses.ListBox, "List1").Set(P.Items, items);
+        items.Reads = 0;
+
+        for (var index = 0; index < 100; index++)
+        {
+            var item = ItemsOf(list)[index];
+            Assert.AreEqual(FormValue.FromLong(index), ItemClass.Of(item).Member("Index")!.Read(list, item));
+        }
+
+        Assert.IsLessThan(1_000, items.Reads);
+    }
+
+    private sealed class CountedItems(int count) : IReadOnlyList<ListItem>
+    {
+        private readonly ListItem[] items = [.. Enumerable.Range(0, count).Select(index => new ListItem($"{index}"))];
+
+        public int Reads { get; set; }
+
+        public int Count => items.Length;
+
+        public ListItem this[int index]
+        {
+            get
+            {
+                Reads++;
+                return items[index];
+            }
+        }
+
+        public IEnumerator<ListItem> GetEnumerator() => items.AsEnumerable().GetEnumerator();
+
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     [TestMethod]

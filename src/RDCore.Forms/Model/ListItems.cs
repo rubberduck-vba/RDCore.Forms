@@ -37,7 +37,7 @@ public sealed class ListItems : ItemCollection<ListItem>
     }
 
     /// <inheritdoc/>
-    public override ComponentItem Add(string? name, FormValue? shown, int? index) => throw NoSuchMember();
+    public override ComponentItem Add(IReadOnlyList<FormValue?> arguments) => throw NoSuchMember();
 
     /// <inheritdoc/>
     public override void Remove(int index) => throw NoSuchMember();

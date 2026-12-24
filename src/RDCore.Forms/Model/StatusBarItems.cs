@@ -43,8 +43,11 @@ public sealed class StatusBarItems : ItemCollection<StatusBarItem>
         Insert(new StatusBarItem { Name = name ?? "", Caption = caption ?? name ?? "" }, index);
 
     /// <inheritdoc/>
-    public override ComponentItem Add(string? name, FormValue? shown, int? index) =>
-        Add(name, MethodArguments.StringOrNone(shown), index);
+    public override ComponentItem Add(IReadOnlyList<FormValue?> arguments)
+    {
+        var given = Given(arguments);
+        return Add(MethodArguments.StringOrNone(given[0]), MethodArguments.StringOrNone(given[1]), MethodArguments.LongOrNone(given[2]));
+    }
 
     private protected override StatusBarItem Checked(StatusBarItem item, StatusBarItem current) =>
         !item.HasValidLayout ? throw new FormErrorException(FormError.InvalidPropertyValue)

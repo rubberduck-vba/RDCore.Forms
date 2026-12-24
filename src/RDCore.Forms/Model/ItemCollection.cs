@@ -53,19 +53,19 @@ public abstract class ItemCollection
     /// <summary>
     /// Adds an item, as a program's <c>Add</c> does.
     /// </summary>
-    /// <param name="name">The item's name; <see langword="null"/> for the one its class gives an item with none.</param>
-    /// <param name="shown">
-    /// What the item shows, of the type of the class's <see cref="ItemClass.Shown"/>; <see langword="null"/> where the program gives none.
+    /// <param name="arguments">
+    /// The arguments, one for each parameter of the class's <see cref="ItemClass.Add"/> in order, of its type; <see langword="null"/> for one the
+    /// program leaves out, wherever it is, and nothing for those left out at the end.
     /// </param>
-    /// <param name="index">Where among the items to add it, from 0; <see langword="null"/> adds it last.</param>
     /// <returns>The item added.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="arguments"/> is <see langword="null"/>.</exception>
     /// <exception cref="FormErrorException">
     /// No item can be added at the index: 381, Invalid property array index, or 5 for <see cref="Tabs"/>. Another item has the name, compared
-    /// without regard to case: 5, Invalid procedure call or argument. <paramref name="shown"/> is of another type: 13, Type mismatch, or 94 for
-    /// <c>Null</c>. It is a picture that is refused, or an <see cref="ListImages"/>'s item is given none: 481, Invalid picture. The items are a
-    /// list's (<see cref="ListItems"/>): 438, Object doesn't support this property or method. Nothing changes.
+    /// without regard to case: 5, Invalid procedure call or argument. An argument is of another type: 13, Type mismatch, or 94 for <c>Null</c>.
+    /// There are too many: 450, Wrong number of arguments. A picture is refused, or an <see cref="ListImages"/>'s item is given none: 481, Invalid
+    /// picture. The items are a list's (<see cref="ListItems"/>): 438, Object doesn't support this property or method. Nothing changes.
     /// </exception>
-    public abstract ComponentItem Add(string? name, FormValue? shown, int? index);
+    public abstract ComponentItem Add(IReadOnlyList<FormValue?> arguments);
 
     /// <summary>
     /// Removes the item at an index, with all those under it, as a program's <c>Remove</c> does.
@@ -97,7 +97,8 @@ public abstract class ItemCollection
     // The index of an item, by its identity, or -1 when it is none of these.
     internal abstract int IndexOf(ComponentItem item);
 
-    internal abstract void Replace(int index, ComponentItem item);
+    // Puts an item in the place of the one at an index, and gives it as it was put there.
+    internal abstract ComponentItem Replace(int index, ComponentItem item);
 
     private protected abstract ComponentItem ItemAt(int index);
 
@@ -118,17 +119,19 @@ public abstract class ItemCollection
     // A property's value as a copy of its component takes it: a component's items are new ones, with the same values.
     internal static object? ForCopy(object? value)
     {
-        static T[] Copied<T>(IReadOnlyList<T> items) where T : ComponentItem =>
-            [.. items.Select(item => (T)((ComponentItem)item with { Identity = new object() }))];
         return value switch
         {
             IReadOnlyList<ListItem> items => Copied(items),
             IReadOnlyList<StatusBarItem> items => Copied(items),
             IReadOnlyList<TreeItem> items => TreeItem.Copied(items),
             IReadOnlyList<ListImage> items => Copied(items),
+            IReadOnlyList<Tab> items => Copied(items),
             _ => value,
         };
     }
+
+    private protected static T[] Copied<T>(IReadOnlyList<T> items) where T : ComponentItem =>
+        [.. items.Select(item => (T)((ComponentItem)item with { Identity = new ItemIdentity() }))];
 }
 
 /// <summary>
@@ -159,7 +162,7 @@ public abstract class ItemCollection<T> : ItemCollection, IReadOnlyList<T> where
     private protected virtual void Store(IReadOnlyList<T> items, T? added, T? removed) => Component.Set(property, items);
 
     // The items, as what gives them again with one changed: a tree's share all but the change with the ones before, and an array is copied.
-    private IImmutableList<T> Kept => All as IImmutableList<T> ?? ImmutableArray.CreateRange(All);
+    private protected IImmutableList<T> Kept => All as IImmutableList<T> ?? ImmutableArray.CreateRange(All);
 
     /// <inheritdoc/>
     public sealed override int Count => All.Count;
@@ -170,7 +173,18 @@ public abstract class ItemCollection<T> : ItemCollection, IReadOnlyList<T> where
     /// <param name="index">The item's index.</param>
     /// <returns>The item.</returns>
     /// <exception cref="FormErrorException">No item has the index: 381, Invalid property array index, or 5 for <see cref="Tabs"/>.</exception>
-    public new T this[int index] => index >= 0 && index < Count ? All[index] : throw new FormErrorException(notFound);
+    public new T this[int index]
+    {
+        get
+        {
+            var items = All;
+            if (index < 0 || index >= items.Count)
+                throw new FormErrorException(notFound);
+            var item = items[index];
+            ((ItemIdentity)item.Identity).LastIndex = index;
+            return item;
+        }
+    }
 
     /// <summary>
     /// The item of a name, compared without regard to case.
@@ -202,7 +216,12 @@ public abstract class ItemCollection<T> : ItemCollection, IReadOnlyList<T> where
     public virtual int IndexOf(T item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        return IndexWhere(other => ReferenceEquals(other.Identity, item.Identity));
+        var (identity, items) = ((ItemIdentity)item.Identity, All);
+        if (identity.LastIndex < items.Count && ReferenceEquals(items[identity.LastIndex].Identity, identity))
+            return identity.LastIndex;
+        var index = IndexWhere(other => ReferenceEquals(other.Identity, identity));
+        identity.LastIndex = Math.Max(index, 0);
+        return index;
     }
 
     /// <summary>
@@ -215,13 +234,16 @@ public abstract class ItemCollection<T> : ItemCollection, IReadOnlyList<T> where
     /// No item has the index: 381, Invalid property array index, or 5 for <see cref="Tabs"/>. Another item has the new one's name, compared
     /// without regard to case: 5, Invalid procedure call or argument. An item's class refuses other values with errors of its own. Nothing changes.
     /// </exception>
-    public void Replace(int index, T item)
+    public void Replace(int index, T item) => Put(index, item);
+
+    private T Put(int index, T item)
     {
         ArgumentNullException.ThrowIfNull(item);
         var current = this[index];
         RefuseNameOfAnother(item, current);
         item = Checked(item, current);
         Store(Kept.SetItem(index, item), item, current);
+        return item;
     }
 
     /// <inheritdoc/>
@@ -236,7 +258,7 @@ public abstract class ItemCollection<T> : ItemCollection, IReadOnlyList<T> where
 
     internal sealed override int IndexOf(ComponentItem item) => item is T own ? IndexOf(own) : -1;
 
-    internal sealed override void Replace(int index, ComponentItem item) => Replace(index, (T)item);
+    internal sealed override ComponentItem Replace(int index, ComponentItem item) => Put(index, (T)item);
 
     private protected sealed override ComponentItem ItemAt(int index) => this[index];
 
@@ -263,6 +285,13 @@ public abstract class ItemCollection<T> : ItemCollection, IReadOnlyList<T> where
         }
 
         return -1;
+    }
+
+    // The arguments of the class's Add, one for each of its parameters.
+    private protected FormValue?[] Given(IReadOnlyList<FormValue?> arguments)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+        return MethodArguments.Given(Class.Add!, arguments);
     }
 
     // Adds an item at an index, or last. An index past the end is the error of an item there is none of, and a name taken is 5.

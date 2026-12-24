@@ -43,8 +43,12 @@ public sealed class ListImages : ItemCollection<ListImage>
         Insert(new ListImage(PictureOf(picture, null)) { Name = name ?? "" }, index);
 
     /// <inheritdoc/>
-    public override ComponentItem Add(string? name, FormValue? shown, int? index) =>
-        Add(name, shown is { } picture ? MethodArguments.Picture(picture) : null, index);
+    public override ComponentItem Add(IReadOnlyList<FormValue?> arguments)
+    {
+        var given = Given(arguments);
+        return Add(MethodArguments.StringOrNone(given[0]), given[1] is { } picture ? MethodArguments.Picture(picture) : null,
+            MethodArguments.LongOrNone(given[2]));
+    }
 
     private protected override ListImage Checked(ListImage item, ListImage current) =>
         item with { Picture = PictureOf(item.Picture, current.Picture) };
