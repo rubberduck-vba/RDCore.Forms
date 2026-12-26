@@ -19,7 +19,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 //    Its KeyAscii is the space typed after it, where one is.
 //  - On a button, a check box and an option button, an arrow moves the focus and raises no key event, the form's included. A button,
 //    check box or option button that takes the focus raises no KeyUp for it either; another control raises its KeyUp alone.
-//  - Enter and Esc raise KeyPress 13 and 27, and Ctrl+Enter 10, where no button takes them (RDFormsFormInside).
+//  - Enter and Esc raise KeyPress 13 and 27, and Ctrl+Enter 10, where no button takes them. Where one does, the control raises its
+//    KeyDown alone, and the form raises nothing (RDFormsFormInside).
 //  - Tab and Shift+Tab raise KeyDown 9 and no KeyPress, then the form moves the focus (RDFormsFormView), and the control that has it then
 //    raises the KeyUp.
 //  - A KeyCode of 0 that the control's own KeyDown leaves stops the key, whatever it is, as measured in Excel: it does nothing and raises
@@ -54,12 +55,13 @@ internal static class ControlKeys
         return previewed == 0 ? (short)0 : RaiseOnControl(control, definition, previewed, shift);
     }
 
-    // Raises the control's KeyDown, its form's first, stops the key where a KeyCode of 0 does, and answers whether the control's own did.
-    public static bool RaiseKeyDown(Control control, KeyEventArgs e, short code)
+    // Raises the control's KeyDown, its form's first where the form previews the key, stops the key where a KeyCode of 0 does, and
+    // answers whether the control's own did.
+    public static bool RaiseKeyDown(Control control, KeyEventArgs e, short code, bool preview = true)
     {
         stopped.Remove(e.Key);
         var shift = ControlEvents.ShiftOf(e.KeyModifiers);
-        var previewed = FormKeys.Preview(control, Events.KeyDown, code, shift);
+        var previewed = preview ? FormKeys.Preview(control, Events.KeyDown, code, shift) : code;
         // Of the controls, only a scroll bar is stopped by the form's 0.
         if (previewed == 0 ? control is not RDFormsScrollBar : RaiseOnControl(control, Events.KeyDown, previewed, shift) != 0)
             return false;
@@ -69,10 +71,14 @@ internal static class ControlKeys
         return previewed != 0;
     }
 
-    // Raises the control's KeyUp, its form's first.
-    public static void RaiseKeyUp(Control control, KeyEventArgs e, short code)
+    // Raises the control's KeyUp, its form's first where the form previews the key.
+    public static void RaiseKeyUp(Control control, KeyEventArgs e, short code, bool preview = true)
     {
-        Raise(control, Events.KeyUp, code, ControlEvents.ShiftOf(e.KeyModifiers));
+        var shift = ControlEvents.ShiftOf(e.KeyModifiers);
+        if (preview)
+            Raise(control, Events.KeyUp, code, shift);
+        else
+            RaiseOnControl(control, Events.KeyUp, code, shift);
         // A button clicks as Space goes up, even where it did not take it as it went down.
         if (stopped.Contains(e.Key))
             e.Handled = true;

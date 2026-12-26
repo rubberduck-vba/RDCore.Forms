@@ -29,8 +29,9 @@ internal sealed class RDFormsFormInside : DockPanel
     private readonly IFormFrame frame;
     // Where the pointer was last seen, in the client area's pixels: where a menu pops up when no point is given.
     private Point pointer;
-    // Enter or Esc, while a button took it, or an open list kept it, and its KeyUp is to raise nothing.
-    private Key? keyUpTaken;
+    // Enter or Esc, while the form has a button for it and it is down, and whether its KeyUp is raised: on the control that has the
+    // focus alone, where that control's KeyDown came first and no button was clicked.
+    private (Key Key, bool Raised)? keyUpTaken;
     // Set while QueryUnload and Unload are raised, and once the form has unloaded.
     private bool unloading;
     // The control that has VB's focus, while the form is the program's active one, and the control that last had it: VB's
@@ -1086,9 +1087,10 @@ internal sealed class RDFormsFormInside : DockPanel
             FormKeys.Raise(View, Events.KeyPress, ascii);
     }
 
-    // Enter clicks the focused CommandButton, or else the form's default button, and Esc the form's cancel button, before any key
-    // event, the root's included, and the key raises no KeyUp after it. An open list keeps both keys, and raises no KeyUp for one
-    // where the form has a button for it.
+    // Enter clicks the focused CommandButton, with no key event, or else the form's default button, and Esc the form's cancel button.
+    // The control that has the focus raises its KeyDown before the form's button is clicked, as measured in Excel, and a KeyCode of 0
+    // clicks no button. The click raises no KeyPress and no KeyUp, and the root raises no event for the key, as measured with VB6. An
+    // open list keeps both keys, and raises no KeyUp for one where the form has a button for it.
     private void OnDialogKey(object? sender, KeyEventArgs e)
     {
         if (e.Key is not (Key.Enter or Key.Escape))
@@ -1097,28 +1099,42 @@ internal sealed class RDFormsFormInside : DockPanel
         if (e.Handled || e.KeyModifiers != KeyModifiers.None || !View.IsEffectivelyEnabled)
             return;
         var owner = ControlKeys.Owner(e.Source) ?? ControlKeys.Owner(FocusedElement);
-        var button = ButtonFor(e.Key == Key.Enter ? P.Default : P.Cancel);
+        var property = e.Key == Key.Enter ? P.Default : P.Cancel;
+        var button = ButtonFor(property);
         if (owner is RDFormsComboBox { IsDropDownOpen: true })
         {
             if (button is not null)
-                keyUpTaken = e.Key;
+                keyUpTaken = (e.Key, false);
             return;
         }
         if (e.Key == Key.Enter && owner is RDFormsCommandButton focused)
             button = focused;
+        else if (button is not null && owner is IRaisesKeyEvents && KeyCodes.Of(e) is { } code)
+        {
+            // Handled here, so that the control does not raise its KeyDown again.
+            e.Handled = true;
+            keyUpTaken = (e.Key, true);
+            if (ControlKeys.RaiseKeyDown(owner, e, code, preview: false) || closed)
+                return;
+            // The handler may have hidden, disabled or removed the button.
+            button = ButtonFor(property);
+        }
         if (button is null)
             return;
         e.Handled = true;
-        keyUpTaken = e.Key;
+        keyUpTaken = (e.Key, false);
         button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     }
 
     private void OnDialogKeyUp(object? sender, KeyEventArgs e)
     {
-        if (keyUpTaken != e.Key)
+        if (keyUpTaken is not { } taken || taken.Key != e.Key)
             return;
         keyUpTaken = null;
         e.Handled = true;
+        if (taken.Raised && (ControlKeys.Owner(e.Source) ?? ControlKeys.Owner(FocusedElement)) is { } owner and IRaisesKeyEvents
+            && KeyCodes.Of(e) is { } code)
+            ControlKeys.RaiseKeyUp(owner, e, code, preview: false);
     }
 
     // The button that Enter or Esc clicks: the first of the form's CommandButtons whose Default or Cancel is True, while it is shown
