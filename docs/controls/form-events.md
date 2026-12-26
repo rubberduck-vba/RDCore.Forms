@@ -162,7 +162,7 @@ The TextBox, CommandButton, CheckBox, OptionButton, ListBox, ComboBox and Scroll
 
 A control's KeyPress follows the TextBox's rules: a `KeyAscii` of 0 types nothing, and another code is taken in place of the character.
 
-A `KeyCode` the control's own KeyDown sets to 0 stops the key: it does nothing and raises no KeyPress, and KeyUp is still raised. A character typed with AltGr, such as `@` on a French keyboard, raises KeyPress and no KeyDown for its key. A [menu shortcut](menus.md) is chosen before the control's KeyDown. For the root's KeyDown, see [Keyboard](#keyboard).
+A `KeyCode` the control's own KeyDown sets to 0 stops the key: it does nothing and raises no KeyPress, and KeyUp is still raised. A character typed with AltGr, such as `@` on a French keyboard, raises no KeyDown for its key. A [menu shortcut](menus.md) is chosen before the control's KeyDown. For the root's KeyDown, see [Keyboard](#keyboard).
 
 A PictureBox raises its own key events too, by rules that are RDForms' own: see [PictureBox](containers.md#picturebox).
 
