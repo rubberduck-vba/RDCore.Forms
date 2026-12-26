@@ -138,6 +138,40 @@ public sealed class KeyCodeZeroTests
         };
     }
 
+    // A KeyDown that keeps the digits, Backspace and Delete, and sets every other KeyCode to 0. The character is typed only where the
+    // KeyDown was left unhandled, as Windows does.
+    [TestMethod]
+    public void AKeyDownThatKeepsTheDigits_LetsNoPunctuationThrough()
+    {
+        var text = UI.Run(() =>
+        {
+            var box = new RDFormsTextBox(new ComponentInstance(ComponentClasses.TextBox, "Text1"));
+            var (window, sink) = ControlHost.Show(box);
+            box.Focus();
+            Settle();
+            sink.Handler = (_, definition, arguments) =>
+            {
+                if (definition.Name == "KeyDown" && arguments[0].AsInteger() is not (>= 48 and <= 57 or 8 or 46))
+                    arguments[0] = FormValue.FromInteger(0);
+            };
+            var handled = false;
+            window.AddHandler(InputElement.KeyDownEvent, (_, e) => handled = e.Handled, RoutingStrategies.Bubble, handledEventsToo: true);
+            foreach (var (key, typed) in new[] { (Key.D1, "1"), (Key.OemPeriod, "."), (Key.D5, "5"), (Key.OemMinus, "-"), (Key.A, "a") })
+            {
+                window.KeyPress(key, RawInputModifiers.None, PhysicalKey.None, typed);
+                if (!handled)
+                    window.KeyTextInput(typed);
+                window.KeyRelease(key, RawInputModifiers.None, PhysicalKey.None, typed);
+                Settle();
+            }
+            var result = box.Text;
+            window.Close();
+            return result;
+        });
+
+        Assert.AreEqual("15", text);
+    }
+
     // Space clicks a button as it goes up: one that a TextBox stopped clicks none it gave the focus to, and the next Space does.
     [TestMethod]
     public void ASpaceStoppedInATextBox_DoesNotClickTheButtonItsHandlerGaveTheFocusTo()

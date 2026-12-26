@@ -8,7 +8,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 // The KeyCode VB gives a key in KeyDown and KeyUp, as measured with VB6, native and p-code agreeing. A key VB6 was not measured with,
 // and a chord of several modifiers, has none, and raises nothing. Enter and Esc have theirs where no button takes them
 // (RDFormsFormInside); Esc with Ctrl or Alt has none. Tab has its own, alone or with Shift, as measured in Excel: VB6 gives its form's
-// controls none.
+// controls none. The punctuation keys of the main keyboard have Windows' virtual-key codes, which are not measured in Excel or VB6. The
+// character each one types is the keyboard layout's: é is one of them on a Canadian French keyboard.
 internal static class KeyCodes
 {
     public static short? Of(KeyEventArgs e)
@@ -22,6 +23,10 @@ internal static class KeyCodes
         {
             >= Key.A and <= Key.Z => 65 + (e.Key - Key.A),
             >= Key.D0 and <= Key.D9 => 48 + (e.Key - Key.D0),
+            // The keys of ; = , - . / and `, then of [ \ ] ' and Oem8, on a US keyboard, in the order of their codes.
+            >= Key.Oem1 and <= Key.Oem3 => 186 + (e.Key - Key.Oem1),
+            >= Key.Oem4 and <= Key.Oem8 => 219 + (e.Key - Key.Oem4),
+            Key.Oem102 => 226,
             >= Key.NumPad0 and <= Key.NumPad9 when modifiers == KeyModifiers.None => 96 + (e.Key - Key.NumPad0),
             >= Key.F1 and <= Key.F12 when e.Key != Key.F10 && !(e.Key == Key.F4 && modifiers.HasFlag(KeyModifiers.Alt)) => 112 + (e.Key - Key.F1),
             Key.Space when !modifiers.HasFlag(KeyModifiers.Alt) => 32,

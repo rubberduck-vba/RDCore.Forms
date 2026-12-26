@@ -738,6 +738,39 @@ public sealed class ControlKeyTests
     }
 
     [TestMethod]
+    [DataRow(Key.OemSemicolon, RawInputModifiers.None, 186)]
+    [DataRow(Key.OemPlus, RawInputModifiers.None, 187)]
+    [DataRow(Key.OemPlus, RawInputModifiers.Shift, 187)]
+    [DataRow(Key.OemComma, RawInputModifiers.None, 188)]
+    [DataRow(Key.OemMinus, RawInputModifiers.None, 189)]
+    [DataRow(Key.OemPeriod, RawInputModifiers.None, 190)]
+    [DataRow(Key.OemQuestion, RawInputModifiers.None, 191)]
+    [DataRow(Key.OemTilde, RawInputModifiers.None, 192)]
+    [DataRow(Key.OemOpenBrackets, RawInputModifiers.None, 219)]
+    [DataRow(Key.OemPipe, RawInputModifiers.None, 220)]
+    [DataRow(Key.OemCloseBrackets, RawInputModifiers.None, 221)]
+    [DataRow(Key.OemQuotes, RawInputModifiers.None, 222)]
+    [DataRow(Key.Oem8, RawInputModifiers.None, 223)]
+    [DataRow(Key.OemBackslash, RawInputModifiers.None, 226)]
+    public void APunctuationKey_RaisesKeyDownAndKeyUp_WithItsVirtualKeyCode(Key key, RawInputModifiers modifiers, int code)
+    {
+        var raised = UI.Run(() =>
+        {
+            var root = Root();
+            var text1 = Add(root, ComponentClasses.TextBox, "Text1");
+            var sink = new RecordingSink();
+            var window = Open(root, text1, sink);
+            Type(window, key, PhysicalKey.None, null, modifiers: modifiers);
+            var result = Raised(sink);
+            window.Close();
+            return result;
+        });
+
+        var shift = modifiers == RawInputModifiers.Shift ? 1 : 0;
+        Expect.Lines([$"Text1.KeyDown(Integer {code}, Integer {shift})", $"Text1.KeyUp(Integer {code}, Integer {shift})"], raised);
+    }
+
+    [TestMethod]
     [DataRow("TextBox")]
     [DataRow("ComboBox")]
     public void ACharacterPastU00FF_IsTyped(string type)
