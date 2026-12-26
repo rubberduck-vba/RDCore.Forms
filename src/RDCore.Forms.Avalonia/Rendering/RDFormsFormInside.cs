@@ -1137,8 +1137,7 @@ internal sealed class RDFormsFormInside : DockPanel
 
     private void OnTextInput(object? sender, TextInputEventArgs e)
     {
-        // A character outside ASCII raises no KeyPress, as in a TextBox.
-        if (e.Handled || string.IsNullOrEmpty(e.Text) || e.Text.Any(character => character > 127) || !KeyIsTheRoots(e.Source))
+        if (e.Handled || !ControlKeys.RaisesKeyPress(e.Text) || !KeyIsTheRoots(e.Source))
             return;
         foreach (var character in e.Text)
             FormKeys.Raise(View, Events.KeyPress, (short)character);

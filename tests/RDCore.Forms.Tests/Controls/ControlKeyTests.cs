@@ -690,6 +690,72 @@ public sealed class ControlKeyTests
         Assert.AreEqual(1, index);
     }
 
+    // A letter past ASCII, its KeyAscii kept, replaced, or set to 0 by the KeyPress of the component named. A list selects the item the
+    // character starts, of apple, eau and école.
+    [TestMethod]
+    [DataRow("TextBox", "é", 233, "Control1", 233, "é")]
+    [DataRow("TextBox", "ÿ", 255, "Control1", 255, "ÿ")]
+    [DataRow("TextBox", "é", 233, "Control1", 101, "e")]
+    [DataRow("TextBox", "é", 233, "Control1", 0, "")]
+    [DataRow("TextBox", "é", 233, "Form1", 0, "")]
+    [DataRow("ComboBox", "é", 233, "Control1", 233, "é")]
+    [DataRow("ComboBox", "é", 233, "Control1", 101, "e")]
+    [DataRow("ComboBox", "é", 233, "Control1", 0, "")]
+    [DataRow("ListBox", "é", 233, "Control1", 233, "2")]
+    [DataRow("ListBox", "é", 233, "Control1", 101, "1")]
+    [DataRow("ListBox", "é", 233, "Control1", 0, "-1")]
+    [DataRow("CommandButton", "é", 233, "Control1", 233, "")]
+    public void ACharacterFromU0080ToU00FF_RaisesKeyPressWithItsCode_AndTypesTheOneLeft(string type, string typed, int ascii, string handler,
+        int left, string expected)
+    {
+        var (raised, after) = UI.Run(() =>
+        {
+            var root = Root().Set(P.KeyPreview, handler == "Form1");
+            var control1 = Add(root, ComponentClasses.ByTypeName("RDForms." + type)!, "Control1");
+            if (type == "ListBox")
+                control1.SetItems(["apple", "eau", "école"]);
+            var sink = new RecordingSink();
+            var window = Open(root, control1, sink);
+            sink.Handler = (source, definition, arguments) =>
+            {
+                if (ReferenceEquals(definition, Events.KeyPress) && source.Name == handler)
+                    arguments[0] = FormValue.FromInteger((short)left);
+            };
+            window.KeyTextInput(typed);
+            Dispatcher.UIThread.RunJobs();
+            var result = (sink.Raised.Where(e => e.Contains(".Key", StringComparison.Ordinal)).ToList(), type switch
+            {
+                "ListBox" => $"{((RDFormsListBox)window.View.ControlOf(control1)!).ListIndex}",
+                "CommandButton" => "",
+                _ => control1.Get(P.TextValue),
+            });
+            window.Close();
+            return result;
+        });
+
+        Expect.Lines([$"{handler}.KeyPress(Integer {ascii})"], raised);
+        Assert.AreEqual(expected, after);
+    }
+
+    [TestMethod]
+    [DataRow("TextBox")]
+    [DataRow("ComboBox")]
+    public void ACharacterPastU00FF_IsTyped(string type)
+    {
+        var text = UI.Run(() =>
+        {
+            var root = Root();
+            var control1 = Add(root, ComponentClasses.ByTypeName("RDForms." + type)!, "Control1");
+            var window = Open(root, control1, new RecordingSink());
+            window.KeyTextInput("ą");
+            Dispatcher.UIThread.RunJobs();
+            window.Close();
+            return control1.Get(P.TextValue);
+        });
+
+        Assert.AreEqual("ą", text);
+    }
+
     // Tab and Shift+Tab, with a KeyCode of 0 left by the KeyDown of the component named, if any. The KeyUp is that of the control that
     // has the focus then.
     [TestMethod]

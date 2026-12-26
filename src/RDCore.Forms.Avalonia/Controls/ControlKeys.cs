@@ -1,4 +1,5 @@
-﻿using Avalonia;
+﻿using System.Diagnostics.CodeAnalysis;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -11,7 +12,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 
 // A control's own KeyDown, KeyPress and KeyUp, as measured with VB6, native and p-code agreeing: KeyDown, then KeyPress, then what the
 // key does (a list's Click, a combo's Changed), then KeyUp. Where the form's KeyPreview is True, the form raises each one first
-// (FormKeys). A key with no KeyCode raises none (KeyCodes), and a character outside ASCII raises no KeyPress.
+// (FormKeys). A key with no KeyCode raises none (KeyCodes), and a character past U+00FF raises no KeyPress.
 //  - KeyPress has the TextBox's rules: a KeyAscii of 0 types nothing, another code is taken in place of the character, and one outside
 //    a character's range types nothing. Backspace is KeyAscii 8 and Ctrl+A is 1, and only 0 changes what they do.
 //  - Space's KeyPress is raised with its KeyDown: a button takes Space as it goes down, and the window system then types no space.
@@ -90,6 +91,11 @@ internal static class ControlKeys
             : code;
     }
 
+    // Whether a text typed raises a KeyPress for each of its characters: é is KeyAscii 233, as measured in Excel and VB6. A character
+    // past U+00FF, whose code there is not measured, is typed with none.
+    public static bool RaisesKeyPress([NotNullWhen(true)] string? text) =>
+        !string.IsNullOrEmpty(text) && text.All(character => character <= 255);
+
     // The character a KeyPress leaves to type, the form's first: none for 0 and for a code outside a character's range.
     public static char? KeyPress(Control control, short ascii) =>
         Raise(control, Events.KeyPress, ascii) is var code and > 0 and <= 255 ? (char)code : null;
@@ -144,7 +150,7 @@ internal static class ControlKeys
 
     private static void TextInput(Control control, TextInputEventArgs e)
     {
-        if (e.Handled || string.IsNullOrEmpty(e.Text) || e.Text.Any(character => character > 127) || !ReferenceEquals(Owner(e.Source), control))
+        if (e.Handled || !RaisesKeyPress(e.Text) || !ReferenceEquals(Owner(e.Source), control))
             return;
         var typed = new System.Text.StringBuilder(e.Text.Length);
         foreach (var character in e.Text)

@@ -31,7 +31,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// </para>
 /// <para>
 /// It raises KeyDown, KeyPress and KeyUp. A character typed is a KeyPress first, with its <c>KeyAscii</c>: a handler that sets it to
-/// 0 cancels the character, and one that sets another code types that character instead. Backspace is KeyAscii 8, and Ctrl+A is 1.
+/// 0 cancels the character, and one that sets another code types that character instead. Backspace is KeyAscii 8, and Ctrl+A is 1. A
+/// character past U+00FF is typed with no KeyPress.
 /// Where its form's <c>KeyPreview</c> is True, the form raises each of them first: a KeyCode the form sets to 0 in KeyDown raises no
 /// KeyDown on the box, and the box's KeyPress has the KeyAscii the form's left.
 /// A KeyCode of 0 left by the box's own KeyDown stops the key: it does nothing and raises no KeyPress, and KeyUp is still raised.
@@ -211,8 +212,7 @@ public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents
     {
         if (e.Handled || string.IsNullOrEmpty(e.Text))
             return;
-        // A character outside ASCII is typed with no KeyPress: its KeyAscii, a code of the system's ANSI code page, is not read.
-        if (e.Text.Any(character => character > 127))
+        if (!ControlKeys.RaisesKeyPress(e.Text))
         {
             base.OnTextInput(e);
             return;

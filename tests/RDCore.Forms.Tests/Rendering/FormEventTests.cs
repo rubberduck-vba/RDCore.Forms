@@ -540,6 +540,7 @@ public sealed class FormEventTests
             window.KeyTextInput("k");
             window.KeyRelease(Key.K, RawInputModifiers.None, PhysicalKey.K, "k");
             window.KeyPress(Key.Back, RawInputModifiers.None, PhysicalKey.Backspace, null);
+            window.KeyTextInput("é");
             window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
             var result = sink.Raised.Where(e => e.Contains(".Key", StringComparison.Ordinal)).ToList();
             window.Close();
@@ -547,7 +548,8 @@ public sealed class FormEventTests
         });
 
         Expect.Lines(["Form1.KeyDown(Integer 75, Integer 0)", "Form1.KeyPress(Integer 107)", "Form1.KeyUp(Integer 75, Integer 0)",
-            "Form1.KeyDown(Integer 8, Integer 0)", "Form1.KeyPress(Integer 8)", "Form1.KeyDown(Integer 9, Integer 0)"], raised);
+            "Form1.KeyDown(Integer 8, Integer 0)", "Form1.KeyPress(Integer 8)", "Form1.KeyPress(Integer 233)",
+            "Form1.KeyDown(Integer 9, Integer 0)"], raised);
     }
 
     // The KeyPreview cases measured with VB6 for a TextBox: the form's KeyDown sets 88 (x) to 0, and its KeyPress sets 122 (z) to 0 and
