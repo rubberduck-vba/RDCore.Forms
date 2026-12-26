@@ -237,6 +237,45 @@ public sealed class DefaultCancelTests
         Assert.IsFalse(open);
     }
 
+    // An Enter that reaches the focused control in a form with a default button: Shift+Enter in a box, and Enter in a combo's open list.
+    [TestMethod]
+    [DataRow("TextBox", RawInputModifiers.Shift, "Control1.KeyDown(Integer 13, Integer 1)|Control1.KeyUp(Integer 13, Integer 1)")]
+    [DataRow("ComboBox", RawInputModifiers.None, "Control1.KeyDown(Integer 13, Integer 0)")]
+    public void AnEnterThatTheFocusedControlStops_DoesNothing_AndClicksNoDefaultButton(string type, RawInputModifiers modifiers, string events)
+    {
+        var (raised, text, open) = UI.Run(() =>
+        {
+            var (root, control) = Form(type, buttons: true);
+            if (type == "TextBox")
+                control.Set(P.MultiLine, true);
+            else
+                control.Set(P.Height, 21d).Set(P.DropDownStyle, DropDownStyle.DropdownList).SetItems(["alpha", "beta"]);
+            var sink = new RecordingSink();
+            var window = Open(root, control, sink);
+            var combo = window.View.ControlOf(control) as RDFormsComboBox;
+            if (combo is not null)
+            {
+                combo.ListIndex = 0;
+                combo.IsDropDownOpen = true;
+                Dispatcher.UIThread.RunJobs();
+                sink.Raised.Clear();
+            }
+            sink.Handler = (_, definition, arguments) =>
+            {
+                if (ReferenceEquals(definition, Events.KeyDown))
+                    arguments[0] = FormValue.FromInteger(0);
+            };
+            Press(window, Key.Enter, modifiers);
+            var result = (Raised(sink), combo is null ? control.Get(P.TextValue) : "", combo?.IsDropDownOpen);
+            window.Close();
+            return result;
+        });
+
+        Expect.Lines(events.Split('|'), raised);
+        Assert.AreEqual("", text);
+        Assert.AreEqual<bool?>(type == "ComboBox" ? true : null, open);
+    }
+
     [TestMethod]
     [DataRow(false)]
     [DataRow(true)]

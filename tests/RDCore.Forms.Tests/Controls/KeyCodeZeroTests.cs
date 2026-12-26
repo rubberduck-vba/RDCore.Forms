@@ -15,8 +15,8 @@ using UI = RDCore.Forms.Tests.Headless.Headless;
 
 namespace RDCore.Forms.Tests.Controls;
 
-// A KeyCode of 0 that a control's own KeyDown leaves stops what the key does, as Excel and VB6 do with a TextBox's Delete and a ListBox's
-// Down. Each row runs with the KeyCode left alone too, so that the key is known to do something.
+// A KeyCode of 0 that a control's own KeyDown leaves stops the key, whatever it is, as in Excel: it does nothing and raises no KeyPress.
+// Each row runs with the KeyCode left alone too, so that the key is known to do something.
 [TestClass]
 public sealed class KeyCodeZeroTests
 {
@@ -73,13 +73,15 @@ public sealed class KeyCodeZeroTests
         Dispatcher.UIThread.RunJobs();
     }
 
-    private static void AssertStopped(Stroke stroke, bool zero, string control, int code)
+    // The key's KeyPress, where it has one, is raised only where the KeyCode was left alone.
+    private static void AssertStopped(Stroke stroke, bool zero, string control, int code, int? ascii = null)
     {
         if (zero)
             Assert.AreEqual(stroke.Before, stroke.After);
         else
             Assert.AreNotEqual(stroke.Before, stroke.After);
-        Expect.Lines([$"{control}.KeyDown {code}", $"{control}.KeyUp {code}"], stroke.Keys);
+        string[] press = ascii is { } typed && !zero ? [$"{control}.KeyPress {typed}"] : [];
+        Expect.Lines([$"{control}.KeyDown {code}", .. press, $"{control}.KeyUp {code}"], stroke.Keys);
     }
 
     private static RDFormsTextBox MakeTextBox() =>
@@ -97,16 +99,76 @@ public sealed class KeyCodeZeroTests
     public void ATextBox_KeepsItsTextCaretAndSelection(Key key, PhysicalKey physical, RawInputModifiers modifiers, int code, bool zero) =>
         AssertStopped(On(MakeTextBox, box => box.SelStart = 1, Read, zero, key, physical, modifiers), zero, "Text1", code);
 
+    // The keys with a KeyPress, each on a control where it does something.
     [TestMethod]
-    [DataRow(Key.K, PhysicalKey.K, "k", "akbc|2|0", "Text1.KeyDown 75|Text1.KeyPress 107|Text1.KeyUp 75")]
-    [DataRow(Key.Space, PhysicalKey.Space, " ", "a bc|2|0", "Text1.KeyDown 32|Text1.KeyPress 32|Text1.KeyUp 32")]
-    [DataRow(Key.Back, PhysicalKey.Backspace, null, "bc|0|0", "Text1.KeyDown 8|Text1.KeyPress 8|Text1.KeyUp 8")]
-    public void AKeyThatTypesACharacter_DoesWhatItDoes_DespiteAKeyCodeOf0(Key key, PhysicalKey physical, string? text, string after, string keys)
+    [DataRow("Text1", Key.K, PhysicalKey.K, RawInputModifiers.None, "k", 75, 107)]
+    [DataRow("Text1", Key.Space, PhysicalKey.Space, RawInputModifiers.None, " ", 32, 32)]
+    [DataRow("Text1", Key.Back, PhysicalKey.Backspace, RawInputModifiers.None, null, 8, 8)]
+    [DataRow("Text1", Key.A, PhysicalKey.A, RawInputModifiers.Control, null, 65, 1)]
+    [DataRow("Text1", Key.Enter, PhysicalKey.Enter, RawInputModifiers.None, null, 13, 13)]
+    [DataRow("Combo1", Key.K, PhysicalKey.K, RawInputModifiers.None, "k", 75, 107)]
+    [DataRow("Combo1", Key.Back, PhysicalKey.Backspace, RawInputModifiers.None, null, 8, 8)]
+    [DataRow("List1", Key.I, PhysicalKey.I, RawInputModifiers.None, "i", 73, 105)]
+    [DataRow("Command1", Key.Space, PhysicalKey.Space, RawInputModifiers.None, " ", 32, 32)]
+    [DataRow("Check1", Key.Space, PhysicalKey.Space, RawInputModifiers.None, " ", 32, 32)]
+    public void AKeyWithAKeyPress_DoesNothing_AndRaisesNoKeyPress(string control, Key key, PhysicalKey physical, RawInputModifiers modifiers,
+        string? text, int code, int ascii)
     {
-        var stroke = On(MakeTextBox, box => box.SelStart = 1, Read, zero: true, key, physical, text: text);
+        foreach (var zero in new[] { false, true })
+            AssertStopped(OnNamed(control, zero, key, physical, modifiers, text), zero, control, code, ascii);
+    }
 
-        Assert.AreEqual(after, stroke.After);
-        Expect.Lines(keys.Split('|'), stroke.Keys);
+    private static Stroke OnNamed(string control, bool zero, Key key, PhysicalKey physical, RawInputModifiers modifiers, string? text)
+    {
+        var clicks = 0;
+        var check1 = new ComponentInstance(ComponentClasses.CheckBox, "Check1");
+        return control switch
+        {
+            "Text1" => On(() => new RDFormsTextBox(new ComponentInstance(ComponentClasses.TextBox, "Text1").Set(P.MultiLine, true)
+                .Set(P.TextValue, "abc")), box => box.SelStart = 1, Read, zero, key, physical, modifiers, text),
+            "Combo1" => On(() => Combo(DropDownStyle.DropdownCombo), combo =>
+            {
+                combo.SetText("abc");
+                combo.SelStart = 1;
+            }, combo => $"{combo.Text}|{combo.SelStart}", zero, key, physical, modifiers, text),
+            "List1" => On(() => MakeList(SelectionMode.Single), list => list.ListIndex = 1, Read, zero, key, physical, modifiers, text),
+            "Command1" => On(() => new RDFormsCommandButton(new ComponentInstance(ComponentClasses.CommandButton, "Command1")),
+                button => button.Click += (_, _) => clicks++, _ => $"{clicks}", zero, key, physical, modifiers, text),
+            _ => On(() => new RDFormsCheckBox(check1), _ => { }, _ => $"{check1.Get(P.TriStateValue)}", zero, key, physical, modifiers, text),
+        };
+    }
+
+    // Space clicks a button as it goes up: one that a TextBox stopped clicks none it gave the focus to, and the next Space does.
+    [TestMethod]
+    public void ASpaceStoppedInATextBox_DoesNotClickTheButtonItsHandlerGaveTheFocusTo()
+    {
+        var (stopped, next) = UI.Run(() =>
+        {
+            var clicks = 0;
+            var box = MakeTextBox();
+            var button = new RDFormsCommandButton(new ComponentInstance(ComponentClasses.CommandButton, "Command1"));
+            button.Click += (_, _) => clicks++;
+            var (window, sink) = ControlHost.Show((box, new Rect(10, 5, 160, 30)), (button, new Rect(10, 50, 160, 30)));
+            box.Focus();
+            Settle();
+            sink.Handler = (_, definition, arguments) =>
+            {
+                if (definition.Name != "KeyDown")
+                    return;
+                button.Focus();
+                arguments[0] = FormValue.FromInteger(0);
+            };
+            window.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
+            window.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
+            Settle();
+            var first = clicks;
+            Press(window, sink, null, () => "", Key.Space, PhysicalKey.Space, text: " ");
+            window.Close();
+            return (first, clicks);
+        });
+
+        Assert.AreEqual(0, stopped);
+        Assert.AreEqual(1, next);
     }
 
     [TestMethod]

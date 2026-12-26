@@ -549,8 +549,8 @@ public sealed class FormEventTests
             "Form1.KeyDown(Integer 8, Integer 0)", "Form1.KeyPress(Integer 8)"], raised);
     }
 
-    // The KeyPreview cases measured with VB6 for a TextBox: the form's KeyDown sets 88 (x) to 0, its KeyPress sets 122 (z) to 0 and
-    // 101 (e) to 69, and the box's KeyDown sets 75 (k) to 0.
+    // The KeyPreview cases measured with VB6 for a TextBox: the form's KeyDown sets 88 (x) to 0, and its KeyPress sets 122 (z) to 0 and
+    // 101 (e) to 69.
     [TestMethod]
     [DataRow(false, "k", "k", "D75,P107,C,U75")]
     [DataRow(true, "k", "k", "FD75,D75,FP107,P107,C,FU75,U75")]
@@ -577,7 +577,7 @@ public sealed class FormEventTests
                 if (tag is null)
                     return;
                 log.Add((form ? "F" : "") + tag + (tag == "C" ? "" : code.ToString()));
-                if (form && tag == "D" && code == 88 || form && tag == "P" && code == 122 || !form && tag == "D" && code == 75)
+                if (form && tag == "D" && code == 88 || form && tag == "P" && code == 122)
                     arguments[0] = FormValue.FromInteger(0);
                 if (form && tag == "P" && code == 101)
                     arguments[0] = FormValue.FromInteger(69);
