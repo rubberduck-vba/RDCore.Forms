@@ -690,6 +690,48 @@ public sealed class ControlKeyTests
         Assert.AreEqual(1, index);
     }
 
+    // Tab and Shift+Tab, with a KeyCode of 0 left by the KeyDown of the component named, if any. The KeyUp is that of the control that
+    // has the focus then.
+    [TestMethod]
+    [DataRow("TextBox", RawInputModifiers.None, false, null, "Control1.KeyDown|Text2.KeyUp")]
+    [DataRow("TextBox", RawInputModifiers.None, false, "Control1", "Control1.KeyDown|Control1.KeyUp")]
+    [DataRow("TextBox", RawInputModifiers.Shift, false, null, "Control1.KeyDown|Text2.KeyUp")]
+    [DataRow("TextBox", RawInputModifiers.Shift, false, "Control1", "Control1.KeyDown|Control1.KeyUp")]
+    [DataRow("ComboBox", RawInputModifiers.None, false, null, "Control1.KeyDown|Text2.KeyUp")]
+    [DataRow("ComboBox", RawInputModifiers.None, false, "Control1", "Control1.KeyDown|Control1.KeyUp")]
+    [DataRow("ListBox", RawInputModifiers.None, false, null, "Control1.KeyDown|Text2.KeyUp")]
+    [DataRow("ListBox", RawInputModifiers.None, false, "Control1", "Control1.KeyDown|Control1.KeyUp")]
+    [DataRow("CommandButton", RawInputModifiers.None, false, null, "Control1.KeyDown|Text2.KeyUp")]
+    [DataRow("CommandButton", RawInputModifiers.None, false, "Control1", "Control1.KeyDown|Control1.KeyUp")]
+    [DataRow("TextBox", RawInputModifiers.None, true, null, "Form1.KeyDown|Control1.KeyDown|Form1.KeyUp|Text2.KeyUp")]
+    [DataRow("TextBox", RawInputModifiers.None, true, "Control1", "Form1.KeyDown|Control1.KeyDown|Form1.KeyUp|Control1.KeyUp")]
+    [DataRow("TextBox", RawInputModifiers.None, true, "Form1", "Form1.KeyDown|Form1.KeyUp|Text2.KeyUp")]
+    public void Tab_RaisesKeyDown9_ThenMovesTheFocus_UnlessTheControlsKeyDownLeaves0(string type, RawInputModifiers modifiers, bool preview,
+        string? zeroIn, string events)
+    {
+        var (raised, focused) = UI.Run(() =>
+        {
+            var root = Root().Set(P.KeyPreview, preview);
+            var control1 = Add(root, ComponentClasses.ByTypeName("RDForms." + type)!, "Control1");
+            Add(root, ComponentClasses.TextBox, "Text2", top: 100);
+            var sink = new RecordingSink();
+            var window = Open(root, control1, sink);
+            sink.Handler = (source, definition, arguments) =>
+            {
+                if (ReferenceEquals(definition, Events.KeyDown) && source.Name == zeroIn)
+                    arguments[0] = FormValue.FromInteger(0);
+            };
+            Type(window, Key.Tab, PhysicalKey.Tab, null, modifiers: modifiers);
+            var result = (sink.Raised.Where(e => e.Contains(".Key", StringComparison.Ordinal)).ToList(), window.ActiveControl?.Name);
+            window.Close();
+            return result;
+        });
+
+        var shift = modifiers == RawInputModifiers.Shift ? 1 : 0;
+        Expect.Lines(events.Split('|').Select(e => $"{e}(Integer 9, Integer {shift})"), raised);
+        Assert.AreEqual(zeroIn == "Control1" ? "Control1" : "Text2", focused);
+    }
+
     // The keys the scroll bar grid was measured with: the key, its physical key, and the text it types.
     private static readonly (string Name, Key Key, PhysicalKey Physical, string? Text)[] ScrollBarKeys =
     [

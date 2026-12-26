@@ -19,6 +19,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 //  - On a button, a check box and an option button, an arrow moves the focus and raises no key event, the form's included. A button,
 //    check box or option button that takes the focus raises no KeyUp for it either; another control raises its KeyUp alone.
 //  - Enter and Esc raise KeyPress 13 and 27, and Ctrl+Enter 10, where no button takes them (RDFormsFormInside).
+//  - Tab and Shift+Tab raise KeyDown 9 and no KeyPress, then the form moves the focus (RDFormsFormView), and the control that has it then
+//    raises the KeyUp.
 //  - A KeyCode of 0 that the control's own KeyDown leaves stops the key, whatever it is, as measured in Excel: it does nothing and raises
 //    no KeyPress, and KeyUp is still raised. The form's 0 raises no KeyDown on the control and stops nothing, except on a scroll bar.
 // The handlers go on the way down, so that they come before the control's own handling of the key.
