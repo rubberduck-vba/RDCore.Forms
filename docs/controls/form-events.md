@@ -172,11 +172,25 @@ A CommandButton whose `Default` is True is the form's default button, and one wh
 
 |Key|Raised|
 |---|---|
-|Enter, with a default button|The default button's Click, and no key event anywhere, the root's included under `KeyPreview`. A handler cannot keep the key from the button.|
-|Esc, with a cancel button|The cancel button's Click, and no key event anywhere.|
+|Enter, with a default button|KeyDown 13 on the control that has the focus, then the default button's Click. No KeyPress and no KeyUp.|
+|Esc, with a cancel button|KeyDown 27 on the control that has the focus, a CommandButton included, then the cancel button's Click. No KeyPress and no KeyUp.|
+|The same, where that KeyDown sets `KeyCode` to 0|KeyDown, then KeyUp as the key goes up. No button is clicked.|
 |Enter on a focused CommandButton|Its own Click, and no key event, whether or not the form has a default button.|
 |Enter or Esc in a ComboBox's open list|KeyDown and KeyPress on the combo, and the list closes. No button is clicked. The KeyUp is raised only where the form has no default button, for Enter, or no cancel button, for Esc.|
 |Enter or Esc on a form with no controls|The root's KeyDown, KeyPress 13 or 27, and KeyUp.|
+
+In the first four cases, the root raises no key event, with `KeyPreview` True too.
+
+To move to the next box on Enter in a form that has a default button, set `KeyCode` to 0 in the box's KeyDown:
+
+```vb
+Private Sub Text1_KeyDown(KeyCode As Integer, Shift As Integer)
+    If KeyCode = vbKeyReturn Then
+        KeyCode = 0
+        Text2.SetFocus
+    End If
+End Sub
+```
 
 Where more than one CommandButton has `Default` or `Cancel` True, the first the form holds takes the key. A default or cancel button that is hidden or disabled takes no key: Enter and Esc go to the focused control as other keys do. Neither case was measured with VB6: these two rules are RDForms' own.
 
