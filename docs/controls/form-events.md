@@ -141,7 +141,7 @@ With `KeyPreview` True, the root's handlers decide what the control raises:
 - The control's KeyPress has the `KeyAscii` the root's KeyPress left, and 0 raises none and types nothing.
 - The control's KeyUp has the key's own code.
 
-The root's KeyPress follows the TextBox's rules: a character outside ASCII raises none, Backspace is 8 and Ctrl+A is 1.
+The root's KeyPress follows the TextBox's rules: a character up to U+00FF raises it with its code (`é` is 233), a character past U+00FF raises none, Backspace is 8 and Ctrl+A is 1.
 
 ## A control's key events
 
@@ -155,13 +155,14 @@ The TextBox, CommandButton, CheckBox, OptionButton, ListBox, ComboBox and Scroll
 |An arrow on a CommandButton, a CheckBox or an OptionButton|No key event, not even the root's: the focus moves. The control that takes the focus raises its KeyUp alone, except a CommandButton, a CheckBox or an OptionButton, which raises none.|
 |An arrow in a ListBox or a ComboBox|KeyDown, the Changed of the selection, then KeyUp.|
 |A character in a ListBox or a ComboBox|KeyDown, KeyPress, the Changed of the selection or of the text, then KeyUp.|
-|An arrow, Page Up, Page Down, Home or End on a scroll bar|KeyDown, the Changed where the value moves, then KeyUp. A `KeyCode` of 0 left by its KeyDown moves nothing.|
+|An arrow, Page Up, Page Down, Home or End on a scroll bar|KeyDown, the Changed where the value moves, then KeyUp.|
+|Tab or Shift+Tab|KeyDown 9, then the focus moves, and the control that has it then raises KeyUp 9. No KeyPress.|
 |Enter or Esc that no button takes|KeyDown, KeyPress 13 or 27, then KeyUp. Enter on a CheckBox or an OptionButton changes no `Value`.|
 |Ctrl+Enter|KeyDown, KeyPress 10, then KeyUp. No button takes it.|
 
 A control's KeyPress follows the TextBox's rules: a `KeyAscii` of 0 types nothing, and another code is taken in place of the character.
 
-A `KeyCode` the control's own KeyDown sets to 0 stops what these keys do: Delete, Insert, the arrows, Home, End, Page Up, Page Down and the function keys. A TextBox deletes nothing and keeps its caret and selection, and a list, a tree or a grid keeps its selection. KeyUp is still raised. It changes nothing for a key that types a character, such as a letter, Space, Backspace, Enter, Esc or Ctrl with a letter: a `KeyAscii` of 0 in KeyPress cancels a character. A [menu shortcut](menus.md) is chosen before the control's KeyDown. For the root's KeyDown, see [Keyboard](#keyboard).
+A `KeyCode` the control's own KeyDown sets to 0 stops the key: it does nothing and raises no KeyPress, and KeyUp is still raised. A [menu shortcut](menus.md) is chosen before the control's KeyDown. For the root's KeyDown, see [Keyboard](#keyboard).
 
 A PictureBox raises its own key events too, by rules that are RDForms' own: see [PictureBox](containers.md#picturebox).
 
