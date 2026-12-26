@@ -63,7 +63,7 @@ A Label's `Picture` and `PicturePosition` are an RD-VBA addition: VB6's Label ha
 |---|---|
 |`Value`|The box's text, and its default member. Typing sets it, and a change from code shows in the box. A Visual Basic 6.0 form that is not ported keeps VB6's `Text`.|
 |Changed|Raised from the component's `Value`, whichever way it changed, and only when it changed.|
-|A character typed|A KeyPress first, with its `KeyAscii`. A handler that sets it to 0 cancels the character; one that sets another code types that character instead. Backspace is 8, and Ctrl+A is 1. A character past U+00FF raises no KeyPress.|
+|A character typed|A KeyPress first, with its `KeyAscii`. A handler that sets it to 0 cancels the character; one that sets another code types that character instead. Backspace is 8, and Ctrl+A is 1. The codes are those of `AscW`: see [A control's key events](form-events.md#a-controls-key-events).|
 |The form's `KeyPreview`|True raises the form's KeyDown, KeyPress and KeyUp before the box's: see [Form events](form-events.md#keyboard).|
 |`KeyCode` set to 0 in KeyDown|The key does nothing: see [A control's key events](form-events.md#a-controls-key-events).|
 |`Locked`|The text cannot be edited.|
