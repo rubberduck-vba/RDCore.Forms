@@ -690,11 +690,15 @@ public sealed class ControlKeyTests
         Assert.AreEqual(1, index);
     }
 
-    // A letter past ASCII, its KeyAscii kept, replaced, or set to 0 by the KeyPress of the component named. A list selects the item the
+    // A character past ASCII, its KeyAscii kept, replaced, or set to 0 by the KeyPress of the component named. A list selects the item the
     // character starts, of apple, eau and école.
     [TestMethod]
     [DataRow("TextBox", "é", 233, "Control1", 233, "é")]
-    [DataRow("TextBox", "ÿ", 255, "Control1", 255, "ÿ")]
+    [DataRow("TextBox", "€", 8364, "Control1", 8364, "€")]
+    [DataRow("TextBox", "€", 8364, "Control1", 0, "")]
+    [DataRow("TextBox", "ą", 261, "Control1", 261, "ą")]
+    [DataRow("TextBox", "e", 101, "Control1", 8364, "€")]
+    [DataRow("TextBox", "\uFF21", -223, "Control1", -223, "\uFF21")]
     [DataRow("TextBox", "é", 233, "Control1", 101, "e")]
     [DataRow("TextBox", "é", 233, "Control1", 0, "")]
     [DataRow("TextBox", "é", 233, "Form1", 0, "")]
@@ -705,8 +709,8 @@ public sealed class ControlKeyTests
     [DataRow("ListBox", "é", 233, "Control1", 101, "1")]
     [DataRow("ListBox", "é", 233, "Control1", 0, "-1")]
     [DataRow("CommandButton", "é", 233, "Control1", 233, "")]
-    public void ACharacterFromU0080ToU00FF_RaisesKeyPressWithItsCode_AndTypesTheOneLeft(string type, string typed, int ascii, string handler,
-        int left, string expected)
+    public void ACharacter_RaisesKeyPressWithItsCode_AndTypesTheOneLeft(string type, string typed, int ascii, string handler, int left,
+        string expected)
     {
         var (raised, after) = UI.Run(() =>
         {
@@ -771,22 +775,54 @@ public sealed class ControlKeyTests
     }
 
     [TestMethod]
-    [DataRow("TextBox")]
-    [DataRow("ComboBox")]
-    public void ACharacterPastU00FF_IsTyped(string type)
+    public void ACharacterOfTwoCodeUnits_IsTypedWithNoKeyPress()
     {
-        var text = UI.Run(() =>
+        var (raised, text) = UI.Run(() =>
         {
             var root = Root();
-            var control1 = Add(root, ComponentClasses.ByTypeName("RDForms." + type)!, "Control1");
-            var window = Open(root, control1, new RecordingSink());
-            window.KeyTextInput("ą");
+            var text1 = Add(root, ComponentClasses.TextBox, "Text1");
+            var sink = new RecordingSink();
+            var window = Open(root, text1, sink);
+            window.KeyTextInput("🦆");
             Dispatcher.UIThread.RunJobs();
+            var result = (sink.Raised.Where(e => e.Contains(".Key", StringComparison.Ordinal)).ToList(), text1.Get(P.TextValue));
             window.Close();
-            return control1.Get(P.TextValue);
+            return result;
         });
 
-        Assert.AreEqual("ą", text);
+        Assert.IsEmpty(raised);
+        Assert.AreEqual("🦆", text);
+    }
+
+    // If KeyCode = vbKeyTab Then Text4.SetFocus, from Text2: Tab's own move would be to Text3, and Shift+Tab's to Text1.
+    [TestMethod]
+    [DataRow(RawInputModifiers.None)]
+    [DataRow(RawInputModifiers.Shift)]
+    public void ATabWhoseKeyDownMovesTheFocus_MovesItNoFurther(RawInputModifiers modifiers)
+    {
+        var (raised, focused) = UI.Run(() =>
+        {
+            var root = Root();
+            Add(root, ComponentClasses.TextBox, "Text1");
+            var text2 = Add(root, ComponentClasses.TextBox, "Text2");
+            Add(root, ComponentClasses.TextBox, "Text3");
+            var text4 = Add(root, ComponentClasses.TextBox, "Text4");
+            var sink = new RecordingSink();
+            var window = Open(root, text2, sink);
+            sink.Handler = (_, definition, _) =>
+            {
+                if (ReferenceEquals(definition, Events.KeyDown))
+                    window.Invoke(text4, Methods.SetFocus, []);
+            };
+            Type(window, Key.Tab, PhysicalKey.Tab, null, modifiers: modifiers);
+            var result = (sink.Raised.Where(e => e.Contains("Focus", StringComparison.Ordinal) || e.Contains(".Key", StringComparison.Ordinal))
+                .Select(e => e.Split('(')[0]).ToList(), window.ActiveControl?.Name);
+            window.Close();
+            return result;
+        });
+
+        Expect.Lines(["Text2.KeyDown", "Text2.LostFocus", "Text4.GotFocus", "Text4.KeyUp"], raised);
+        Assert.AreEqual("Text4", focused);
     }
 
     // Tab and Shift+Tab, with a KeyCode of 0 left by the KeyDown of the component named, if any. The KeyUp is that of the control that

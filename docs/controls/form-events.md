@@ -141,7 +141,7 @@ With `KeyPreview` True, the root's handlers decide what the control raises:
 - The control's KeyPress has the `KeyAscii` the root's KeyPress left, and 0 raises none and types nothing.
 - The control's KeyUp has the key's own code.
 
-The root's KeyPress follows the TextBox's rules: a character up to U+00FF raises it with its code (`é` is 233), a character past U+00FF raises none, Backspace is 8 and Ctrl+A is 1.
+The root's KeyPress follows the TextBox's rules: a character raises it with its code (see [A control's key events](#a-controls-key-events)), Backspace is 8 and Ctrl+A is 1.
 
 ## A control's key events
 
@@ -156,11 +156,11 @@ The TextBox, CommandButton, CheckBox, OptionButton, ListBox, ComboBox and Scroll
 |An arrow in a ListBox or a ComboBox|KeyDown, the Changed of the selection, then KeyUp.|
 |A character in a ListBox or a ComboBox|KeyDown, KeyPress, the Changed of the selection or of the text, then KeyUp.|
 |An arrow, Page Up, Page Down, Home or End on a scroll bar|KeyDown, the Changed where the value moves, then KeyUp.|
-|Tab or Shift+Tab|KeyDown 9, then the focus moves, and the control that has it then raises KeyUp 9. No KeyPress.|
+|Tab or Shift+Tab|KeyDown 9, then the focus moves, and the control that has it then raises KeyUp 9. No KeyPress. Where the KeyDown handler moves the focus itself, with `SetFocus`, Tab moves it no further.|
 |Enter or Esc that no button takes|KeyDown, KeyPress 13 or 27, then KeyUp. Enter on a CheckBox or an OptionButton changes no `Value`.|
 |Ctrl+Enter|KeyDown, KeyPress 10, then KeyUp. No button takes it.|
 
-A control's KeyPress follows the TextBox's rules: a `KeyAscii` of 0 types nothing, and another code is taken in place of the character.
+A control's KeyPress follows the TextBox's rules: a `KeyAscii` of 0 types nothing, and another code is taken in place of the character. The code is the one `AscW` gives: 233 for `é`, 8364 for `€`, and a negative number for a character past U+7FFF. A character of two UTF-16 code units, such as an emoji, raises no KeyPress.
 
 A `KeyCode` the control's own KeyDown sets to 0 stops the key: it does nothing and raises no KeyPress, and KeyUp is still raised. A character typed with AltGr, such as `@` on a French keyboard, raises no KeyDown for its key. A [menu shortcut](menus.md) is chosen before the control's KeyDown. For the root's KeyDown, see [Keyboard](#keyboard).
 

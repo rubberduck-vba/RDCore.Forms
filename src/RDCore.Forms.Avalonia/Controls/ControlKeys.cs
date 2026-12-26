@@ -12,9 +12,9 @@ namespace RDCore.Forms.Avalonia.Controls;
 
 // A control's own KeyDown, KeyPress and KeyUp, as measured with VB6, native and p-code agreeing: KeyDown, then KeyPress, then what the
 // key does (a list's Click, a combo's Changed), then KeyUp. Where the form's KeyPreview is True, the form raises each one first
-// (FormKeys). A key with no KeyCode raises none (KeyCodes), and a character past U+00FF raises no KeyPress.
-//  - KeyPress has the TextBox's rules: a KeyAscii of 0 types nothing, another code is taken in place of the character, and one outside
-//    a character's range types nothing. Backspace is KeyAscii 8 and Ctrl+A is 1, and only 0 changes what they do.
+// (FormKeys). A key with no KeyCode raises none (KeyCodes).
+//  - KeyPress has the TextBox's rules: KeyAscii is the character's UTF-16 code, 0 types nothing, and another code is taken in place of the
+//    character. Backspace is KeyAscii 8 and Ctrl+A is 1, and only 0 changes what they do.
 //  - Space's KeyPress is raised with its KeyDown: a button takes Space as it goes down, and the window system then types no space.
 //    Its KeyAscii is the space typed after it, where one is.
 //  - On a button, a check box and an option button, an arrow moves the focus and raises no key event, the form's included. A button,
@@ -22,7 +22,7 @@ namespace RDCore.Forms.Avalonia.Controls;
 //  - Enter and Esc raise KeyPress 13 and 27, and Ctrl+Enter 10, where no button takes them. Where one does, the control raises its
 //    KeyDown alone, and the form raises nothing (RDFormsFormInside).
 //  - Tab and Shift+Tab raise KeyDown 9 and no KeyPress, then the form moves the focus (RDFormsFormView), and the control that has it then
-//    raises the KeyUp.
+//    raises the KeyUp. Where a KeyDown handler moved the focus itself, the form moves it no further, as measured in Excel.
 //  - A KeyCode of 0 that the control's own KeyDown leaves stops the key, whatever it is, as measured in Excel: it does nothing and raises
 //    no KeyPress, and KeyUp is still raised. The form's 0 raises no KeyDown on the control and stops nothing, except on a scroll bar.
 // The handlers go on the way down, so that they come before the control's own handling of the key.
@@ -59,12 +59,18 @@ internal static class ControlKeys
     // answers whether the control's own did.
     public static bool RaiseKeyDown(Control control, KeyEventArgs e, short code, bool preview = true)
     {
+        var active = IFormFrame.Of(control)?.Inside.ActiveControl;
         stopped.Remove(e.Key);
         var shift = ControlEvents.ShiftOf(e.KeyModifiers);
         var previewed = preview ? FormKeys.Preview(control, Events.KeyDown, code, shift) : code;
         // Of the controls, only a scroll bar is stopped by the form's 0.
         if (previewed == 0 ? control is not RDFormsScrollBar : RaiseOnControl(control, Events.KeyDown, previewed, shift) != 0)
+        {
+            // SetFocus names the ActiveControl at once, and the focus follows after the key.
+            if (e.Key == Key.Tab && !ReferenceEquals(active, IFormFrame.Of(control)?.Inside.ActiveControl))
+                e.Handled = true;
             return false;
+        }
         stopped.Add(e.Key);
         // The window system types no character for a key handled as it goes down.
         e.Handled = true;
@@ -97,14 +103,15 @@ internal static class ControlKeys
             : code;
     }
 
-    // Whether a text typed raises a KeyPress for each of its characters: é is KeyAscii 233, as measured in Excel and VB6. A character
-    // past U+00FF, whose code there is not measured, is typed with none.
+    // Whether a text typed raises a KeyPress for each of its characters: € is KeyAscii 8364, as measured in Excel. A character of two
+    // UTF-16 code units has no code of its own, and is typed with none.
     public static bool RaisesKeyPress([NotNullWhen(true)] string? text) =>
-        !string.IsNullOrEmpty(text) && text.All(character => character <= 255);
+        !string.IsNullOrEmpty(text) && !text.Any(char.IsSurrogate);
 
-    // The character a KeyPress leaves to type, the form's first: none for 0 and for a code outside a character's range.
+    // The character a KeyPress leaves to type, the form's first: none for 0. A character past U+7FFF has a negative KeyAscii, as AscW
+    // gives it, and the casts between char and short keep its 16 bits.
     public static char? KeyPress(Control control, short ascii) =>
-        Raise(control, Events.KeyPress, ascii) is var code and > 0 and <= 255 ? (char)code : null;
+        Raise(control, Events.KeyPress, ascii) is var code and not 0 ? (char)code : null;
 
     // The innermost control of a component that an element is in, or none. An open list is in its own popup, whose visual tree is
     // not the control's: its way back is through its logical parents.
