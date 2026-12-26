@@ -96,6 +96,22 @@ public sealed class FormXamlNameRangesTests
     }
 
     [TestMethod]
+    public void TheRootsName_IsFirst_WhereItsContextMenuIsWrittenBeforeIt()
+    {
+        var document = string.Join("\n",
+            $"<Form xmlns=\"{Ns}\" FormatVersion=\"1\" ContextMenu=\"Board\" Name=\"Board\">",
+            "  <Menu Name=\"Board\" />",
+            "</Form>");
+
+        var ranges = FormXaml.NameRangesOf(document, "Board");
+
+        var root = document.IndexOf(" Name=\"Board\"", StringComparison.Ordinal) + " Name=\"".Length;
+        var reference = document.IndexOf("ContextMenu=\"", StringComparison.Ordinal) + "ContextMenu=\"".Length;
+        Assert.AreEqual((root, reference), (ranges[0].Offset, ranges[1].Offset));
+        Assert.HasCount(3, ranges);
+    }
+
+    [TestMethod]
     public void AContextMenu_ThatNamesNoMenu_IsNotFound()
     {
         var document = Document("""

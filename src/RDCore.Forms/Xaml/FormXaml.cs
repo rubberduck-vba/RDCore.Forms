@@ -115,8 +115,9 @@ public static class FormXaml
     /// <returns>
     /// The ranges, in the document's order: one for the <c>Name</c> of each component of the form that <see cref="Read"/> reads with
     /// that name, the root and menu items included, and each element of a control array, which all have the array's name; and, where a
-    /// menu item of the form has the name, one for each <c>ContextMenu</c> attribute, on the form or on a control, that has it. None
-    /// where the document holds no form.
+    /// menu item of the form has the name, one for each <c>ContextMenu</c> attribute, on the form or on a control, that has it. The
+    /// root's <c>Name</c>, where the root has the name, is first, even where the root writes its <c>ContextMenu</c> before it. None where
+    /// the document holds no form.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="document"/> or <paramref name="name"/> is <see langword="null"/>.</exception>
     /// <remarks>
@@ -144,6 +145,7 @@ public static class FormXaml
         var lines = FormXamlText.LineStarts(document);
         var references = new List<FormXamlNameRange>();
         var isMenu = false;
+        var isRoot = false;
         new FormXamlReader(new FormXamlDiagnosticBag(),
             named: (attribute, component) =>
             {
@@ -151,6 +153,7 @@ public static class FormXaml
                 {
                     ranges.Add(range);
                     isMenu |= component.Class.Kind == ComponentKind.Menu;
+                    isRoot |= component.Class.Kind == ComponentKind.Root;
                 }
             },
             referred: attribute =>
@@ -160,9 +163,11 @@ public static class FormXaml
             }).Read(loaded.Root!);
 
         // A ContextMenu names a menu wherever in the document that menu is: what it refers to is known once the whole form is read.
+        // The root's Name, which is read first, stays first: the root can write its ContextMenu before its Name.
         if (isMenu)
             ranges.AddRange(references);
-        ranges.Sort((left, right) => left.Offset.CompareTo(right.Offset));
+        var first = isRoot ? 1 : 0;
+        ranges.Sort(first, ranges.Count - first, Comparer<FormXamlNameRange>.Create((left, right) => left.Offset.CompareTo(right.Offset)));
         return ranges;
 
         bool IsNamed(XAttribute attribute) => string.Equals(attribute.Value, name, StringComparison.OrdinalIgnoreCase);
