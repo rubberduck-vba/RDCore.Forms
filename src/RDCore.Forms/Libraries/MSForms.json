@@ -15247,8 +15247,7 @@
           "name": "Pages",
           "kind": "propertyGet",
           "type": "Pages",
-          "dispId": 0,
-          "givesControlsByName": true
+          "dispId": 0
         },
         {
           "name": "Value",
@@ -28018,8 +28017,7 @@
           "name": "Pages",
           "kind": "propertyGet",
           "type": "Pages",
-          "dispId": 0,
-          "givesControlsByName": true
+          "dispId": 0
         },
         {
           "name": "Value",
