@@ -8,8 +8,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 // The KeyCode VB gives a key in KeyDown and KeyUp, as measured with VB6, native and p-code agreeing. A key VB6 was not measured with,
 // and a chord of several modifiers, has none, and raises nothing. Enter and Esc have theirs (RDFormsFormInside says
 // where a button takes them); Esc with Ctrl or Alt has none. Tab has its own, alone or with Shift, as measured in Excel: VB6 gives its form's
-// controls none. The punctuation keys of the main keyboard have Windows' virtual-key codes, which are not measured in Excel or VB6. The
-// character each one types is the keyboard layout's: é is one of them on a Canadian French keyboard.
+// controls none. The punctuation keys of the main keyboard have Windows' virtual-key codes, as measured in Excel
+// and VB6 for . , - ; = and /. The character each one types is the keyboard layout's: é is one of them on a Canadian French keyboard.
 internal static class KeyCodes
 {
     public static short? Of(KeyEventArgs e)
