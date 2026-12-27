@@ -159,18 +159,10 @@ internal static class ControlEvents
             FormValue.FromSingle((float)y)];
     }
 
-    // Where a control's X and Y are 0, and their scale. A form and a PictureBox have their own, from their inside's corner; every other control
-    // has pixels, and twips on a VB6 form that is not ported, whatever that form's ScaleMode.
-    private static (Visual Corner, DrawingScale Scale) MouseScale(Control control)
-    {
-        var instance = RDFormsControl.GetInstance(control);
-        if (control is not RDFormsPictureBox box)
-            return (control, DrawingScale.Of(instance));
-        // A VB6 PictureBox with a ScaleMode or a scale of its own was not measured: twips, as VB6's other controls.
-        if (box.Drawing.Component.CodeUnit == CodeUnit.VB6)
-            return (box, DrawingScale.Twips);
-        return (box.ChildHost, DrawingScale.Of(instance));
-    }
+    // Where a control's X and Y are 0, and their scale. A form and a PictureBox have their own scale, from their inside's corner. Any other control
+    // has pixels, and twips on a VB6 form that is not ported, whatever that form's scale (measured with VB6).
+    private static (Visual Corner, DrawingScale Scale) MouseScale(Control control) =>
+        (control is RDFormsPictureBox box ? box.ChildHost : control, DrawingScale.Of(RDFormsControl.GetInstance(control)));
 
     private static double Twips(double pixels) => Math.Floor(pixels) * ScaleModeExtensions.TwipsPerPixel;
 

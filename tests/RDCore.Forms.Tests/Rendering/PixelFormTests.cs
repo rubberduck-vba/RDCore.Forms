@@ -43,7 +43,7 @@ public sealed class PixelFormTests
             Handler = (source, raised, arguments) =>
             {
                 if (ReferenceEquals(raised, Events.MouseDown))
-                    clicks.Add(FormattableString.Invariant($"{source.Name} {arguments[2].AsSingle()}, {arguments[3].AsSingle()}"));
+                    clicks.Add(FormattableString.Invariant($"{source.Name} {arguments[2].AsSingle():G7}, {arguments[3].AsSingle():G7}"));
             },
         });
         window.Show();
@@ -112,55 +112,64 @@ public sealed class PixelFormTests
         Expect.Lines(["Command1 20, 15", "Form1 3000, 1500"], clicks);
     }
 
-    // The form is in pixels, and its controls' X and Y are twips, as measured with VB6. The PictureBox in pixels was not measured: it has
-    // twips, as every other control.
+    // X and Y of pixel (61, 31) of each control's client area, as measured with VB6: a form and a PictureBox have their own scale, never their
+    // container's, and a control with no scale has twips on every form.
     [TestMethod]
-    public void OnAVB6FormNotPorted_AControlsMouse_AndALineInAFrame_AreInTwips()
+    [DataRow("", "", "915, 465", "8250, 1500", DisplayName = "all in twips")]
+    [DataRow("", Pixels, "61, 31", "8250, 1500", DisplayName = "a PictureBox in pixels")]
+    [DataRow("", UserScale, "20.33333, 10.33333", "8250, 1500", DisplayName = "a PictureBox in a scale of its own")]
+    [DataRow(Pixels, "", "915, 465", "550, 100", DisplayName = "a form in pixels")]
+    [DataRow(UserScale, "", "915, 465", "91.66667, 25", DisplayName = "a form in a scale of its own")]
+    public void OnAVB6FormNotPorted_TheMouse_IsInTheControlsOwnScale_OrInTwips(string formScale, string boxScale, string onTheBox, string onTheForm)
     {
-        var form = VB6FormReader.Read(string.Join("\r\n",
-        [
-            "VERSION 5.00",
-            "Begin VB.Form Form1 ",
-            "   ClientHeight    =   3600",
-            "   ClientWidth     =   4800",
-            "   ScaleMode       =   3  'Pixel",
-            "   Begin VB.CommandButton Command1 ",
-            "      Height          =   750",
-            "      Left            =   600",
-            "      Top             =   450",
-            "      Width           =   1500",
-            "   End",
-            "   Begin VB.PictureBox Picture1 ",
-            "      BorderStyle     =   0  'None",
-            "      Height          =   900",
-            "      Left            =   150",
-            "      ScaleMode       =   3  'Pixel",
-            "      Top             =   2250",
-            "      Width           =   1200",
-            "   End",
-            "   Begin VB.Frame Frame1 ",
-            "      Height          =   900",
-            "      Left            =   2400",
-            "      Top             =   2250",
-            "      Width           =   1500",
-            "      Begin VB.Line Line1 ",
-            "         X1              =   150",
-            "         X2              =   450",
-            "         Y1              =   300",
-            "         Y2              =   600",
-            "      End",
-            "   End",
-            "End",
-            "Attribute VB_Name = \"Form1\"",
-            "",
-        ])).Form!;
+        var form = VB6FormReader.Read($"""
+            VERSION 5.00
+            Begin VB.Form Form1 
+               ClientHeight    =   3000
+               ClientWidth     =   9000
+               {formScale}
+               Begin VB.PictureBox Picture1 
+                  Height          =   2310
+                  Left            =   0
+                  {boxScale}
+                  Top             =   0
+                  Width           =   4560
+               End
+               Begin VB.TextBox Text1 
+                  BorderStyle     =   0  'None
+                  Height          =   750
+                  Left            =   4800
+                  Top             =   0
+                  Width           =   1500
+               End
+               Begin VB.Label Label1 
+                  Height          =   750
+                  Left            =   6600
+                  Top             =   0
+                  Width           =   1500
+               End
+            End
+            Attribute VB_Name = "Form1"
+            """).Form!;
 
-        // As a host opens it: a copy of the form read, its root in a definition of the host's own.
-        var hosted = new FormDefinition(form.Copy().Root);
-        var (clicks, end) = Click(hosted, window => ((RDFormsLine)window.View.ControlOf(hosted.Find("Line1")!)!).End,
-            new Point(60, 45), new Point(200, 100), new Point(15, 156));
+        // The PictureBox's inside is 300 by 150 pixels, within a border of 2.
+        var (clicks, _) = Click(form, _ => 0, new Point(63, 33), new Point(381, 31), new Point(501, 31), new Point(550, 100));
 
-        Expect.Lines(["Command1 300, 225", "Form1 200, 100", "Picture1 75, 90"], clicks);
+        Expect.Lines([$"Picture1 {onTheBox}", "Text1 915, 465", "Label1 915, 465", $"Form1 {onTheForm}"], clicks);
+    }
+
+    private const string Pixels = "ScaleMode       =   3  'Pixel";
+
+    private const string UserScale = "ScaleHeight = 50\r\nScaleLeft = 0\r\nScaleMode = 0  'User\r\nScaleTop = 0\r\nScaleWidth = 100";
+
+    [TestMethod]
+    public void OnAVB6FormNotPorted_ALineInAFrame_IsInTwips()
+    {
+        var root = new ComponentInstance(ComponentClasses.Form, "Form1") { CodeUnit = CodeUnit.VB6 }.Set(P.Width, 320d).Set(P.Height, 240d);
+        var line = AddLine(Add(root, ComponentClasses.Frame, "Frame1", 160, 150, 100, 60), "Line1", 150, 300, 450, 600);
+
+        var (_, end) = Click(new FormDefinition(root), window => ((RDFormsLine)window.View.ControlOf(line)!).End);
+
         Assert.AreEqual(new Point(450, 600), end);
     }
 }
