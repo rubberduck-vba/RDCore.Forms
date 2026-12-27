@@ -404,7 +404,7 @@ public sealed class FormWindowPlaceTests
     {
         var (position, written) = UI.Run(() =>
         {
-            var form = FormXaml.Read($"<Form xmlns=\"{FormXaml.Namespace}\" FormatVersion=\"1\" Name=\"Form1\" Left=\"100\" Top=\"50\" "
+            var form = FormXaml.Read($"<Form xmlns=\"{FormXaml.Namespace}\" FormatVersion=\"2\" Name=\"Form1\" Left=\"100\" Top=\"50\" "
                                      + "Width=\"312\" Height=\"213\" />").Form!;
             var window = new RDFormsFormWindow(form);
             Show(window);

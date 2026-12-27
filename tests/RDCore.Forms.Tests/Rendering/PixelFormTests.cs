@@ -7,6 +7,7 @@ using RDCore.Forms.Avalonia.Rendering;
 using RDCore.Forms.Import.VB6;
 using RDCore.Forms.Model;
 using RDCore.Forms.Tests.Controls;
+using RDCore.Forms.Xaml;
 using P = RDCore.Forms.Model.Properties;
 using UI = RDCore.Forms.Tests.Headless.Headless;
 
@@ -97,6 +98,18 @@ public sealed class PixelFormTests
         var (clicks, _) = Click(new FormDefinition(root), _ => 0, new Point(60, 45), new Point(15, 156));
 
         Expect.Lines(["Command1 20, 15", expected], clicks);
+    }
+
+    // A document of version 1 states no unit for a control's X and Y: they are pixels in it too, in a form whose own are twips.
+    [TestMethod]
+    public void InAVersion1Document_AControlsMouse_IsInPixels()
+    {
+        var form = FormXaml.Read($"<Form xmlns=\"{FormXaml.Namespace}\" FormatVersion=\"1\" Name=\"Form1\" Width=\"320\" Height=\"240\">"
+            + "<CommandButton Name=\"Command1\" Left=\"40\" Top=\"30\" Width=\"100\" Height=\"50\" /></Form>").Form!;
+
+        var (clicks, _) = Click(form, _ => 0, new Point(60, 45), new Point(200, 100));
+
+        Expect.Lines(["Command1 20, 15", "Form1 3000, 1500"], clicks);
     }
 
     // The form is in pixels, and its controls' X and Y are twips, as measured with VB6. The PictureBox in pixels was not measured: it has
