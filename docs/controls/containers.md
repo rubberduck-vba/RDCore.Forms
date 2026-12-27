@@ -48,7 +48,7 @@ Each scroll that moves the inside raises `ViewScroll(ActionX, ActionY, RequestDx
 - Where `Align` is set, it is docked to an edge of its form: see [An aligned PictureBox](#an-aligned-picturebox).
 - It raises Resize as its size changes: see [A PictureBox's Resize](#a-pictureboxs-resize).
 - Its drawing statements draw over its `Picture` and under its controls; see [Drawing](drawing.md). It raises Paint as its drawing surface does.
-- It takes the focus, whether or not it holds controls. It raises MouseUp before Click, and Click only where the release is over the PictureBox again. Its mouse events' X and Y are in its own scale, from its inside's top left corner.
+- It takes the focus, whether or not it holds controls. It raises MouseUp before Click, and Click only where the release is over the PictureBox again. Its mouse events' X and Y are in its own scale: its `ScaleMode`, from its `ScaleLeft` and `ScaleTop`, inside its border.
 
 Its key events are RDForms' own, not measured with VB6. With the focus, it raises KeyDown and KeyUp for every key, and KeyPress between them for a key that types a character, in the order of [A control's key events](form-events.md#a-controls-key-events). An arrow key raises its KeyDown and KeyUp and leaves the focus where it is. A key pressed in a control it holds is that control's alone.
 

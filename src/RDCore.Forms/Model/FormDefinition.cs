@@ -13,8 +13,8 @@ namespace RDCore.Forms.Model;
 /// The form's code is not part of its definition. A control's position and size are in pixels (device-independent pixels, 1/96
 /// inch), whatever its container's <c>ScaleMode</c>; a program's code reads them in its own unit (see <see cref="CodeUnits"/>). A VB
 /// Line's ends are in its container's scale: pixels, unless its container (a form, a UserControl, a PropertyPage or a PictureBox) has a
-/// <c>ScaleMode</c> of its own. The root's own position and size are its client area's, in pixels; a program's code reads and writes the
-/// whole window's, with its title bar, borders and menu bar.
+/// <c>ScaleMode</c> of its own, and twips in a Frame of a VB6 form that is not ported. The root's own position and size are its client
+/// area's, in pixels; a program's code reads and writes the whole window's, with its title bar, borders and menu bar.
 /// </remarks>
 public sealed class FormDefinition
 {
@@ -396,10 +396,10 @@ public sealed class FormDefinition
     /// <paramref name="control"/> is not a control of this form, or its class has no <c>Container</c>.
     /// </exception>
     /// <remarks>
-    /// The control keeps its place in pixels in its container's client area, so a program reads its <c>Left</c> and <c>Top</c> in the
-    /// new container's scale, and the ends of a Line are given again in that scale. It is placed last in the new container's
-    /// <see cref="ComponentInstance.Contents"/>, even where that is the container it was in. Its <c>Visible</c> and every
-    /// <c>TabIndex</c> are as they were, and a control added at run time can still be removed.
+    /// The control keeps its place in pixels in its container's client area, which the code of an RDForms form reads as its <c>Left</c> and
+    /// <c>Top</c>; a VB6 form that is not ported reads them in the new container's scale. The ends of a Line are given again in the new
+    /// container's scale. The control is placed last in the new container's <see cref="ComponentInstance.Contents"/>, even where that is the
+    /// container it was in. Its <c>Visible</c> and every <c>TabIndex</c> are as they were, and a control added at run time can still be removed.
     /// </remarks>
     public void SetContainer(ComponentInstance control, ComponentInstance? container)
     {

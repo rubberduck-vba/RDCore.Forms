@@ -106,13 +106,13 @@ The format's version is 2. A document of a later version is read anyway, with a 
 
 ### Version 1
 
-RDCore.Forms 0.3 and earlier write version 1. A component with a `ScaleMode`, such as a form, a PictureBox or a UserControl, that states none is in twips in a version 1 document, and in pixels in a version 2 document. So are the ends of a Line in a Frame or in a page, which have no `ScaleMode`.
+RDCore.Forms 0.3 and earlier write version 1. A form, a PictureBox, a UserControl or a PropertyPage that states no `ScaleMode` is in twips in a version 1 document, and in pixels in a version 2 document. So are the ends of a Line in a Frame or in a page, which have no `ScaleMode`.
 
-A version 1 document is read with nothing reported. The form it gives has `ScaleMode="Twip"` on each component that states none, and the ends of each Line in a Frame or in a page in pixels. It is written as version 2 with those values, so the form looks the same and its code draws and measures as before.
+A version 1 document is read with nothing reported. The form it gives has `ScaleMode="Twip"` on each of those components that stated none, and the ends of each Line in a Frame or in a page in pixels. It is written as version 2 with those values, so the form looks the same and its code draws and measures as before.
 
-To put such a form in pixels, remove `ScaleMode="Twip"` from its document, then divide by 15 the ends of its Lines in the document, and in its code the lengths in the form's scale, such as the coordinates of its drawing methods.
+To put such a form in pixels, remove `ScaleMode="Twip"` from its document. Then divide by 15, in the document, the ends of the Lines that the form and its PictureBoxes hold, and, in the code, the lengths in their scales, such as the coordinates of drawing methods.
 
-A control's place, its size and the `X` and `Y` of its mouse events are in pixels in a document of either version. The mouse events of a form and of a PictureBox give them in its own scale.
+In a document of either version, a control's place and size are in pixels, and so are the `X` and `Y` of its mouse events. The mouse events of a form and of a PictureBox are the exception: theirs are in its own scale.
 
 ### Former names
 
