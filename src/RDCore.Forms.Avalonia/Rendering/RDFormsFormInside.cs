@@ -1077,7 +1077,7 @@ internal sealed class RDFormsFormInside : DockPanel
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Handled || !KeyIsTheRoots(e.Source) || KeyCodes.Of(e) is not { } code)
+        if (e.Handled || !KeyIsTheRoots(e.Source) || KeyCodes.Of(View, e) is not { } code)
             return;
         FormKeys.Raise(View, Events.KeyDown, code, ControlEvents.ShiftOf(e.KeyModifiers));
         // Backspace and Ctrl+A type a character with no text, as in a TextBox, and so do Enter and Esc.
@@ -1091,8 +1091,9 @@ internal sealed class RDFormsFormInside : DockPanel
 
     // Enter clicks the focused CommandButton, with no key event, or else the form's default button, and Esc the form's cancel button.
     // The control that has the focus raises its KeyDown before the form's button is clicked, as measured in Excel, and a KeyCode of 0
-    // clicks no button. The click raises no KeyPress and no KeyUp, and the root raises no event for the key, as measured with VB6. An
-    // open list keeps both keys, and raises no KeyUp for one where the form has a button for it.
+    // clicks no button. On a VB6 form that is not ported, the control raises none, as measured with VB6. The click raises no KeyPress and no
+    // KeyUp, and the root raises no event for the key, as measured with VB6. An open list keeps both keys, and raises no KeyUp for one where
+    // the form has a button for it.
     private void OnDialogKey(object? sender, KeyEventArgs e)
     {
         if (e.Key is not (Key.Enter or Key.Escape))
@@ -1111,7 +1112,7 @@ internal sealed class RDFormsFormInside : DockPanel
         }
         if (e.Key == Key.Enter && owner is RDFormsCommandButton focused)
             button = focused;
-        else if (button is not null && owner is IRaisesKeyEvents && KeyCodes.Of(e) is { } code)
+        else if (button is not null && owner is IRaisesKeyEvents && !ControlKeys.IsOnVB6Form(owner) && KeyCodes.Of(owner, e) is { } code)
         {
             // Handled here, so that the control does not raise its KeyDown again.
             e.Handled = true;
@@ -1135,7 +1136,7 @@ internal sealed class RDFormsFormInside : DockPanel
         keyUpTaken = null;
         e.Handled = true;
         if (taken.Raised && (ControlKeys.Owner(e.Source) ?? ControlKeys.Owner(FocusedElement)) is { } owner and IRaisesKeyEvents
-            && KeyCodes.Of(e) is { } code)
+            && KeyCodes.Of(owner, e) is { } code)
             ControlKeys.RaiseKeyUp(owner, e, code, preview: false);
     }
 
@@ -1149,16 +1150,16 @@ internal sealed class RDFormsFormInside : DockPanel
 
     private void OnKeyUp(object? sender, KeyEventArgs e)
     {
-        if (!e.Handled && KeyIsTheRoots(e.Source) && KeyCodes.Of(e) is { } code)
+        if (!e.Handled && KeyIsTheRoots(e.Source) && KeyCodes.Of(View, e) is { } code)
             FormKeys.Raise(View, Events.KeyUp, code, ControlEvents.ShiftOf(e.KeyModifiers));
     }
 
     private void OnTextInput(object? sender, TextInputEventArgs e)
     {
-        if (e.Handled || !ControlKeys.RaisesKeyPress(e.Text) || !KeyIsTheRoots(e.Source))
+        if (e.Handled || !ControlKeys.RaisesKeyPress(View, e.Text) || !KeyIsTheRoots(e.Source))
             return;
         foreach (var character in e.Text)
-            FormKeys.Raise(View, Events.KeyPress, (short)character);
+            FormKeys.Raise(View, Events.KeyPress, ControlKeys.CodeOf(View, character));
     }
 
     private enum MoveStage
