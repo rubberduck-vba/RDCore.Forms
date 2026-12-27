@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using RDCore.Forms.Libraries;
 using RDCore.Forms.Model;
 using RDCore.Forms.Porting;
+using RDCore.Forms.Tests.Controls;
 using RDCore.SDK.Model.Symbols;
 using RDCore.SDK.Model.Symbols.Abstract;
 using RDCore.SDK.Model.Symbols.VBProject;
@@ -693,7 +694,7 @@ public sealed class RDFormsLibrariesTests
 
         Assert.AreSame(library, RDForms());
         CollectionAssert.AreEqual(ComponentClasses.All.Select(modelled => modelled.ClassName).ToArray(), names.Take(ComponentClasses.All.Count).ToArray());
-        CollectionAssert.AreEquivalent(new[] { "Control", "Controls", "Tab", "Tabs", "Pages", "DataObject", "ReturnEffect", "Font", "ListItems", "ListItem", "StatusBarItems", "StatusBarItem", "TreeItems", "TreeItem", "ListImages", "ListImage" },
+        CollectionAssert.AreEquivalent(new[] { "Control", "Controls", "Tab", "Tabs", "Pages", "DataObject", "ReturnEffect", "Font", "ListItems", "ListItem", "StatusBarItems", "StatusBarItem", "TreeItems", "TreeItem", "ListImages", "ListImage", "Screen" },
             names.Skip(ComponentClasses.All.Count).ToArray());
         Assert.IsNull(library.Origin);
         Assert.IsTrue(library.Classes.All(declared => declared.DefaultInterface is null));
@@ -1032,7 +1033,7 @@ public sealed class RDFormsLibrariesTests
     // Global, whose key RDCore answers.
     [TestMethod]
     [DataRow("Clipboard", "DataObject")]
-    [DataRow("Screen", "VB.Screen")]
+    [DataRow("Screen", "Screen")]
     public void AGlobalObject_IsAReadOnlyPropertyOfAModule(string name, string type)
     {
         var declared = new LibrarySymbolReader(new Uri("file:///c:/ws/"), true).Read([RDForms(), VB()]).OfType<VBPropertyGetMemberSymbol>()
@@ -1043,6 +1044,18 @@ public sealed class RDFormsLibrariesTests
         Assert.AreEqual(type.Split('.')[^1], declared.ResolvedType.Name);
         Assert.IsEmpty(declared.Parameters);
         Assert.AreEqual(type, RDForms().Modules.Single().Members.Single(member => member.Name == name).Type);
+    }
+
+    // VB's Screen measures in twips. RDForms' declares the members it answers, its size a Double in pixels.
+    [TestMethod]
+    public void TheScreen_IsRDFormsOwn_WithItsSizeInPixels()
+    {
+        var screen = Own("Screen");
+
+        Expect.Lines(["PropertyGet Height Double", "PropertyGet MousePointer Integer", "PropertyLet MousePointer ", "PropertyGet TwipsPerPixelX Single",
+            "PropertyGet TwipsPerPixelY Single", "PropertyGet Width Double"], screen.Members.Select(member => $"{member.Kind} {member.Name} {member.Type}"));
+        Assert.IsTrue(screen.Members.Where(member => member.Name is "Height" or "Width").All(member => member.Description!.Contains("in pixels")));
+        Assert.AreEqual("Single", VB().Classes.Single(declared => declared.Name == "Screen").Members.Single(member => member.Name == "Width").Type);
     }
 
     [TestMethod]
