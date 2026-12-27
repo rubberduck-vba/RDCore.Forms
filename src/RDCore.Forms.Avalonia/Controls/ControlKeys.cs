@@ -23,6 +23,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 //    KeyDown alone, and the form raises nothing (RDFormsFormInside).
 //  - Tab and Shift+Tab raise KeyDown 9 and no KeyPress, then the form moves the focus (RDFormsFormView), and the control that has it then
 //    raises the KeyUp. Where a KeyDown handler moved the focus itself, the form moves it no further, as measured in Excel.
+//  - On a VB6 form that is not ported, Tab raises none, a button that takes Enter or Esc leaves the control no KeyDown, and KeyAscii is the
+//    character's code in the ANSI code page, all as measured with VB6: € is 128, and ą, which Windows-1252 has as an a, is 97 and types an a.
 //  - A KeyCode of 0 that the control's own KeyDown leaves stops the key, whatever it is, as measured in Excel: it does nothing and raises
 //    no KeyPress, and KeyUp is still raised. The form's 0 raises no KeyDown on the control and stops nothing, except on a scroll bar.
 // The handlers go on the way down, so that they come before the control's own handling of the key.
@@ -103,15 +105,32 @@ internal static class ControlKeys
             : code;
     }
 
+    // Whether a control is on a VB6 form that is not ported, which runs as VB6 runs it.
+    public static bool IsOnVB6Form(Control control) => RDFormsControl.GetInstance(control)?.CodeUnit == CodeUnit.VB6;
+
     // Whether a text typed raises a KeyPress for each of its characters: € is KeyAscii 8364, as measured in Excel. A character of two
     // UTF-16 code units has no code of its own, and is typed with none.
-    public static bool RaisesKeyPress([NotNullWhen(true)] string? text) =>
-        !string.IsNullOrEmpty(text) && !text.Any(char.IsSurrogate);
+    public static bool RaisesKeyPress(Control control, [NotNullWhen(true)] string? text) =>
+        !string.IsNullOrEmpty(text) && !text.Any(char.IsSurrogate) && text.All(character => CodeOf(control, character) != 0);
+
+    // The KeyAscii of a character typed on a control or a form: its UTF-16 code, or its code in the ANSI code page of a VB6 form that is not
+    // ported. 0 for a character that page has no single code for, which is typed with no KeyPress.
+    public static short CodeOf(Control control, char character)
+    {
+        if (RDFormsControl.GetInstance(control)?.Ansi is not { } ansi)
+            return (short)character;
+        // The encoding gives a ? for a character it has nothing like.
+        return ansi.GetBytes([character]) is [var code] && (code != '?' || character == '?') ? code : (short)0;
+    }
 
     // The character a KeyPress leaves to type, the form's first: none for 0. A character past U+7FFF has a negative KeyAscii, as AscW
     // gives it, and the casts between char and short keep its 16 bits.
-    public static char? KeyPress(Control control, short ascii) =>
-        Raise(control, Events.KeyPress, ascii) is var code and not 0 ? (char)code : null;
+    public static char? KeyPress(Control control, short ascii) => Raise(control, Events.KeyPress, ascii) switch
+    {
+        0 => null,
+        var code and > 0 and <= 255 when RDFormsControl.GetInstance(control)?.Ansi is { } ansi => ansi.GetString([(byte)code])[0],
+        var code => (char)code,
+    };
 
     // The innermost control of a component that an element is in, or none. An open list is in its own popup, whose visual tree is
     // not the control's: its way back is through its logical parents.
@@ -163,7 +182,7 @@ internal static class ControlKeys
 
     private static void TextInput(Control control, TextInputEventArgs e)
     {
-        if (e.Handled || !RaisesKeyPress(e.Text) || !ReferenceEquals(Owner(e.Source), control))
+        if (e.Handled || !RaisesKeyPress(control, e.Text) || !ReferenceEquals(Owner(e.Source), control))
             return;
         var typed = new System.Text.StringBuilder(e.Text.Length);
         foreach (var character in e.Text)
@@ -175,7 +194,7 @@ internal static class ControlKeys
                 if (space.Code != 0)
                     typed.Append((char)space.Code);
             }
-            else if (KeyPress(control, (short)character) is { } kept)
+            else if (KeyPress(control, CodeOf(control, character)) is { } kept)
                 typed.Append(kept);
         }
         if (typed.Length == 0)
@@ -190,6 +209,6 @@ internal static class ControlKeys
         if (e.Handled || !ReferenceEquals(Owner(e.Source), control)
             || arrowsMoveTheFocus && e.KeyModifiers == KeyModifiers.None && e.Key is Key.Left or Key.Up or Key.Right or Key.Down)
             return null;
-        return KeyCodes.Of(e);
+        return KeyCodes.Of(control, e);
     }
 }

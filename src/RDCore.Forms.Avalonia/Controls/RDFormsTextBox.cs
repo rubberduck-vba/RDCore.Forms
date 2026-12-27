@@ -33,7 +33,8 @@ namespace RDCore.Forms.Avalonia.Controls;
 /// It raises KeyDown, KeyPress and KeyUp. A character typed is a KeyPress first, with its <c>KeyAscii</c>: a handler that sets it to
 /// 0 cancels the character, and one that sets another code types that character instead. Backspace is KeyAscii 8, and Ctrl+A is 1.
 /// <c>KeyAscii</c> is the character's UTF-16 code, negative past U+7FFF as <c>AscW</c> gives it. A character of two code units, such as
-/// an emoji, is typed with no KeyPress.
+/// an emoji, is typed with no KeyPress. On a VB6 form that is not ported, <c>KeyAscii</c> is the character's code in the ANSI code page, as
+/// <c>Asc</c> gives it.
 /// Where its form's <c>KeyPreview</c> is True, the form raises each of them first: a KeyCode the form sets to 0 in KeyDown raises no
 /// KeyDown on the box, and the box's KeyPress has the KeyAscii the form's left.
 /// A KeyCode of 0 left by the box's own KeyDown stops the key: it does nothing and raises no KeyPress, and KeyUp is still raised.
@@ -213,7 +214,7 @@ public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents
     {
         if (e.Handled || string.IsNullOrEmpty(e.Text))
             return;
-        if (!ControlKeys.RaisesKeyPress(e.Text))
+        if (!ControlKeys.RaisesKeyPress(this, e.Text))
         {
             base.OnTextInput(e);
             return;
@@ -221,7 +222,7 @@ public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents
         e.Handled = true;
         foreach (var character in e.Text)
         {
-            var ascii = KeyPress(character);
+            var ascii = KeyPress(ControlKeys.CodeOf(this, character));
             if (ascii != 0)
                 base.OnTextInput(new TextInputEventArgs { Text = ((char)ascii).ToString() });
         }
@@ -265,7 +266,7 @@ public sealed class RDFormsTextBox : TextBox, IRaisesKeyEvents
     private int KeyPress(int ascii) => ControlKeys.KeyPress(this, (short)ascii) ?? 0;
 
     // The KeyCode of a key the box raises its events for, or none.
-    private short? CodeOf(KeyEventArgs e) => !e.Handled && RDFormsControl.Owns(this, e.Source) ? KeyCodes.Of(e) : null;
+    private short? CodeOf(KeyEventArgs e) => !e.Handled && RDFormsControl.Owns(this, e.Source) ? KeyCodes.Of(this, e) : null;
 
     private void Apply(ComponentPropertyChangedEventArgs e)
     {

@@ -166,6 +166,14 @@ A `KeyCode` the control's own KeyDown sets to 0 stops the key: it does nothing a
 
 A PictureBox raises its own key events too, by rules that are RDForms' own: see [PictureBox](containers.md#picturebox).
 
+### On a VB6 form that isn't ported
+
+Three things are as in VB6 instead:
+
+- Tab and Shift+Tab raise no key event: the focus moves.
+- Enter and Esc raise no KeyDown on the control where a default or a cancel button takes them.
+- `KeyAscii` is the character's code in the ANSI code page, which `Asc` gives and `Chr$` takes: 233 for `é` and 128 for `€` in Windows-1252. A character that the page only has a similar one for is typed as that one: `ą` is 97 and types `a`. One that it has nothing like raises no KeyPress and is typed as it is.
+
 ## Enter and Esc
 
 A CommandButton whose `Default` is True is the form's default button, and one whose `Cancel` is True its cancel button. Enter clicks the default button and Esc the cancel button from any control of the form, except that a focused CommandButton takes Enter itself and a ComboBox's open list keeps both keys.
