@@ -23,6 +23,13 @@ public enum PortUnit
     ContainerLength,
 
     /// <summary>
+    /// The member is a coordinate in the scale of the control's container, in the legacy library and in RDForms: an end of a VB Line. It
+    /// keeps its values where the container has a <c>ScaleMode</c>, which the ported form states. In a container that has none, such as a
+    /// Frame, it is in the library's <see cref="FormsPortMap.LegacyUnit"/>, and converts to DIP by a constant.
+    /// </summary>
+    ContainerScaleLength,
+
+    /// <summary>
     /// The member is a length that becomes a scale length in RDForms: points in the legacy library, and pixels in RDForms, the
     /// default <c>ScaleMode</c>, which a ported UserForm has. A pixel is 0.75 point. A UserForm's <c>InsideWidth</c> is such a length.
     /// </summary>
