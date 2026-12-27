@@ -75,7 +75,7 @@ public static class CodeUnits
                 return Units.ToPoints(pixels);
             case CodeUnit.VB6:
                 var twips = Units.ToTwips(pixels);
-                var scale = DrawingScale.Of(component.Container);
+                var scale = VB6ScaleOf(component.Container);
                 if (ReferenceEquals(property, P.Left))
                     return scale.FromTwips(twips, 0).X;
                 if (ReferenceEquals(property, P.Top))
@@ -106,7 +106,7 @@ public static class CodeUnits
             case CodeUnit.Point:
                 return Units.FromPoints(value);
             case CodeUnit.VB6:
-                var scale = DrawingScale.Of(component.Container);
+                var scale = VB6ScaleOf(component.Container);
                 var twips = ReferenceEquals(property, P.Left) ? scale.ToTwips(value, scale.Top).X
                     : ReferenceEquals(property, P.Top) ? scale.ToTwips(scale.Left, value).Y
                     : value * Math.Abs(ReferenceEquals(property, P.Width) ? scale.TwipsAcross : scale.TwipsDown);
@@ -115,4 +115,8 @@ public static class CodeUnits
                 return value;
         }
     }
+
+    // The scale VB6 has a control's place in: its container's, and twips where the container has none, or for a root.
+    private static DrawingScale VB6ScaleOf(ComponentInstance? container) =>
+        container is not null && container.Class.Has(P.ScaleMode) ? DrawingScale.Of(container) : DrawingScale.Twips;
 }

@@ -12,7 +12,7 @@ namespace RDCore.Forms.Model;
 /// <remarks>
 /// The form's code is not part of its definition. A control's position and size are in pixels (device-independent pixels, 1/96
 /// inch), whatever its container's <c>ScaleMode</c>; a program's code reads them in its own unit (see <see cref="CodeUnits"/>). A VB
-/// Line's ends are in its container's scale: twips, unless its container (a form, a UserControl, a PropertyPage or a PictureBox) has a
+/// Line's ends are in its container's scale: pixels, unless its container (a form, a UserControl, a PropertyPage or a PictureBox) has a
 /// <c>ScaleMode</c> of its own. The root's own position and size are its client area's, in pixels; a program's code reads and writes the
 /// whole window's, with its title bar, borders and menu bar.
 /// </remarks>
@@ -131,6 +131,7 @@ public sealed class FormDefinition
                 copy.SetContainer(copies[container]);
             copies.Add(component, copy);
         }
+        copies[Root].CodeUnit = Root.CodeUnit;
         var form = new FormDefinition(copies[Root]);
         form.ControlLibraries.AddRange(ControlLibraries);
         form.added.AddRange(added.Select(control => copies[control]));
@@ -246,6 +247,9 @@ public sealed class FormDefinition
             control.Set(Properties.Width, 80d).Set(Properties.Height, 32d);
         if (type.Has(Properties.TabIndex))
             control.Set(Properties.TabIndex, (short)Root.Descendants().Count(c => c.Class.Has(Properties.TabIndex)));
+        // A VB6 form's PictureBox is in twips.
+        if (type.Has(Properties.ScaleMode) && Root.CodeUnit == CodeUnit.VB6)
+            control.Set(Properties.ScaleMode, ScaleMode.Twip);
         return control;
     }
 
@@ -416,6 +420,16 @@ public sealed class FormDefinition
         if (line is { } ends)
             control.Set(Properties.X1, ends.X1).Set(Properties.Y1, ends.Y1).Set(Properties.X2, ends.X2).Set(Properties.Y2, ends.Y2);
         ContainerChanged?.Invoke(this, new FormContainerChangedEventArgs(control, previous, container));
+    }
+
+    // Gives the ends of each Line whose container has no ScaleMode, such as a Frame, in pixels, from twips.
+    internal void LinesFromTwips()
+    {
+        foreach (var line in Root.Descendants().Where(c => ReferenceEquals(c.Class, ComponentClasses.Line) && !c.Container!.Class.Has(Properties.ScaleMode)))
+        {
+            foreach (var end in new[] { Properties.X1, Properties.Y1, Properties.X2, Properties.Y2 }.Where(line.IsSet))
+                line.Set(end, Units.FromTwips(line.Get(end)));
+        }
     }
 
     // A Line's ends at the same place, given in the new container's scale.
