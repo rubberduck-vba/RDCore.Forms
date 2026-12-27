@@ -1,6 +1,7 @@
 ﻿using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Platform;
 using Avalonia.Threading;
 using RDCore.Forms.Avalonia.Controls;
 using RDCore.Forms.Avalonia.Rendering;
@@ -380,5 +381,99 @@ public sealed class FormFocusTests
         });
 
         Expect.Lines(["Text2.KeyDown(Integer 116, Integer 0)"], raised);
+    }
+
+    // A host disables the program's other windows while a form is modal, and enables them once it has closed: the window system has activated
+    // the form behind by then.
+    [TestMethod]
+    [DataRow(false, DisplayName = "a form of labels")]
+    [DataRow(true, DisplayName = "a form with a text box")]
+    public void AModalFormClosed_GivesTheFormBehindItsKeys_AndItsControlsGotFocus_OnceItIsEnabled(bool hasTextBox)
+    {
+        var (disabled, enabled) = UI.Run(() =>
+        {
+            var sink = new RecordingSink();
+            var first = Open(Form("Form1", ComponentClasses.TextBox), sink);
+            first.IsEnabled = false;
+            var modal = Open(hasTextBox ? Form("Form2", ComponentClasses.TextBox) : Splash(), new RecordingSink());
+            sink.Raised.Clear();
+            Activate(first);
+            Close(modal);
+            var whileDisabled = Raised(sink);
+            sink.Raised.Clear();
+            first.IsEnabled = true;
+            PressF5(first);
+            var result = (whileDisabled, Raised(sink));
+            first.Close();
+            return result;
+        });
+
+        Expect.Lines(["Form1.Activate"], disabled);
+        Expect.Lines(["TextBox1.GotFocus", "TextBox1.KeyDown(Integer 116, Integer 0)"], enabled);
+    }
+
+    [TestMethod]
+    public void AFormClosed_OverAModalForm_LeavesTheModalFormItsKeys_AndGivesTheDisabledFormNothing()
+    {
+        var (behind, modalRaised) = UI.Run(() =>
+        {
+            var sink = new RecordingSink();
+            var first = Open(Form("Form1", ComponentClasses.TextBox), sink);
+            first.IsEnabled = false;
+            var modalSink = new RecordingSink();
+            var modal = Open(Form("Form2", ComponentClasses.TextBox), modalSink);
+            var over = Open(Splash("Form3"), new RecordingSink());
+            Activate(modal);
+            sink.Raised.Clear();
+            modalSink.Raised.Clear();
+            Close(over);
+            PressF5(modal);
+            var result = (Raised(sink), Raised(modalSink));
+            modal.Close();
+            first.Close();
+            return result;
+        });
+
+        Assert.IsEmpty(behind);
+        Expect.Lines(["TextBox1.KeyDown(Integer 116, Integer 0)"], modalRaised);
+    }
+
+    // What the window system tells a window as another application takes the activation from it. Avalonia keeps it off its public API.
+    private static void LeaveForAnotherApplication(RDFormsFormWindow window)
+    {
+        ((Action?)typeof(IWindowBaseImpl).GetProperty("Deactivated")!.GetValue(window.PlatformImpl))!();
+        ((Action?)typeof(ITopLevelImpl).GetProperty("LostFocus")!.GetValue(window.PlatformImpl))!();
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    [TestMethod]
+    [DataRow(false, DisplayName = "modeless")]
+    [DataRow(true, DisplayName = "modal")]
+    public void AFormClosed_WhileAnotherApplicationIsActive_GivesTheFormBehindNothing_UntilItIsActivated(bool modal)
+    {
+        var (away, back) = UI.Run(() =>
+        {
+            var sink = new RecordingSink();
+            var first = Open(Form("Form1", ComponentClasses.TextBox), sink);
+            first.IsEnabled = !modal;
+            var second = Open(Splash(), new RecordingSink());
+            Activate(first);
+            LeaveForAnotherApplication(first);
+            sink.Raised.Clear();
+            Close(second);
+            first.IsEnabled = true;
+            Dispatcher.UIThread.RunJobs();
+            var whileAway = Raised(sink);
+            if (first.IsActive || first.FocusManager?.GetFocusedElement() is not null)
+                whileAway.Add("active or focused");
+            Activate(first);
+            PressF5(first);
+            var result = (whileAway, Raised(sink));
+            first.Close();
+            return result;
+        });
+
+        Assert.IsEmpty(away);
+        Expect.Lines(modal ? ["TextBox1.GotFocus", "TextBox1.KeyDown(Integer 116, Integer 0)"] : ["TextBox1.KeyDown(Integer 116, Integer 0)"], back);
     }
 }
