@@ -107,7 +107,7 @@ internal static class VB6PortData
         Member(ProgressBar, "Scrolling", "Scrolling", None),
     ];
 
-    // The events whose X and Y are in the container's scale, DblClick, whose RDForms handler takes Cancel, as an MSForms one does, and
+    // The events whose X and Y are twips, or a form's and a PictureBox's own scale, DblClick, whose RDForms handler takes Cancel, as an MSForms one does, and
     // the Change and Click handlers that RDForms hears as Changed and SelectionChanged. Every other event ports unchanged.
     private static EventPort[] Events() =>
     [
