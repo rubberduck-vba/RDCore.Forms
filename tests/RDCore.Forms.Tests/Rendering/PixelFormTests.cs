@@ -115,11 +115,11 @@ public sealed class PixelFormTests
     // X and Y of pixel (61, 31) of each control's client area, as measured with VB6: a form and a PictureBox have their own scale, never their
     // container's, and a control with no scale has twips on every form.
     [TestMethod]
-    [DataRow("", "", "915, 465", "8250, 1500", DisplayName = "all in twips")]
-    [DataRow("", Pixels, "61, 31", "8250, 1500", DisplayName = "a PictureBox in pixels")]
-    [DataRow("", UserScale, "20.33333, 10.33333", "8250, 1500", DisplayName = "a PictureBox in a scale of its own")]
-    [DataRow(Pixels, "", "915, 465", "550, 100", DisplayName = "a form in pixels")]
-    [DataRow(UserScale, "", "915, 465", "91.66667, 25", DisplayName = "a form in a scale of its own")]
+    [DataRow("", "", "915, 465", "8550, 1500", DisplayName = "all in twips")]
+    [DataRow("", Pixels, "61, 31", "8550, 1500", DisplayName = "a PictureBox in pixels")]
+    [DataRow("", UserScale, "20.33333, 10.33333", "8550, 1500", DisplayName = "a PictureBox in a scale of its own")]
+    [DataRow(Pixels, "", "915, 465", "570, 100", DisplayName = "a form in pixels")]
+    [DataRow(UserScale, "", "915, 465", "95, 25", DisplayName = "a form in a scale of its own")]
     public void OnAVB6FormNotPorted_TheMouse_IsInTheControlsOwnScale_OrInTwips(string formScale, string boxScale, string onTheBox, string onTheForm)
     {
         var form = VB6FormReader.Read($"""
@@ -153,7 +153,7 @@ public sealed class PixelFormTests
             """).Form!;
 
         // The PictureBox's inside is 300 by 150 pixels, within a border of 2.
-        var (clicks, _) = Click(form, _ => 0, new Point(63, 33), new Point(381, 31), new Point(501, 31), new Point(550, 100));
+        var (clicks, _) = Click(form, _ => 0, new Point(63, 33), new Point(381, 31), new Point(501, 31), new Point(570, 100));
 
         Expect.Lines([$"Picture1 {onTheBox}", "Text1 915, 465", "Label1 915, 465", $"Form1 {onTheForm}"], clicks);
     }
