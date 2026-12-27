@@ -778,8 +778,7 @@ internal sealed class RDFormsFormInside : DockPanel
             RDFormsControl.Raise(previous.View, Events.Deactivate);
         }
         RDFormsControl.Raise(View, Events.Activate);
-        if (frame.State != FormState.Minimized)
-            TakeFocus();
+        TakeFocus();
     }
 
     // Gives the active form its focus, where neither it nor a control of it has it yet.
@@ -789,9 +788,12 @@ internal sealed class RDFormsFormInside : DockPanel
             TakeFocus();
     }
 
-    // The form's ActiveControl takes the focus again, or else the first control of the tab order, or else the root.
+    // The form's ActiveControl takes the focus again, or else the first control of the tab order, or else the root. A window that is minimised,
+    // or that a host disabled behind a modal form, takes it once it is restored or enabled.
     private void TakeFocus()
     {
+        if (frame.State == FormState.Minimized || !frame.IsEnabled)
+            return;
         var control = activeControl is not null && RDFormsControl.GetInstance(activeControl) is { } instance
                       && ReferenceEquals(View.ControlOf(instance), activeControl) && RDFormsFormView.CanTakeTheFocus(activeControl)
             ? activeControl

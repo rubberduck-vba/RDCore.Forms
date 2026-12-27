@@ -16,6 +16,9 @@ internal interface IFormFrame
     // Whether the window system has it active.
     bool IsActive { get; }
 
+    // Whether it takes input: not while a host has it disabled, behind a modal form.
+    bool IsEnabled { get; }
+
     // The state the form last followed: Normal until it is shown, whatever was asked for.
     FormState State { get; }
 
