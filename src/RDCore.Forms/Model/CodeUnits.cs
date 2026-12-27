@@ -18,11 +18,6 @@ public enum CodeUnit
     /// root's are twips.
     /// </summary>
     VB6,
-
-    /// <summary>
-    /// Points, 72 to the inch: VBA's unit.
-    /// </summary>
-    Point,
 }
 
 /// <summary>
@@ -71,8 +66,6 @@ public static class CodeUnits
             return pixels;
         switch (unit)
         {
-            case CodeUnit.Point:
-                return Units.ToPoints(pixels);
             case CodeUnit.VB6:
                 var twips = Units.ToTwips(pixels);
                 var scale = VB6ScaleOf(component.Container);
@@ -103,8 +96,6 @@ public static class CodeUnits
             return value;
         switch (unit)
         {
-            case CodeUnit.Point:
-                return Units.FromPoints(value);
             case CodeUnit.VB6:
                 var scale = VB6ScaleOf(component.Container);
                 var twips = ReferenceEquals(property, P.Left) ? scale.ToTwips(value, scale.Top).X

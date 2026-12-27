@@ -340,7 +340,7 @@ public sealed class FormsPortMapTests
     [DataRow("UserForm")]
     [DataRow("Frame")]
     [DataRow("Page")]
-    public void TheInsideOfAContainer_IsItsScale_InTwips(string legacyClass)
+    public void TheInsideOfAContainer_IsItsScale(string legacyClass)
     {
         var width = MSForms.MemberOf(legacyClass, "InsideWidth");
         var height = MSForms.MemberOf(legacyClass, "InsideHeight");
