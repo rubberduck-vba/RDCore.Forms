@@ -1324,6 +1324,10 @@ public sealed class RDFormsFormWindow : Window, IMenuHost, IFormFocus
         // never ask for its own.
         if (change.Property == SizeToContentProperty && SizeToContent == SizeToContent.WidthAndHeight)
             InvalidateMeasure();
+        // Avalonia clears the process's focus as a window closes that was activated and in which nothing took the focus, though another form has it
+        // by then, and that form gets no key. Cleared now, where there is none, it is not cleared again as the window closes.
+        if (change.Property == IsActiveProperty && IsActive && FocusManager.GetFocusedElement() is null)
+            FocusManager.Focus(null);
         if (change.Property == WindowStateProperty)
             PostFollow();
         // Windows shows a window again in the state code last set, and not the one the user gave it since.
